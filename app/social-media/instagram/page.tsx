@@ -4,7 +4,7 @@ import PlanoClient from './PlanoClient'
 /* ============================================================
    /social-media/instagram
    Calendário editorial do Instagram pessoal do Rui (@rui_goncalves_rl):
-   uma publicação dia sim, dia não, com guião, legenda e stories.
+   fachada do perfil, funil semanal (método Órbita), guião, legenda e stories.
    Conteúdo em _data/plano.ts.
    ============================================================ */
 
@@ -33,7 +33,7 @@ export default function InstagramPage() {
               </p>
             </div>
             <p className="font-light text-white/50 text-[15px] sm:text-[17px] leading-relaxed mt-5 max-w-xl">
-              O perfil pessoal, dia sim, dia não. Cada publicação com o que dizes, a legenda pronta a copiar e as stories do dia.
+              O perfil pessoal: alcance à segunda e quarta, conexão à quinta e sábado, conversão ao domingo. Cada publicação com o que dizes, a legenda pronta a copiar e as stories do dia.
             </p>
           </div>
         </div>
