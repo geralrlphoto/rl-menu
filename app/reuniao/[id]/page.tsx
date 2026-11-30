@@ -14,8 +14,10 @@ import MarcarLead from './MarcarLead'
 export const metadata: Metadata = { title: 'RL Photo.Video · Marcar reunião' }
 export const dynamic = 'force-dynamic'
 
-export default async function ReuniaoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ReuniaoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ formulario?: string }> }) {
   const { id } = await params
+  // Link das Boas-vindas (desde 2026-11-30): só o formulário, sem a marcação da reunião
+  const soFormulario = !!(await searchParams).formulario
   if (!UUID_RE.test(id)) notFound()
   const { data: lead } = await sbAdmin().from('crm_contacts')
     .select('nome, status, tipo_evento, data_casamento, reuniao_data, reuniao_hora, page_token, page_publicada, page_content').eq('id', id).maybeSingle()
@@ -33,6 +35,7 @@ export default async function ReuniaoPage({ params }: { params: Promise<{ id: st
       .eq('contact_id', id).eq('evento', EVENTO_ABRIU_LINK)
     if (!count) await sb.from('crm_status_history').insert({ contact_id: id, evento: EVENTO_ABRIU_LINK })
   }
+  if (soFormulario) redirect(`/nova-lead?lead=${id}`)
 
   const pc = (typeof lead.page_content === 'string' ? JSON.parse(lead.page_content || '{}') : lead.page_content) ?? {}
   const batizado = pc.tipo ? pc.tipo === 'batizado' : /^batizado/i.test(lead.tipo_evento ?? '')

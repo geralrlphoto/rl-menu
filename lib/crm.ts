@@ -705,12 +705,14 @@ export function mensagemMarcarReuniao(nome: string | null | undefined, id: strin
   ].join('\n')
 }
 
-/* Mensagem de boas-vindas enviada às leads da coluna NOVA ENTRADA: leva o link pessoal
-   (/reuniao/<id>), que abre o portal da reunião; ao marcar, o pedido fica logo na ficha da lead.
-   (A chamada rápida de 2 minutos deixou de ser feita.) */
+/* Mensagem de boas-vindas enviada às leads da coluna NOVA ENTRADA. Desde 2026-11-30 já não leva a
+   marcação da reunião: às leads do Casamentos.pt (que não preencheram o nosso formulário) leva o link
+   pessoal do formulário (/reuniao/<id>?formulario=1, regista a abertura e segue para /nova-lead);
+   as outras já o preencheram e recebem só a mensagem. */
 export const EVENTO_ABRIU_LINK = 'Abriu o link de marcação'
 // Leads importadas do email do Casamentos.pt: não preencheram o nosso formulário
 export const COMO_CHEGOU_MAIL = 'Casamentos.pt (email)'
+export const linkFormularioLead = (id: string) => linkPublico(`/reuniao/${id}?formulario=1`)
 export function mensagemBoasVindas(nome: string | null | undefined, id: string, comoChegou?: string | null): string {
   const quem = (nome ?? '').trim()
   return [
@@ -722,10 +724,11 @@ export function mensagemBoasVindas(nome: string | null | undefined, id: string, 
       ? 'Recebemos o vosso pedido através do Casamentos.pt e ficámos com vontade de conhecer melhor a vossa história.'
       : 'Já lemos com calma as respostas ao vosso formulário e ficámos com vontade de conhecer melhor a vossa história.',
     '',
-    'Preparámos um portal só para vocês. O primeiro passo é escolherem, com toda a tranquilidade, o momento ideal para conversarmos, por videochamada ou aqui no estúdio. Assim que a reunião estiver confirmada, o resto do portal fica disponível:',
-    linkPublico(`/reuniao/${id}`),
-    '',
-    ...(comoChegou === COMO_CHEGOU_MAIL ? ['No portal têm também um pequeno formulário para nos contarem mais sobre o vosso dia.', ''] : []),
+    ...(comoChegou === COMO_CHEGOU_MAIL ? [
+      'Para vos conhecermos melhor, pedimos-vos que preencham este pequeno formulário. São poucos minutos e já vai com os vossos dados:',
+      linkFormularioLead(id),
+      '',
+    ] : []),
     'Sem pressas e sem compromisso. Estamos por aqui para o que precisarem.',
     '',
     ...ASSINATURA,

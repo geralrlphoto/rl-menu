@@ -11,7 +11,7 @@ import { PedidoReuniaoPainel, type PedidoReuniao } from '@/app/photo/PedidoReuni
 import {
   STATUSES, MOTIVOS_NAO_FECHOU, FOLLOW_PARADO_DIAS, colunaDe, daysSince, estadoAcao,
   EVENTO_LEMBRETE_VESPERA, mensagemVesperaReuniao, EVENTO_FOLLOW3, FOLLOW3_WA_DIAS, mensagemFollowUp3, followContactoPendente, EVENTO_FOLLOW_CONTACTO1, EVENTO_FOLLOW_CONTACTO2, mensagemFollowUpContacto1, mensagemFollowUpContacto2,
-  EVENTO_LANDING, mensagemLandingPage,
+  EVENTO_LANDING, mensagemLandingPage, COMO_CHEGOU_MAIL,
   fmtDataCurta, fmtOrcamento, whatsappLink, mensagemBoasVindas, mensagemLembreteReuniao, mensagemPortalReuniao, mensagemFollowUp, mensagemFollowUp2, mensagemFecho, mensagemOpiniao, EVENTO_OPINIAO, EVENTO_ABRIU_LINK, linkOpiniao, mensagemMarcarReuniao, diasParaFollowUp, FOLLOW2_WA_DIAS, telLink, type ColunaKey,
 } from '@/lib/crm'
 
@@ -173,9 +173,9 @@ function WhatsAppMsgButton({ c, texto, evento, label, enviados, onEnviado, onPor
         supabase.from('crm_status_history').insert({ contact_id: c.id, evento })
           .then(() => { fetch('/api/revalidate-photo?tag=whatsapp', { method: 'POST' }).catch(() => {}) })
       }}
-      className={`text-[11px] font-semibold tracking-wider uppercase text-center px-3 py-2 rounded-lg border transition-colors ${jaEnviado ? 'border-green-500/60 text-green-300 bg-green-500/25 hover:bg-green-500/35' : 'border-green-500/30 text-green-400 bg-green-500/10 hover:bg-green-500/20 hover:border-green-500/50'}`}
+      className={`text-[11px] font-semibold tracking-wider uppercase text-center px-3 py-2 rounded-lg border transition-colors ${jaEnviado && !reenviavel ?'border-green-500/60 text-green-300 bg-green-500/25 hover:bg-green-500/35' : 'border-green-500/30 text-green-400 bg-green-500/10 hover:bg-green-500/20 hover:border-green-500/50'}`}
     >
-      {aCriar ? 'A criar portal…' : jaEnviado ? `✓ ${label} · Enviado` : label}
+      {aCriar ? 'A criar portal…' : jaEnviado ? (reenviavel ? `↻ ${label} · Enviar de novo` : `✓ ${label} · Enviado`) : label}
     </a>
   )
 }
@@ -199,7 +199,7 @@ type MsgWa = { id: string; titulo: string; sub: string; evento: string; texto: s
 function mensagensWhatsApp(c: Contact): MsgWa[] {
   const portal = portalUrl(c)
   const lista: Array<MsgWa | null> = [
-    { id: 'boas-vindas', titulo: 'Boas-vindas', sub: 'Primeiro contacto, com o link para marcarem a reunião', evento: 'WhatsApp de boas-vindas enviado', texto: mensagemBoasVindas(c.nome, c.id, c.como_chegou), fases: ['nova'] },
+    { id: 'boas-vindas', titulo: 'Boas-vindas', sub: 'Primeiro contacto (Casamentos.pt: com o link do formulário)', evento: 'WhatsApp de boas-vindas enviado', texto: mensagemBoasVindas(c.nome, c.id, c.como_chegou), fases: ['nova'] },
     { id: 'landing', titulo: 'Landing page', sub: 'Follow-up com o teaser, o portfólio e o formulário', evento: EVENTO_LANDING, texto: mensagemLandingPage(c.nome), fases: ['nova', 'reuniao', 'proposta', 'follow'] },
     { id: 'marcar', titulo: 'Marcar reunião', sub: 'O link pessoal para escolherem o dia e a hora', evento: 'WhatsApp marcar reunião enviado', texto: mensagemMarcarReuniao(c.nome, c.id), fases: ['nova'] },
     { id: 'fc1', titulo: '1.º follow-up de contacto', sub: 'Ainda não marcaram reunião', evento: EVENTO_FOLLOW_CONTACTO1, texto: mensagemFollowUpContacto1(c.nome, c.id), fases: ['nova'] },
@@ -434,8 +434,8 @@ export function KanbanCard({ c, coluna, diasNoPasso, ocupacao = null, enviados, 
       {coluna === 'nova' && (
         <>
           <WhatsAppMsgButton c={c} texto={mensagemBoasVindas(c.nome, c.id, c.como_chegou)} evento="WhatsApp de boas-vindas enviado" label="Boas-vindas" enviados={enviados} onEnviado={onEnviado} reenviavel />
-          {/* Depois das boas-vindas: a lead já abriu o link de marcação? */}
-          {'WhatsApp de boas-vindas enviado' in enviados && (
+          {/* Depois das boas-vindas: a lead já abriu o link do formulário? (só as do Casamentos.pt o recebem) */}
+          {'WhatsApp de boas-vindas enviado' in enviados && c.como_chegou === COMO_CHEGOU_MAIL && (
             enviados[EVENTO_ABRIU_LINK]
               ? <p className="text-[11px] text-center text-green-300/85">● Abriu o link · {new Date(enviados[EVENTO_ABRIU_LINK]).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
               : <p className="text-[11px] text-center text-white/35">○ Ainda não abriu o link</p>
