@@ -67,5 +67,9 @@ export async function POST(req: NextRequest) {
     updated_at: contratoAssinadoEm,
   }).eq('id', portal.id)
 
+  await sb.from('evento_historico')
+    .insert({ referencia, tipo: 'contrato', titulo: 'Contrato assinado enviado pelos noivos pelo portal' })
+    .then(({ error: e }) => { if (e) console.error('[portais-contrato-assinado] histórico', e.message) })
+
   return NextResponse.json({ ok: true, contratoAssinadoEm })
 }

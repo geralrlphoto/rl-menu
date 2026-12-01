@@ -30,6 +30,9 @@ export async function POST(req: NextRequest) {
     updated_at: contratoAssinadoEm,
   }).eq('id', portal.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  await db.from('evento_historico')
+    .insert({ referencia: String(referencia), tipo: 'contrato', titulo: 'Contrato marcado como assinado (recebido fora do portal)' })
+    .then(({ error: e }) => { if (e) console.error('[contratos-por-assinar] histórico', e.message) })
   revalidateTag('photo-whatsapp', { expire: 0 })
   return NextResponse.json({ ok: true, contratoAssinadoEm })
 }

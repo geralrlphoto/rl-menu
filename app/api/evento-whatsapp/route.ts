@@ -30,6 +30,17 @@ export async function POST(req: NextRequest) {
   const { error } = await sb().from('eventos_whatsapp_envios')
     .upsert({ evento_id: ev.id, evento, created_at: new Date().toISOString() }, { onConflict: 'evento_id,evento' })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  // Pedidos do contrato assinado: cada envio fica no histórico do evento
+  // (eventos_whatsapp_envios só guarda o último de cada tipo)
+  const HIST: Record<string, string> = {
+    pedir_contrato: 'Pedido do contrato assinado enviado por WhatsApp',
+    lembrete_contrato: 'Lembrete do contrato assinado enviado por WhatsApp',
+  }
+  if (HIST[evento]) {
+    await sb().from('evento_historico')
+      .insert({ evento_id: ev.id, referencia: ev.referencia ?? null, tipo: 'contrato', titulo: HIST[evento] })
+      .then(({ error: e }) => { if (e) console.error('[evento-whatsapp] histórico', e.message) })
+  }
   revalidateTag('photo-whatsapp', { expire: 0 })
   return NextResponse.json({ ok: true })
 }

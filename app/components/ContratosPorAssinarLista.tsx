@@ -50,9 +50,9 @@ export function ContratosPorAssinarLista({ contratos, onAbrir }: { contratos: Wa
             </button>
           </div>
           <div className="w-[170px] shrink-0">
-            {c.lembreteEm
-              ? <p className="font-cond text-[12px] text-white/40 text-right">Pedido e lembrete enviados. Ligar aos noivos.</p>
-              : <WaTarefaChip t={c} />}
+            {/* Sempre disponível: cada envio fica no histórico do evento */}
+            <WaTarefaChip t={c} />
+            {c.lembreteEm && <p className="font-cond text-[11px] text-white/35 text-right mt-1">Já pedido e lembrado. Considera ligar.</p>}
           </div>
         </div>
       ))}

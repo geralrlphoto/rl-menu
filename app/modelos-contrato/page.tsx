@@ -1,9 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { CLAUSULAS_V2, TITULOS_V2 } from '@/lib/contratoV2Texto'
 import { clausulaVisivel, textoVisivel, type ServicosContrato } from '@/lib/contratoV2Filtro'
+import type { WaTarefa } from '@/app/components/WaTarefaChip'
+import { ContratosPorAssinarLista } from '@/app/components/ContratosPorAssinarLista'
 
 /* Modelos do contrato CPS (versão 2): os três tipos que os noivos recebem, com a
    mesma regra de cláusulas do contrato de cada evento (lib/contratoV2Filtro.ts).
@@ -51,7 +53,14 @@ function Realce({ texto, termo }: { texto: string; termo: string }) {
 export default function ContratosPage() {
   const [modelo, setModelo] = useState(MODELOS[0].id)
   const [termo, setTermo] = useState('')
-  const m = MODELOS.find(x => x.id === modelo)!
+  // Separador extra: contratos disponíveis no portal e ainda por assinar (mesma lista do cartão Tarefas)
+  const [porAssinar, setPorAssinar] = useState<WaTarefa[] | null>(null)
+  useEffect(() => {
+    fetch('/api/contratos-por-assinar').then(r => r.json())
+      .then(d => setPorAssinar(Array.isArray(d?.contratos) ? d.contratos : []))
+      .catch(() => setPorAssinar([]))
+  }, [])
+  const m = MODELOS.find(x => x.id === modelo) ?? MODELOS[0]
 
   const clausulas = useMemo(() => TITULOS_V2
     .filter(c => clausulaVisivel(c.key, m.servicos))
@@ -83,7 +92,7 @@ export default function ContratosPage() {
 
       {/* Separadores: os três tipos de contrato */}
       <div className="flex flex-wrap gap-1.5 p-1 rounded-full bg-white/[0.04] border border-white/[0.08] w-fit font-cond text-[14px] mb-5">
-        {MODELOS.map(x => (
+        {[...MODELOS.map(x => ({ id: x.id, nome: x.nome })), { id: 'por-assinar', nome: `Contratos por assinar · ${porAssinar?.length ?? '…'}` }].map(x => (
           <button key={x.id} type="button" onClick={() => setModelo(x.id)}
             className="px-4 py-1.5 rounded-full transition-all"
             style={modelo === x.id ? { background: GOLD, color: '#000' } : { color: 'rgba(255,255,255,0.6)' }}>
@@ -91,6 +100,15 @@ export default function ContratosPage() {
           </button>
         ))}
       </div>
+
+      {modelo === 'por-assinar' ? (
+        <>
+          <p className="font-cond text-[13px] text-white/40 mb-5">Casais com o contrato disponível no portal e ainda sem contrato assinado. Cada pedido por WhatsApp fica no histórico do evento.</p>
+          {porAssinar === null
+            ? <p className="text-center font-cond text-[16px] text-white/35 py-16">A carregar…</p>
+            : <ContratosPorAssinarLista contratos={porAssinar} />}
+        </>
+      ) : (<>
       <p className="font-cond text-[13px] text-white/40 mb-5">{m.nota} A numeração das cláusulas mantém-se; as que não se aplicam a este tipo não aparecem.</p>
 
       {/* Pesquisa por palavra */}
@@ -125,6 +143,7 @@ export default function ContratosPage() {
           </section>
         ))}
       </div>
+      </>)}
     </main>
   )
 }
