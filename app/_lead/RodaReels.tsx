@@ -76,7 +76,7 @@ const CSS = `
 .rr-fechar{position:absolute;top:18px;right:20px;font-family:var(--fm);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx-mid);background:none;border:0;cursor:pointer;z-index:4}
 .rr-tit{position:absolute;top:22px;left:20px;font-family:var(--fm);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--g);z-index:4}
 @media(max-width:860px){
-  .rr-pin{grid-template-columns:1fr;grid-template-rows:auto 1fr;padding-top:84px;align-items:start}
+  .rr-pin{grid-template-columns:1fr;grid-template-rows:auto 1fr;padding-top:84px;padding-bottom:72px;align-items:start}
   .rr-pin .rlp-h2{font-size:30px}
   .rr-atual{margin-top:14px;min-height:0;display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center}
   .rr-n b{font-size:44px}.rr-n i{display:none}
