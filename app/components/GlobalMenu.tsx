@@ -94,6 +94,7 @@ const COLUNAS_MENU: Record<string, ColunaMenu[]> = {
     { href: '/crm/nps', pill: 'NPS' },
     { href: '/crm/stats', pill: 'Números' },
     { href: '/crescimento', pill: 'Marketing' },
+    { href: '/modelos-contrato', pill: 'Modelos' },
   ] },
   { titulo: 'Staff', links: [
     { href: '/staff', pill: 'Equipa' },
@@ -560,6 +561,10 @@ function GlobalMenuInner() {
   {
     href: '/crm/stats', label: 'Estatísticas do CRM', sub: 'Conversão',
     icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4"><path strokeLinecap="round" strokeLinejoin="round" d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>,
+  },
+  {
+    href: '/modelos-contrato', label: 'Contratos', sub: 'Modelos do CPS',
+    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-4 h-4"><path strokeLinejoin="round" d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6z"/><path strokeLinejoin="round" d="M14 3v6h6"/><path strokeLinecap="round" d="M8 13h8M8 17h5"/></svg>,
   },
   {
     href: '/crescimento', label: 'Crescimento', sub: 'Marketing',

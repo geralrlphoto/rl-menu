@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { prazoVideoDias } from '@/lib/crm'
 import { CLAUSULAS_V2, TITULOS_V2 } from '@/lib/contratoV2Texto'
+import { servicosDoEvento, clausulaVisivel as clausulaVisivelV2, textoVisivel as textoVisivelV2, algoRetirado as algoRetiradoV2 } from '@/lib/contratoV2Filtro'
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
 
@@ -221,49 +222,11 @@ function ContratoPageContent() {
   const temAlbum = [...servicosFoto, ...servicosExtra].some(s => /[ÁA]LBUM/i.test(String(s)))
   const preWeddingFoto =servicosFoto.some(s => /PR[ÉE]-?WEDDING/i.test(String(s)))
 
-  // v2: o contrato mostra só as cláusulas dos serviços contratados (a numeração
-  // mantém-se, para as referências entre cláusulas continuarem certas). Sem lista
-  // de serviços preenchida, mostra o contrato completo.
-  const todosServicos = [...servicosFoto, ...servicosVideo, ...servicosExtra].map(s => String(s))
-  const filtrar = v2 && (temFoto || temVideo)
-  const tem = {
-    foto: temFoto, video: temVideo, prewedding: temPreWedding, album: temAlbum,
-    drone: todosServicos.some(s => /DRONE/i.test(s)),
-    sde: todosServicos.some(s => /\bSDE\b|SAME DAY/i.test(s)),
-    batizado: (e.tipo_evento ?? []).some((t: string) => /BATIZ/i.test(String(t))),
-  }
-  const CLAUSULA_SO_SE: Record<string, keyof typeof tem> = {
-    '9': 'foto', '10': 'foto', '11': 'foto', '12': 'prewedding', '13': 'video', '16': 'album', '22': 'drone', '28': 'batizado',
-  }
-  // Alíneas e linhas que dependem de um serviço (início da linha → serviço)
-  const LINHA_SO_SE: [RegExp, (keyof typeof tem)[]][] = [
-    [/^8\.4 /, ['foto']], [/^8\.5 /, ['foto']], [/^8\.6 /, ['video']],
-    [/^13\.7 /, ['sde']], [/^13\.8 /, ['sde']],
-    [/^18\.5 /, ['video']], [/^19\.6 /, ['foto']],
-    [/^• \((a|b|c|d)\) /, ['foto']], [/^• \(e\) fotografias da sessão pré-wedding/, ['foto', 'prewedding']],
-    [/^• \(f\) vídeo/, ['video']], [/^• \(g\) álbum/, ['album']],
-    [/^• fotografias editadas adicionais|^• edição de todas as fotografias|^• Sneak Peek/, ['foto']],
-    [/^• nova sessão pré-wedding/, ['prewedding']],
-    [/^• folha adicional do álbum|^• revisão adicional do álbum/, ['album']],
-  ]
-  const clausulaVisivel = (key: string) => !filtrar || !CLAUSULA_SO_SE[key] || tem[CLAUSULA_SO_SE[key]]
-  const textoVisivel = (key: string) => {
-    const t = textoClausula(key)
-    if (!filtrar) return t
-    return t.split('\n').filter(l => {
-      const regra = LINHA_SO_SE.find(([re]) => re.test(l.trim()))
-      return !regra || regra[1].every(k => tem[k])
-    }).map(l => {
-      // 12.2 pré-wedding: só a parte da fotografia ou do vídeo, conforme o pack
-      if (!/^12\.2 /.test(l.trim())) return l
-      const [fotoParte, videoParte] = l.split(' Quando o vídeo da sessão está incluído')
-      if (!preWeddingFoto && videoParte) return `12.2 O vídeo da sessão tem${videoParte.replace(/^, tem/, '')}`
-      if (!temVideo) return fotoParte
-      return l
-    }).join('\n')
-  }
-  // A cláusula dos batizados não conta: num casamento não faz sentido avisar que saiu
-  const algoRetirado = filtrar && Object.keys(CLAUSULA_SO_SE).some(k => k !== '28' && !clausulaVisivel(k))
+  // v2: o contrato mostra só as cláusulas dos serviços contratados (regra em lib/contratoV2Filtro.ts)
+  const servicos = servicosDoEvento(servicosFoto, servicosVideo, servicosExtra, e.tipo_evento)
+  const clausulaVisivel = (key: string) => clausulaVisivelV2(key, servicos)
+  const textoVisivel = (key: string) => textoVisivelV2(textoClausula(key), servicos)
+  const algoRetirado = algoRetiradoV2(servicos)
   const total = (e.valor_foto ?? 0) + (e.valor_video ?? 0) + (e.valor_extras ?? 0)
   const dataCurta = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('pt-PT') : '____/____/______'
   const hoje = formatDate(new Date().toISOString().split('T')[0])
