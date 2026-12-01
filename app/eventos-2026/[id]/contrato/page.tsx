@@ -220,6 +220,50 @@ function ContratoPageContent() {
   const temPreWedding = [...servicosFoto, ...servicosVideo].some(s => /PR[ÉE]-?WEDDING/i.test(String(s)))
   const temAlbum = [...servicosFoto, ...servicosExtra].some(s => /[ÁA]LBUM/i.test(String(s)))
   const preWeddingFoto =servicosFoto.some(s => /PR[ÉE]-?WEDDING/i.test(String(s)))
+
+  // v2: o contrato mostra só as cláusulas dos serviços contratados (a numeração
+  // mantém-se, para as referências entre cláusulas continuarem certas). Sem lista
+  // de serviços preenchida, mostra o contrato completo.
+  const todosServicos = [...servicosFoto, ...servicosVideo, ...servicosExtra].map(s => String(s))
+  const filtrar = v2 && (temFoto || temVideo)
+  const tem = {
+    foto: temFoto, video: temVideo, prewedding: temPreWedding, album: temAlbum,
+    drone: todosServicos.some(s => /DRONE/i.test(s)),
+    sde: todosServicos.some(s => /\bSDE\b|SAME DAY/i.test(s)),
+    batizado: (e.tipo_evento ?? []).some((t: string) => /BATIZ/i.test(String(t))),
+  }
+  const CLAUSULA_SO_SE: Record<string, keyof typeof tem> = {
+    '9': 'foto', '10': 'foto', '11': 'foto', '12': 'prewedding', '13': 'video', '16': 'album', '22': 'drone', '28': 'batizado',
+  }
+  // Alíneas e linhas que dependem de um serviço (início da linha → serviço)
+  const LINHA_SO_SE: [RegExp, (keyof typeof tem)[]][] = [
+    [/^8\.4 /, ['foto']], [/^8\.5 /, ['foto']], [/^8\.6 /, ['video']],
+    [/^13\.7 /, ['sde']], [/^13\.8 /, ['sde']],
+    [/^18\.5 /, ['video']], [/^19\.6 /, ['foto']],
+    [/^• \((a|b|c|d)\) /, ['foto']], [/^• \(e\) fotografias da sessão pré-wedding/, ['foto', 'prewedding']],
+    [/^• \(f\) vídeo/, ['video']], [/^• \(g\) álbum/, ['album']],
+    [/^• fotografias editadas adicionais|^• edição de todas as fotografias|^• Sneak Peek/, ['foto']],
+    [/^• nova sessão pré-wedding/, ['prewedding']],
+    [/^• folha adicional do álbum|^• revisão adicional do álbum/, ['album']],
+  ]
+  const clausulaVisivel = (key: string) => !filtrar || !CLAUSULA_SO_SE[key] || tem[CLAUSULA_SO_SE[key]]
+  const textoVisivel = (key: string) => {
+    const t = textoClausula(key)
+    if (!filtrar) return t
+    return t.split('\n').filter(l => {
+      const regra = LINHA_SO_SE.find(([re]) => re.test(l.trim()))
+      return !regra || regra[1].every(k => tem[k])
+    }).map(l => {
+      // 12.2 pré-wedding: só a parte da fotografia ou do vídeo, conforme o pack
+      if (!/^12\.2 /.test(l.trim())) return l
+      const [fotoParte, videoParte] = l.split(' Quando o vídeo da sessão está incluído')
+      if (!preWeddingFoto && videoParte) return `12.2 O vídeo da sessão tem${videoParte.replace(/^, tem/, '')}`
+      if (!temVideo) return fotoParte
+      return l
+    }).join('\n')
+  }
+  // A cláusula dos batizados não conta: num casamento não faz sentido avisar que saiu
+  const algoRetirado = filtrar && Object.keys(CLAUSULA_SO_SE).some(k => k !== '28' && !clausulaVisivel(k))
   const total = (e.valor_foto ?? 0) + (e.valor_video ?? 0) + (e.valor_extras ?? 0)
   const dataCurta = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('pt-PT') : '____/____/______'
   const hoje = formatDate(new Date().toISOString().split('T')[0])
@@ -304,7 +348,7 @@ function ContratoPageContent() {
         {v2 && (
           <section className="mb-8 border border-zinc-300 rounded-lg px-5 py-4">
             <h3 className="font-black tracking-[0.2em] uppercase mb-3">O que deve saber antes de assinar</h3>
-            <p className="mb-2 text-zinc-600">Este resumo não substitui as cláusulas, mas explica as regras que mais costumam gerar dúvidas.</p>
+            <p className="mb-2 text-zinc-600">Este resumo não substitui as cláusulas, mas explica as regras que mais costumam gerar dúvidas.{algoRetirado ? ' As cláusulas que não se aplicam aos serviços contratados foram retiradas; a numeração das restantes mantém-se.' : ''}</p>
             <ul className="space-y-2 list-disc pl-5 text-zinc-800">
               <li><strong>Reserva e pagamentos.</strong> A data fica reservada quando o contrato está assinado e a reserva está paga ({total > 0 && total < 1600 ? '25% do valor total' : '400 €'}). Depois pagam 80% do valor em falta até 48 horas antes do evento e os restantes 20% em duas partes, nas entregas (cláusula 2). Têm 15 dias a contar da assinatura para desistir sem custos (cláusula 3).</li>
               <li><strong>Cancelamento.</strong> Depois desses 15 dias, se desistirem, pagam uma compensação que depende da antecedência, segundo a escala da cláusula 3.</li>
@@ -442,7 +486,7 @@ function ContratoPageContent() {
 
         {/* Cláusulas */}
         <div className="space-y-6 mb-8 text-sm leading-relaxed text-zinc-700">
-          {(v2 ? TITULOS_V2 : [
+          {(v2 ? TITULOS_V2.filter(c => editing || clausulaVisivel(c.key)) : [
             { n: "1.ª", title: "Objeto", key: "1" },
             { n: "2.ª", title: "Pagamentos", key: "2" },
             { n: "3.ª", title: "Cancelamentos", key: "3" },
@@ -475,7 +519,7 @@ function ContratoPageContent() {
                 />
               ) : (
                 <div className="space-y-1.5 whitespace-pre-line">
-                  {(textoClausula(key))}
+                  {v2 ? textoVisivel(key) : textoClausula(key)}
                 </div>
               )}
             </div>
