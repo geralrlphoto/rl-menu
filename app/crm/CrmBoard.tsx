@@ -11,7 +11,7 @@ import { PedidoReuniaoPainel, type PedidoReuniao } from '@/app/photo/PedidoReuni
 import {
   STATUSES, MOTIVOS_NAO_FECHOU, FOLLOW_PARADO_DIAS, colunaDe, daysSince, estadoAcao,
   EVENTO_LEMBRETE_VESPERA, mensagemVesperaReuniao, EVENTO_FOLLOW3, FOLLOW3_WA_DIAS, mensagemFollowUp3, followContactoPendente, EVENTO_FOLLOW_CONTACTO1, EVENTO_FOLLOW_CONTACTO2, mensagemFollowUpContacto1, mensagemFollowUpContacto2,
-  EVENTO_LANDING, mensagemLandingPage, COMO_CHEGOU_MAIL,
+  EVENTO_LANDING, mensagemLandingPage,
   fmtDataCurta, fmtOrcamento, whatsappLink, mensagemBoasVindas, mensagemLembreteReuniao, mensagemPortalReuniao, mensagemFollowUp, mensagemFollowUp2, mensagemFecho, mensagemOpiniao, EVENTO_OPINIAO, EVENTO_ABRIU_LINK, linkOpiniao, mensagemMarcarReuniao, diasParaFollowUp, FOLLOW2_WA_DIAS, telLink, type ColunaKey,
 } from '@/lib/crm'
 
@@ -199,7 +199,7 @@ type MsgWa = { id: string; titulo: string; sub: string; evento: string; texto: s
 function mensagensWhatsApp(c: Contact): MsgWa[] {
   const portal = portalUrl(c)
   const lista: Array<MsgWa | null> = [
-    { id: 'boas-vindas', titulo: 'Boas-vindas', sub: 'Primeiro contacto (Casamentos.pt: com o link do formulário)', evento: 'WhatsApp de boas-vindas enviado', texto: mensagemBoasVindas(c.nome, c.id, c.como_chegou), fases: ['nova'] },
+    { id: 'boas-vindas', titulo: 'Boas-vindas', sub: 'Primeiro contacto, com o link do portal', evento: 'WhatsApp de boas-vindas enviado', texto: mensagemBoasVindas(c.nome, c.id, c.como_chegou), fases: ['nova'] },
     { id: 'landing', titulo: 'Landing page', sub: 'Follow-up com o teaser, o portfólio e o formulário', evento: EVENTO_LANDING, texto: mensagemLandingPage(c.nome), fases: ['nova', 'reuniao', 'proposta', 'follow'] },
     { id: 'marcar', titulo: 'Marcar reunião', sub: 'O link pessoal para escolherem o dia e a hora', evento: 'WhatsApp marcar reunião enviado', texto: mensagemMarcarReuniao(c.nome, c.id), fases: ['nova'] },
     { id: 'fc1', titulo: '1.º follow-up de contacto', sub: 'Ainda não marcaram reunião', evento: EVENTO_FOLLOW_CONTACTO1, texto: mensagemFollowUpContacto1(c.nome, c.id), fases: ['nova'] },
@@ -434,8 +434,8 @@ export function KanbanCard({ c, coluna, diasNoPasso, ocupacao = null, enviados, 
       {coluna === 'nova' && (
         <>
           <WhatsAppMsgButton c={c} texto={mensagemBoasVindas(c.nome, c.id, c.como_chegou)} evento="WhatsApp de boas-vindas enviado" label="Boas-vindas" enviados={enviados} onEnviado={onEnviado} reenviavel />
-          {/* Depois das boas-vindas: a lead já abriu o link do formulário? (só as do Casamentos.pt o recebem) */}
-          {'WhatsApp de boas-vindas enviado' in enviados && c.como_chegou === COMO_CHEGOU_MAIL && (
+          {/* Depois das boas-vindas: a lead já abriu o link do portal? */}
+          {'WhatsApp de boas-vindas enviado' in enviados && (
             enviados[EVENTO_ABRIU_LINK]
               ? <p className="text-[11px] text-center text-green-300/85">● Abriu o link · {new Date(enviados[EVENTO_ABRIU_LINK]).toLocaleString('pt-PT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
               : <p className="text-[11px] text-center text-white/35">○ Ainda não abriu o link</p>

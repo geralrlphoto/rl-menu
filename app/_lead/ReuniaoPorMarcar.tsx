@@ -16,9 +16,14 @@ function longa(iso: string) {
 
 const espaco = { paddingTop: 'clamp(46px,7vh,88px)', paddingBottom: 'clamp(46px,7vh,88px)' }
 
+// Aberto pelo link das Boas-vindas (?semMarcar=1, desde 2026-11-30): sem o calendário para marcarem a reunião.
+// Estes blocos só aparecem no cliente (depois do "A carregar…"), por isso ler o URL aqui é seguro.
+const semMarcar = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('semMarcar')
+
 export function MarcarNoPortal({ leadId, dataCasamento, onMarcada }: {
   leadId: string; dataCasamento: string; onMarcada: (p: PedidoMarcado) => void
 }) {
+  if (semMarcar()) return null
   return (
     <section id="sec-marcar" className="border-y" style={{ borderColor: 'var(--line-soft)', background: 'var(--ink-2)' }}>
       <style>{CSS_MARCAR + CSS}</style>
@@ -88,7 +93,7 @@ export function AvisoPortalFechado({ pedido }: { pedido: boolean }) {
         <p className="rlp-lede" style={{ maxWidth: '50ch' }}>
           Os nossos filmes, o portfólio e tudo o que preparámos para vocês ficam disponíveis {pedido ? 'assim que confirmarmos a vossa reunião' : 'assim que a vossa reunião estiver agendada'}.
         </p>
-        {!pedido && (
+        {!pedido && !semMarcar() && (
           <a href="#sec-marcar" className="rlp-btn" style={{ marginTop: 8 }}>
             <span className="fill" /><span className="dot" />Escolher o dia e a hora
           </a>
