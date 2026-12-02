@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { randomBytes } from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 import { exigeAcessoRef, ehAdmin } from '@/lib/api-guard'
 import { ehGaleriaWfolio, lerGaleriaWfolio, WFOLIO_CDN } from '@/lib/wfolioGaleria'
@@ -44,7 +45,51 @@ const nomesDe = (v: unknown): string[] => Array.isArray(v) ? v.filter((x): x is 
 // WFOLIO_CDN já traz o https: (antes ficava https:https://… e as fotos não carregavam)
 const absoluto = (u: string) => (u.startsWith('//') ? 'https:' + u : u.startsWith('http') ? u : WFOLIO_CDN + u)
 
+// fotos da galeria do Wfolio (selecao_url) com estes nomes, pela ordem da galeria
+async function fotosDaGaleria(url: string | undefined, nomes: string[]) {
+  if (!nomes.length || !ehGaleriaWfolio(url)) return []
+  const g = await lerGaleriaWfolio(url!)
+  const porNome = new Map(g.pastas.flatMap(p => p.fotos.map(f => [f.n, f] as const)))
+  // pela ordem da galeria (segue o dia), não pela ordem em que foram escolhidas
+  const ordem = g.pastas.flatMap(p => p.fotos.map(f => f.n)).filter(n => nomes.includes(n))
+  return ordem.map(n => {
+    const f = porNome.get(n)!
+    return { id: n, src: absoluto(f.g), t: absoluto(f.t), w: Math.round(f.r * 1000), h: 1000 }
+  })
+}
+
+// fotografias colocadas nas folhas do álbum montado
+function fotosUsadas(estado: Record<string, any> | null): Set<string> {
+  const usadas = new Set<string>()
+  for (const p of Array.isArray(estado?.paginas) ? estado!.paginas : [])
+    for (const s of Array.isArray(p?.slots) ? p.slots : []) if (typeof s?.foto === 'string') usadas.add(s.foto)
+  return usadas
+}
+
+// Link de partilha (?t=código): o álbum feito, só para ver, sem sessão
+async function albumPartilhado(token: string) {
+  if (!/^[a-f0-9]{24}$/.test(token)) return NextResponse.json({ error: 'link' }, { status: 404 })
+  const { data } = await db().from('portais').select('referencia, noiva, noivo, settings')
+    .eq('settings->album_partilha->>token', token).limit(1).maybeSingle()
+  if (!data) return NextResponse.json({ error: 'link' }, { status: 404 })
+  const s = (data.settings ?? {}) as Record<string, any>
+  const estado = configDe(s).estado
+  try {
+    const fotos = await fotosDaGaleria(s.selecao_url, [...fotosUsadas(estado)])
+    return NextResponse.json({
+      ok: true, partilha: true, admin: false, fotosEnviadas: null,
+      nomes: [data.noiva, data.noivo].filter(Boolean).join(' & '),
+      fotos, config: { estado, atualizado: null, enviado: null, pasta: null },
+    })
+  } catch (e) {
+    console.error('[fotos-selecao-album] partilha wfolio:', e)
+    return NextResponse.json({ ok: false, error: 'wfolio' }, { status: 502 })
+  }
+}
+
 export async function GET(req: Request) {
+  const token = new URL(req.url).searchParams.get('t')?.trim()
+  if (token) return albumPartilhado(token)
   const ref = new URL(req.url).searchParams.get('ref')?.trim()
   if (!ref) return NextResponse.json({ error: 'ref' }, { status: 400 })
   const bloqueio = await exigeAcessoRef(req, ref, { equipa: true })
@@ -67,21 +112,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, fotosAlbum: album.length, selecaoEnviada: !!s.selecao_galeria?.enviada, albumEnviado: !!configDe(s).enviado, ...v })
   }
 
-  const url = s.selecao_url as string | undefined
-  if (nomes.length && ehGaleriaWfolio(url)) {
-    try {
-      const g = await lerGaleriaWfolio(url!)
-      const porNome = new Map(g.pastas.flatMap(p => p.fotos.map(f => [f.n, f] as const)))
-      // pela ordem da galeria (segue o dia), não pela ordem em que foram escolhidas
-      const ordem = g.pastas.flatMap(p => p.fotos.map(f => f.n)).filter(n => nomes.includes(n))
-      fotos = ordem.map(n => {
-        const f = porNome.get(n)!
-        return { id: n, src: absoluto(f.g), t: absoluto(f.t), w: Math.round(f.r * 1000), h: 1000 }
-      })
-    } catch (e) {
-      console.error('[fotos-selecao-album] wfolio:', e)
-      return NextResponse.json({ ok: false, error: 'wfolio' }, { status: 502 })
-    }
+  try {
+    fotos = await fotosDaGaleria(s.selecao_url, nomes)
+  } catch (e) {
+    console.error('[fotos-selecao-album] wfolio:', e)
+    return NextResponse.json({ ok: false, error: 'wfolio' }, { status: 502 })
   }
 
   return NextResponse.json({
@@ -93,6 +128,8 @@ export async function GET(req: Request) {
     config: ehAdmin(req) ? configDe(s) : { ...configDe(s), pasta: null },
     fotosEnviadas: s.album_galeria?.enviada ?? null,
     admin: ehAdmin(req),
+    // álbum feito pela RL e partilhado: os noivos só o veem
+    partilha: s.album_partilha?.token ?? null,
   })
 }
 
@@ -116,12 +153,46 @@ export async function POST(req: Request) {
     return error
   }
 
+  // álbum feito pela RL e partilhado: os noivos já não mexem
+  if (portal.settings?.album_partilha && !admin) return NextResponse.json({ error: 'O álbum já está feito.' }, { status: 409 })
+
   if (body.acao === 'pasta') {
     if (!admin) return NextResponse.json({ error: 'nao_autorizado' }, { status: 401 })
     const pasta = typeof body.pasta === 'string' ? body.pasta.trim().slice(0, 500) : ''
     const err = await gravar({ ...atual, pasta: pasta || null })
     if (err) return NextResponse.json({ error: err.message }, { status: 500 })
     return NextResponse.json({ ok: true, config: { ...atual, pasta: pasta || null } })
+  }
+
+  // Partilhar álbum (só RL): código do link que mostra o álbum feito sem sessão
+  if (body.acao === 'partilhar') {
+    if (!admin) return NextResponse.json({ error: 'nao_autorizado' }, { status: 401 })
+    const s0 = portal.settings ?? {}
+    const token: string = s0.album_partilha?.token ?? randomBytes(12).toString('hex')
+    const { error: err } = await db().from('portais')
+      .update({ settings: { ...s0, album_partilha: { token, em: s0.album_partilha?.em ?? agora } }, updated_at: agora })
+      .eq('id', portal.id)
+    if (err) return NextResponse.json({ error: err.message }, { status: 500 })
+    if (!s0.album_partilha) await registarFoto(portal.referencia, 'Álbum partilhado com os noivos', 'RL')
+    return NextResponse.json({ ok: true, token })
+  }
+
+  // Retirar fotos não usadas (só RL): as fotos do álbum passam a ser só as que estão nas folhas
+  if (body.acao === 'retirar-nao-usadas') {
+    if (!admin) return NextResponse.json({ error: 'nao_autorizado' }, { status: 401 })
+    const s0 = portal.settings ?? {}
+    const usadas = fotosUsadas(atual.estado)
+    if (!usadas.size) return NextResponse.json({ error: 'Ainda não há fotos nas folhas.' }, { status: 400 })
+    const selecao = nomesDe(s0.selecao_galeria?.sel)
+    const naSelecao = new Set(selecao)
+    const antes = nomesDe(s0.album_galeria?.sel).filter(n => naSelecao.has(n))
+    const base = antes.length ? antes : selecao
+    const fica = base.filter(n => usadas.has(n))
+    const { error: err } = await db().from('portais')
+      .update({ settings: { ...s0, album_galeria: { ...(s0.album_galeria ?? { enviada: null }), sel: fica, atualizado: agora } }, updated_at: agora })
+      .eq('id', portal.id)
+    if (err) return NextResponse.json({ error: err.message }, { status: 500 })
+    return NextResponse.json({ ok: true, retiradas: base.length - fica.length, ficam: fica.length })
   }
 
   if (body.acao === 'reabrir') {

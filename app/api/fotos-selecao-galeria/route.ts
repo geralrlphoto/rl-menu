@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { exigeAcessoRef } from '@/lib/api-guard'
+import { exigeAcessoRef, ehAdmin } from '@/lib/api-guard'
 import { ehGaleriaWfolio, lerGaleriaWfolio, WFOLIO_CDN, type CampoSelecao } from '@/lib/wfolioGaleria'
 import { saveSelecao, type SelecaoFotos } from '@/lib/selecao-fotos-save'
 import { enviarEmailAdminSelecao } from '@/lib/selecao-fotos-email'
@@ -63,7 +63,10 @@ export async function GET(req: Request) {
   if (!portal) return NextResponse.json({ error: 'portal' }, { status: 404 })
   const url = portal.settings?.selecao_url as string | undefined
   const estado = estadoDe(portal.settings)
-  const album = albumDe(portal.settings)
+  const album0 = albumDe(portal.settings)
+  // álbum feito pela RL e partilhado: para os noivos fica fechado (só o veem)
+  const partilhado = portal.settings?.album_partilha?.em ?? null
+  const album = partilhado && !ehAdmin(req) && !album0.enviada ? { ...album0, enviada: partilhado } : album0
   // tem álbum nos serviços contratados (ficha)? Sem álbum, o portal não mostra o Álbum nem a pergunta
   const temAlbum = await temAlbumPortal(db(), portal.referencia).catch(() => false)
   if (searchParams.get('estado')) return NextResponse.json({ ok: true, wfolio: ehGaleriaWfolio(url), estado, album, temAlbum })
@@ -98,6 +101,8 @@ export async function POST(req: Request) {
   //  { acao: 'enviar-album', sel }  → fecha a escolha e passa-a para fotos_selecao.fotos_album
   if (body.acao === 'album' || body.acao === 'enviar-album') {
     const alb = albumDe(portal.settings)
+    // álbum feito pela RL e partilhado: só a RL mexe nas fotos do álbum
+    if (portal.settings?.album_partilha && !ehAdmin(req)) return NextResponse.json({ error: 'O álbum já está feito.', album: { ...alb, enviada: portal.settings.album_partilha.em } }, { status: 409 })
     if (alb.enviada) return NextResponse.json({ error: 'As fotografias do álbum já foram enviadas.', album: alb }, { status: 409 })
     const daSelecao = new Set(atual.sel)
     const escolha = nomes(body.sel).filter(n => daSelecao.has(n))

@@ -786,13 +786,16 @@ const MIN_F = 12, MAX_F = 44
 
 /* ═════════════ ESTADO ═════════════ */
 // muda a cada alteração para o browser não usar paginas.js/revista.js antigos
-const VERSAO = '2026-12-02a'
+const VERSAO = '2026-12-02b'
 const REF = new URLSearchParams(location.search).get('ref') || ''
 // dentro da galeria do portal (iframe por baixo do separador Álbum): sem a barra de cima
 const EMBED = new URLSearchParams(location.search).get('embed') === '1'
 if (EMBED) document.body.classList.add('embed')
-// link de partilha: só o álbum feito, a folhear, sem nada para mexer
-const SO_VER = new URLSearchParams(location.search).get('ver') === '1'
+// link de partilha (?ver=código): só o álbum feito, a folhear, sem nada para mexer e sem sessão.
+// Também fica assim para os noivos no portal quando a RL já partilhou o álbum.
+const VER = new URLSearchParams(location.search).get('ver') || ''
+const TOKEN = /^[a-f0-9]{24}$/.test(VER) ? VER : ''
+let SO_VER = !!VER
 if (SO_VER) document.body.classList.add('so-ver')
 const CHAVE = 'rl_album_' + REF
 const base = {
@@ -1189,17 +1192,20 @@ function mostrarEstado() {
     : `<span class="ms">lock</span><span>Enviaram as fotografias do álbum a ${dt} sem personalizar. A personalização ficou fechada. Para mudar alguma coisa, falem connosco.</span>`
 }
 async function iniciar() {
-  if (!REF) { $('#carregarTxt').textContent = 'Falta a referência do casamento no endereço.'; $('#carregar').classList.add('erro'); return }
+  if (!REF && !TOKEN) { $('#carregarTxt').textContent = 'Falta a referência do casamento no endereço.'; $('#carregar').classList.add('erro'); return }
   let d
   try {
-    const r = await fetch('/api/fotos-selecao-album?ref=' + encodeURIComponent(REF))
+    const r = await fetch(TOKEN ? '/api/fotos-selecao-album?t=' + TOKEN : '/api/fotos-selecao-album?ref=' + encodeURIComponent(REF))
     d = await r.json()
+    if (TOKEN && r.status === 404) throw new Error('Este link do álbum já não é válido.')
     if (r.status === 401) throw new Error(SO_VER ? 'Para ver o álbum, entrem primeiro no vosso portal.' : 'Para personalizar o álbum, entrem primeiro no vosso portal.')
     if (!r.ok || !d.ok) throw new Error(d.error === 'wfolio' ? 'A galeria está a demorar a responder. Tentem de novo daqui a pouco.' : 'Não foi possível abrir o álbum.')
   } catch (e) {
     $('#carregarTxt').textContent = e.message || 'Não foi possível abrir o álbum.'; $('#carregar').classList.add('erro'); return
   }
   ADMIN = !!d.admin
+  // álbum feito e partilhado pela RL: os noivos só o veem
+  if (d.partilha && !ADMIN) { SO_VER = true; document.body.classList.add('so-ver') }
   FOTOS_ENVIADAS = d.fotosEnviadas || null
   CFG = d.config || { enviado: null }
   window.FOTOS_PORTAL = d.fotos || []
@@ -1254,9 +1260,29 @@ document.addEventListener('click', async e => {
   const r = await fetch('/api/fotos-selecao-album', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: REF, acao: 'guardar', estado: st }) })
   if (!r.ok) return toast('Não foi possível guardar o álbum')
   $('#estadoGuardar').textContent = 'Guardado'
-  const link = `${location.origin}/portal-cliente/personalizar-album/index.html?ref=${encodeURIComponent(REF)}&ver=1`
+  const p = await fetch('/api/fotos-selecao-album', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: REF, acao: 'partilhar' }) })
+  const d = await p.json().catch(() => ({}))
+  if (!p.ok || !d.token) return toast('Não foi possível criar o link')
+  // o link abre sem sessão; no portal, os noivos passam a ver só o álbum feito
+  const link = `${location.origin}/portal-cliente/personalizar-album/index.html?ver=${d.token}`
   try { await navigator.clipboard.writeText(link); toast('Link do álbum copiado') }
   catch { prompt('Link do álbum para os noivos:', link) }
+})
+// Retirar fotos não usadas (só RL): tira das fotos do álbum as que não estão em nenhuma folha
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-pgretirar]') || !ADMIN) return
+  const usadas = new Set((st.paginas || []).flatMap(p => (p.slots || []).map(s => s.foto)).filter(Boolean))
+  const n = (window.FOTOS_PORTAL || []).filter(f => !usadas.has(f.id)).length
+  if (!usadas.size) return toast('Ainda não há fotos nas folhas')
+  if (!n) return toast('Todas as fotos estão a ser usadas')
+  if (!(await perguntar({ titulo: 'Retirar fotos não usadas?', texto: `Saem das fotos do álbum ${n} ${n === 1 ? 'fotografia que não está' : 'fotografias que não estão'} em nenhuma folha. Continuam na seleção.`, sim: 'Retirar', icone: 'remove_selection' }))) return
+  clearTimeout(tGuardar)
+  await fetch('/api/fotos-selecao-album', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: REF, acao: 'guardar', estado: st }) })
+  const r = await fetch('/api/fotos-selecao-album', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: REF, acao: 'retirar-nao-usadas' }) })
+  const d = await r.json().catch(() => ({}))
+  if (!r.ok) return toast(d.error || 'Não foi possível retirar')
+  toast(`${d.retiradas} ${d.retiradas === 1 ? 'fotografia retirada' : 'fotografias retiradas'}`)
+  setTimeout(() => location.reload(), 900)
 })
 $('#reabrir').onclick = async () => {
   if (!(await perguntar({ titulo: 'Reabrir o álbum?', texto: 'Os noivos voltam a poder alterar o álbum e as fotos do álbum.', sim: 'Reabrir', icone: 'lock_open' }))) return
