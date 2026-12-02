@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { SITE_URL, linkPublico } from '@/lib/site-url'
 import { MOTIVOS_NAO_FECHOU, colunaDe, whatsappLink, mensagemOpiniao, EVENTO_OPINIAO, linkOpiniao, EVENTO_NPS, linkNps, mensagemNps } from '@/lib/crm'
 import { PERGUNTAS, respostaTexto, tituloSimples, type Respostas } from '@/lib/opiniao'

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { linkPublico } from '@/lib/site-url'
 import DisponibilidadePreparacao, { type SlotPreparacao } from '@/app/components/DisponibilidadePreparacao'
 import SeloQualificacao from '@/app/components/SeloQualificacao'

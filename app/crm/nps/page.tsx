@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { PERGUNTAS_NPS, tituloSimplesNps, respostaTextoNps, type RespostasNps } from '@/lib/nps'
 
 type Nps = {

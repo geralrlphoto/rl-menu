@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState, useEffect, use } from 'react'
 import { ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, ReferenceLine, LineChart, Legend } from 'recharts'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import CustoProdutora, { DEFAULT_FIXOS, pickFixos, type FixosCfg, type CasamentoVideo } from './CustoProdutora'
 
 // ─── DADOS BASE 2025 ───────────────────────────────────────────────────────────

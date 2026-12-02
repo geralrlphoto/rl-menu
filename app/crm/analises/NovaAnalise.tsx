@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { preencherPrompt } from './promptAnalista'
 
 // Botão "Analisar nova reunião": preenche o prompt oficial do analista (promptAnalista.ts) para a lead

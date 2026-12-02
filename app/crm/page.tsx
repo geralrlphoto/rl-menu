@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import './crm-tiles.css'
 import PropostaPicker from './PropostaPicker'
 import {
@@ -308,11 +308,9 @@ export default function CRMPage() {
     // formulário /nova-lead, Tally e criação manual (escrevem direto no
     // Supabase). O botão "Sincronizar" continua disponível como fallback manual.
 
-    // Realtime — atualiza automaticamente quando há mudanças.
-    // Debounce: uma sincronização Notion faz upsert de muitas rows de uma vez,
-    // e antes cada evento disparava um SELECT * à tabela toda (rajada de egress).
-    // Agora colapsamos a rajada num único refetch 1,5s após o último evento e
-    // só quando o separador está visível.
+    // Atualiza quando se volta a este separador. O realtime do Supabase saiu a
+    // 2026-12-02: crm_contacts ficou trancada para a chave pública (os dados
+    // passam por /api/sb), e o realtime só funciona com a chave pública.
     let refetchTimer: ReturnType<typeof setTimeout> | null = null
     const scheduleRefetch = () => {
       if (document.hidden) return
@@ -322,14 +320,13 @@ export default function CRMPage() {
           .then(({ data }) => { if (data) setContacts(dedupeContacts(data)) })
       }, 1500)
     }
-    const channel = supabase
-      .channel('crm_realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_contacts' }, scheduleRefetch)
-      .subscribe()
+    window.addEventListener('focus', scheduleRefetch)
+    document.addEventListener('visibilitychange', scheduleRefetch)
 
     return () => {
       if (refetchTimer) clearTimeout(refetchTimer)
-      supabase.removeChannel(channel)
+      window.removeEventListener('focus', scheduleRefetch)
+      document.removeEventListener('visibilitychange', scheduleRefetch)
     }
   }, [])
 

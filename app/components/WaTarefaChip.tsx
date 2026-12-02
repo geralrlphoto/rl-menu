@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { linkPublico } from '@/lib/site-url'
 import FollowUpJanela from '@/app/components/FollowUpJanela'
 import type { TipoFollow } from '@/lib/followUpOpcoes'

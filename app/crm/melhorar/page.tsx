@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { DIMENSOES, corNota } from '../analises/RelatorioReuniao'
 
 // "O Que Melhorar": plano de melhoria escrito pelo Claude a partir de todas as

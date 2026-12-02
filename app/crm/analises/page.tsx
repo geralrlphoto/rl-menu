@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Legend } from 'recharts'
 import RelatorioReuniao, { ANALISE_COLS, DIMENSOES, NotaAnel, fmtData, type Analise } from './RelatorioReuniao'
 import NovaAnalise from './NovaAnalise'

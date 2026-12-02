@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 
 const MASTER_TOKEN = '85343645-b0d3-4412-ae78-795fd7f8ddf1'
 const BATIZADO_MASTER = 'batizado_batizado-maquete'

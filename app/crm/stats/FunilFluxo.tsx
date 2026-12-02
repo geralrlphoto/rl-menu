@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { EVENTO_ABRIU_LINK } from '@/lib/crm'
 
 /* Números do fluxo novo (portal com calendário primeiro): das leads que receberam as Boas-vindas,

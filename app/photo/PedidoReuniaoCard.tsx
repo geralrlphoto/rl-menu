@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createPortal } from 'react-dom'
-import { supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabaseAdmin'
 import { whatsappLink } from '@/lib/crm'
 
 /* Pedido de reunião feito em /reuniao, na faixa dos 30 dias: cartão "Por confirmar" que abre
