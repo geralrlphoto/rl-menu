@@ -737,6 +737,7 @@ export default function TimeBlocks({
       // - Fotografia fica de fora (editam os fotógrafos); vídeos em edição
       //   também (editam os editores).
       // - Vídeos em revisão: UM bloco seguido "Rever vídeo" (nunca partido).
+      //   Regra do Rui (2026-12-02): no máximo 2 h por dia a rever vídeos.
       // - WhatsApp: 1 minuto por mensagem.
       // Só para hoje ou dias futuros, e só uma vez por dia.
       type Prioridade = { titulo: string; dur: number }
@@ -778,7 +779,8 @@ export default function TimeBlocks({
             return { titulo: `${ic} ${nome} · ${n} ${unid}`, dur: duracao(area, itens.length) }
           })
           if (rever.length) {
-            const bloco = { titulo: `🎬 Rever vídeo: ${rever.join(', ')}`.slice(0, 120), dur: Math.min(90, rever.length * 60) * 60 }
+            const hoje = rever.slice(0, 2) // 60 min por vídeo, máx. 2 h por dia
+            const bloco = { titulo: `🎬 Rever vídeo: ${hoje.join(", ")}`.slice(0, 120), dur: hoje.length * 60 * 60 }
             ordem.splice(areas[0] === 'Fotos dos convidados' ? 1 : 0, 0, bloco)
           }
           prioridades.push(...ordem.slice(0, 5))
