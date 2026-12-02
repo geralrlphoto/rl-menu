@@ -110,13 +110,14 @@ export async function GET(req: NextRequest) {
 
   // ── Fotos dos convidados (cuidado especial) ─────────────────────────────
   const fotosConvidados = {
-    encomendas: (encomendas ?? []).map(o => {
+    // Regra do Rui (2026-12-02): encomendas à espera do pagamento (Aguardar sem
+    // comprovativo) ficam em Aguardar mas não aparecem aqui; só entram quando pagarem.
+    encomendas: (encomendas ?? []).filter(o => !(o.estado === 'Aguardar' && !o.comprovativo_url)).map(o => {
       const desde = (o.estado === 'Impressão' && o.impressao_preparada_em) ? o.impressao_preparada_em : o.created_at
       const dias = diasEntre(desde, hoje)
       const digitalPorEnviar = o.formato === 'digital' && !o.fotos_enviadas_em
       let problema = ''
       if (o.envio_erro) problema = `Erro no envio: ${o.envio_erro}`
-      else if (o.estado === 'Aguardar' && !o.comprovativo_url) problema = 'À espera do pagamento'
       else if (o.estado === 'Aguardar') problema = 'Pago, por tratar'
       else if (o.estado === 'Impressão') problema = 'Em impressão / por enviar ao convidado'
       else if (digitalPorEnviar) problema = 'Fotos digitais por enviar'
