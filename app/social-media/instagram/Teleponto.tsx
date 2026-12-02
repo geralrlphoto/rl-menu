@@ -17,10 +17,38 @@ export function textoDoGuiao(guiao: string[]): string {
     .join('\n\n')
 }
 
-export default function Teleponto({ chave, titulo, inicial, fechar }: { chave: string; titulo: string; inicial: string; fechar: () => void }) {
+/** Bloco por baixo de cada publicação: o texto pronto a ler (editável) e o botão para abrir o teleponto. */
+export function TelepontoBloco({ chave, titulo, inicial }: { chave: string; titulo: string; inicial: string }) {
   const K = 'rl-teleponto-' + chave
   const [texto, setTexto] = useState(inicial)
-  const [aEditar, setAEditar] = useState(true)
+  const [aberto, setAberto] = useState(false)
+  useEffect(() => { try { const g = localStorage.getItem(K); if (g) setTexto(g) } catch {} }, [K, aberto])
+  const guardar = (t: string) => { setTexto(t); try { localStorage.setItem(K, t) } catch {} }
+  return (
+    <div className="tpb">
+      <div className="tpb-top">
+        <h5>teleponto</h5>
+        <button className="tpb-abrir" onClick={() => setAberto(true)}>▶ abrir teleponto</button>
+        {texto !== inicial && <button className="tpb-repor" onClick={() => guardar(inicial)}>repor o guião</button>}
+      </div>
+      <textarea className="tpb-txt" value={texto} onChange={e => guardar(e.target.value)} rows={Math.min(12, texto.split('\n').length + 2)} />
+      {aberto && <Teleponto chave={chave} titulo={titulo} inicial={inicial} ler fechar={() => setAberto(false)} />}
+      <style>{`
+        .tpb{margin-top:12px;padding-top:10px;border-top:1px solid rgba(201,168,76,.18)}
+        .tpb-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+        .tpb h5{margin:0;font-size:10.5px;letter-spacing:.16em;color:#9a8f7e;text-transform:uppercase;font-weight:600}
+        .tpb-abrir{background:#C9A84C;color:#140f08;border:0;border-radius:999px;padding:5px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+        .tpb-repor{background:transparent;color:#9a8f7e;border:1px solid rgba(201,168,76,.18);border-radius:999px;padding:4px 10px;font:inherit;font-size:11px;cursor:pointer}
+        .tpb-txt{width:100%;background:#0e0c0a;color:#efe7d6;border:1px solid rgba(201,168,76,.18);border-radius:8px;padding:10px 12px;font:inherit;font-size:15px;line-height:1.6;resize:vertical}
+      `}</style>
+    </div>
+  )
+}
+
+export default function Teleponto({ chave, titulo, inicial, fechar, ler = false }: { chave: string; titulo: string; inicial: string; fechar: () => void; ler?: boolean }) {
+  const K = 'rl-teleponto-' + chave
+  const [texto, setTexto] = useState(inicial)
+  const [aEditar, setAEditar] = useState(!ler)
   const [aCorrer, setACorrer] = useState(false)
   const [velocidade, setVelocidade] = useState(40) // píxeis por segundo
   const [tamanho, setTamanho] = useState(56)

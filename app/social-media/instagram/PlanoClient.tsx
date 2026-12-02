@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { PLANO, POSTS, STORIES, STORIES_FICHEIROS, FACHADA, BLOCOS, METRICAS, type Post, type Funil } from './_data/plano'
-import Teleponto, { textoDoGuiao } from './Teleponto'
+import { TelepontoBloco, textoDoGuiao } from './Teleponto'
 
 // Séries que se publicam como colaboração com a conta da empresa
 const COLAB = ['Para noivos', 'Contador 2027', 'Mesmos Noivos, 3 Editores', 'Telemóvel vs. Cinema']
@@ -30,7 +30,6 @@ export default function PlanoClient() {
   const [filtro, setFiltro] = useState<string | null>(null)
   const [hoje, setHoje] = useState('')
   const [copiado, setCopiado] = useState('')
-  const [tp, setTp] = useState<Post | null>(null)
 
   useEffect(() => {
     try { setFeitos(JSON.parse(localStorage.getItem(CHAVE) || '{}')) } catch {}
@@ -144,8 +143,7 @@ export default function PlanoClient() {
               {p.publicado && <p className="ig-pub"><a href={p.publicado.url} target="_blank" rel="noreferrer">ver no Instagram ↗</a> · {p.publicado.gostos} gostos · {p.publicado.comentarios} comentários{p.nota && <><br /><span>{p.nota}</span></>}</p>}
               {!p.publicado && <>
               <p className="ig-gancho">{p.gancho}</p>
-              <div className="ig-bloco"><h5>{p.tipo === 'carrossel' ? 'slides' : p.tipo === 'foto' ? 'texto' : 'o que dizes / o que se vê'}
-                {(p.apareces === 'a falar' || p.apareces === 'voz off') && <button className="ig-tp" onClick={() => setTp(p)}>▶ teleponto</button>}</h5><ol>{p.guiao.map((g, i) => <li key={i}>{g}</li>)}</ol></div>
+              <div className="ig-bloco"><h5>{p.tipo === 'carrossel' ? 'slides' : p.tipo === 'foto' ? 'texto' : 'o que dizes / o que se vê'}</h5><ol>{p.guiao.map((g, i) => <li key={i}>{g}</li>)}</ol></div>
               {p.ficheiros && (
                 <div className="ig-bloco"><h5>imagens prontas</h5>
                   <div className="ig-fich">{p.ficheiros.map((f, i) => <Ficheiro key={f} f={f} i={i} />)}</div>
@@ -165,6 +163,8 @@ export default function PlanoClient() {
                 {p.nota && <div className="ig-bloco"><h5>nota</h5><p>{p.nota}</p></div>}
               </div>
               <label className="ig-feito"><input type="checkbox" checked={!!feitos[p.data]} onChange={e => marca(p.data, e.target.checked)} /> publicado</label>
+              {(p.apareces === 'a falar' || p.apareces === 'voz off') &&
+                <TelepontoBloco chave={p.data + '-' + p.serie + '-' + p.ep} titulo={p.titulo} inicial={textoDoGuiao(p.guiao)} />}
               </>}
             </div>
           </article>
@@ -179,11 +179,7 @@ export default function PlanoClient() {
       <div className="ig-grav">{STORIES.map(([q, o]) => <div key={q}><b>{q}</b><span>{o}
         {STORIES_FICHEIROS[q] && <span className="ig-st">{STORIES_FICHEIROS[q].map((f, i) => <Ficheiro key={f} f={f} i={i} />)}</span>}</span></div>)}</div>
 
-      {tp && <Teleponto chave={tp.data + '-' + tp.serie + '-' + tp.ep} titulo={tp.titulo} inicial={textoDoGuiao(tp.guiao)} fechar={() => setTp(null)} />}
-
       <style>{`
-        .ig-tp{margin-left:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);border-radius:999px;padding:2px 10px;font:inherit;font-size:10.5px;letter-spacing:.08em;cursor:pointer;vertical-align:middle}
-        .ig-tp:hover{background:var(--gold);color:#140f08}
         .ig{--gold:#C9A84C;--ink:#efe7d6;--mut:#9a8f7e;--card:#141210;--card2:#1c1712;--line:rgba(201,168,76,.18);
           max-width:1080px;margin:0 auto;padding:10px clamp(20px,4vw,48px) 90px;color:var(--ink);font-family:'Hanken Grotesk',system-ui,sans-serif}
         .ig *{box-sizing:border-box}
