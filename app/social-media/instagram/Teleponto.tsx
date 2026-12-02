@@ -64,10 +64,15 @@ export default function Teleponto({ chave, titulo, inicial, fechar, ler = false 
   useEffect(() => {
     if (!aCorrer) return
     let raf = 0; let antes = performance.now()
+    // posição guardada com casas decimais: o browser arredonda o scrollTop e a 40 px/s
+    // cada passo (< 1 px) perdia-se e o texto nunca andava
+    let pos = caixa.current?.scrollTop ?? 0
     const passo = (agora: number) => {
       const el = caixa.current
       if (el) {
-        el.scrollTop += velocidade * (agora - antes) / 1000
+        if (Math.abs(el.scrollTop - pos) > 2) pos = el.scrollTop // mexeram à mão
+        pos += velocidade * (agora - antes) / 1000
+        el.scrollTop = pos
         if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) setACorrer(false)
       }
       antes = agora; raf = requestAnimationFrame(passo)
@@ -80,12 +85,15 @@ export default function Teleponto({ chave, titulo, inicial, fechar, ler = false 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (aEditar) { if (e.key === 'Escape') fechar(); return }
-      if (e.key === ' ') { e.preventDefault(); setACorrer(c => !c) }
+      // tira o foco do botão carregado antes: senão o espaço também "clica" nele e anula
+      if (e.key === ' ') { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur?.(); if (!e.repeat) setACorrer(c => !c) }
       else if (e.key === 'ArrowUp') setVelocidade(v => Math.min(200, v + 10))
       else if (e.key === 'ArrowDown') setVelocidade(v => Math.max(10, v - 10))
       else if (e.key === 'Escape') fechar()
     }
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+    const solta = (e: KeyboardEvent) => { if (!aEditar && e.key === ' ') e.preventDefault() }
+    window.addEventListener('keydown', k); window.addEventListener('keyup', solta)
+    return () => { window.removeEventListener('keydown', k); window.removeEventListener('keyup', solta) }
   }, [aEditar, fechar])
 
   const recomecar = () => { setACorrer(false); if (caixa.current) caixa.current.scrollTop = 0 }
