@@ -746,7 +746,6 @@ export default function TimeBlocks({
         try {
           const am = await fetch('/api/account-manager', { cache: 'no-store' }).then(r => r.json())
           const urg: { area: string; titulo: string; nivel: string }[] = (am?.urgentes ?? []).filter((u: any) => u.nivel !== 'baixo')
-          const lista = (itens: string[]) => itens.slice(0, 3).join(' · ') + (itens.length > 3 ? ` (+${itens.length - 3})` : '')
           const porArea = new Map<string, string[]>()
           const rever: string[] = []
           for (const u of urg) {
@@ -759,18 +758,27 @@ export default function TimeBlocks({
             porArea.get(u.area)!.push(u.titulo)
           }
           const duracao = (area: string, n: number) =>
-            area === 'WhatsApp' ? n * 60                                   // 1 min por mensagem
+            area === 'WhatsApp' ? Math.ceil(n / 5) * 5 * 60                // 1 min por mensagem (arredondado a 5)
             : (n <= 3 ? 30 : n <= 6 ? 45 : 60) * 60                        // 30 / 45 / 60 min
           // Fotos dos convidados sempre primeiro (cuidado especial), depois rever vídeo
           const areas = [...porArea.keys()].sort((a, b) => (b === 'Fotos dos convidados' ? 1 : 0) - (a === 'Fotos dos convidados' ? 1 : 0))
-          const ordem: Prioridade[] = areas.map(area => ({
-            titulo: (area === 'WhatsApp'
-              ? `WhatsApp (${porArea.get(area)!.length} mensagens): ${lista(porArea.get(area)!)}`
-              : `${area}: ${lista(porArea.get(area)!)}`).slice(0, 180),
-            dur: duracao(area, porArea.get(area)!.length),
-          }))
+          // Títulos curtos (cabem no Google Calendar): ícone + área + quantidade
+          const NOME: Record<string, [string, string, string]> = {
+            'Fotos dos convidados': ['📸', 'Fotos dos convidados', 'pedidos'],
+            'WhatsApp': ['💬', 'WhatsApp', 'mensagens'],
+            'CRM': ['📇', 'CRM', 'leads'],
+            'Tarefas': ['✅', 'Tarefas', 'tarefas'],
+            'Equipas': ['👥', 'Equipas', 'eventos sem equipa'],
+            'Vídeo': ['🎬', 'Atribuir editores', 'vídeos'],
+          }
+          const ordem: Prioridade[] = areas.map(area => {
+            const itens = porArea.get(area)!
+            const [ic, nome, unid] = NOME[area] ?? ['🔴', area, 'itens']
+            const n = area === 'Vídeo' ? (itens[0].match(/\d+/)?.[0] ?? itens.length) : itens.length
+            return { titulo: `${ic} ${nome} · ${n} ${unid}`, dur: duracao(area, itens.length) }
+          })
           if (rever.length) {
-            const bloco = { titulo: `Rever vídeo: ${lista(rever)}`.slice(0, 180), dur: Math.min(90, rever.length * 60) * 60 }
+            const bloco = { titulo: `🎬 Rever vídeo: ${rever.join(', ')}`.slice(0, 120), dur: Math.min(90, rever.length * 60) * 60 }
             ordem.splice(areas[0] === 'Fotos dos convidados' ? 1 : 0, 0, bloco)
           }
           prioridades.push(...ordem.slice(0, 5))
@@ -977,7 +985,7 @@ export default function TimeBlocks({
           const pDur = w.isManha ? 15 * 60 : 20 * 60
           // Posiciona a pausa de modo a que a 1ª metade ≈ 60-90 min
           const half = Math.floor((dur - pDur) / 2)
-          const pStart = w.range[0] + half
+          const pStart = Math.round((w.range[0] + half) / 300) * 300   // pausa em hora redonda (múltiplo de 5 min)
           segments.push({ range: w.range, isManha: w.isManha, pausa: [pStart, pStart + pDur] })
         } else {
           segments.push({ range: w.range, isManha: w.isManha })
@@ -1045,7 +1053,7 @@ export default function TimeBlocks({
       let prioTotal = 0
       for (const p of prioridades) {
         // Rever vídeo e WhatsApp entram sempre (não contam para o limite)
-        const sempre = p.titulo.startsWith('Rever vídeo') || p.titulo.startsWith('WhatsApp')
+        const sempre = p.titulo.includes('Rever vídeo') || p.titulo.includes('WhatsApp')
         if (!sempre && prioTotal + p.dur > effectiveWorkSec * 0.4) { prioForaDoTeto.push(p); continue }
         if (sempre) { prioQueue.push(p); continue }
         prioQueue.push(p); prioTotal += p.dur
@@ -1078,7 +1086,7 @@ export default function TimeBlocks({
         const remaining = end - cursor
         if (remaining >= MIN_EDITAR_SEC) {
           finalSlots.push(EDIT(cursor, end))
-        } else if (remaining > 0 && finalSlots.length > 0 && finalSlots[finalSlots.length - 1].title.startsWith('WhatsApp')) {
+        } else if (remaining > 0 && finalSlots.length > 0 && finalSlots[finalSlots.length - 1].title.includes('WhatsApp')) {
           // o WhatsApp não estica (1 min por mensagem): o resto fica para Editar
           finalSlots.push(EDIT(cursor, end))
         } else if (remaining > 0 && finalSlots.length > 0) {
