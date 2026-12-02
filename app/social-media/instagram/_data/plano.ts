@@ -1,7 +1,7 @@
 // Calendário editorial do Instagram pessoal do Rui (@rui_goncalves_rl).
 // Desde 2026-11-29 segue o método do Eclipse by Órbita (Bia Peixe): fachada do perfil, funil semanal
 // (alcance → conexão → conversão), produção em blocos e métricas no dia 1. Editar aqui para mudar a página.
-// As publicações já feitas (campo `publicado`) foram lidas do perfil público a 29/11/2026.
+// As publicações já feitas (campo `publicado`) foram lidas do perfil público (última leitura: 2/12/2026).
 
 export type Funil = 'alcance' | 'conexão' | 'conversão'
 
@@ -58,7 +58,7 @@ export const METRICAS = {
 
 const IG = 'https://www.instagram.com/rui_goncalves_rl/'
 
-export const POSTS: Post[] = [
+export const POSTS: Post[] = ([
   // ---------- novembro: já publicado (lido do perfil a 29/11) ----------
   { data: '2026-11-17', tipo: 'foto', serie: 'Bastidores', ep: '', apareces: 'em foto', duracao: 'foto', funil: 'conexão',
     titulo: 'Zankyou Wedding Club: estar nos sítios certos', gancho: '«Crescer também é isto: sair da zona de conforto…»',
@@ -86,7 +86,13 @@ export const POSTS: Post[] = [
     cta: '', stories: '', nota: '155 s é longo para alcance: os próximos de alcance até 45 s.', publicado: { url: IG + 'reel/DgTnPaNNEmx/', gostos: 12, comentarios: 3 } },
 
   // ---------- semana 1 · 30 nov a 6 dez ----------
-  { data: '2026-11-30', tipo: 'reel', serie: 'Eu de 2016 vs. Eu de 2026', ep: 'ep. 01', apareces: 'voz off', duracao: '30 s', funil: 'alcance',
+  { data: '2026-12-01', tipo: 'carrossel', serie: 'Opinião', ep: 'Pergunta séria', apareces: 'não', duracao: '4 slides', funil: 'alcance',
+    titulo: 'O teu cliente não tem 30 minutos para uma reunião', gancho: '«O teu cliente não tem 30 minutos para uma reunião. Mas tu vais estar lá 8, 10 ou 12 horas…»',
+    guiao: ['Publicado.'], visual: 'Carrossel escuro «Pergunta séria», contador 01/04.', legenda: 'O teu cliente não tem 30 minutos para uma reunião… Concordas ou achas exagero? 👇',
+    cta: '«Concordas ou achas exagero?»', stories: 'Na véspera: pergunta nas stories sobre o tema (feito).',
+    nota: 'Fora do plano, mas segue o método: pergunta nas stories, opinião, pergunta no fim. 7 gostos, 2 comentários ao fim de 1 dia (lido a 2/12).', publicado: { url: IG + 'p/DgX54QAEb5-/', gostos: 7, comentarios: 2 } },
+
+  { data: '2026-12-08', tipo: 'reel', serie: 'Eu de 2016 vs. Eu de 2026', ep: 'ep. 01', apareces: 'voz off', duracao: '30 s', funil: 'alcance',
     titulo: '10 anos depois',
     gancho: 'Ecrã dividido: «2016» / «2026». Mesma entrada de igreja.',
     guiao: [
@@ -99,7 +105,7 @@ export const POSTS: Post[] = [
     legenda: 'A primeira entrada de igreja que filmei vs. a última. 10 anos. Muita coisa mudou, outra não. Qual foi a tua primeira vez a fazer o que fazes hoje?',
     cta: 'Pergunta no fim da legenda (puxa comentários).',
     stories: 'Uma foto tua antiga com «2016» e uma de agora.',
-    nota: 'Só arquivo: monta-se sem gravar.' },
+    nota: 'Só arquivo: monta-se sem gravar. Estava para 30/11 e não saiu; passou para ter 8 dez.' },
 
   { data: '2026-12-02', tipo: 'reel', serie: 'Opinião', ep: '', apareces: 'a falar', duracao: '35 s', funil: 'alcance',
     titulo: 'Os noivos escolhem pelo Instagram. É um erro.',
@@ -433,7 +439,7 @@ export const POSTS: Post[] = [
     cta: '«Datas de 2027: escreve-me.»',
     stories: 'Contagem decrescente + mensagem de ano novo.',
     nota: 'Regrava a frase do número no próprio dia.' },
-]
+] satisfies Post[]).sort((a, b) => a.data.localeCompare(b.data)) // ordem por data, mesmo que se mova uma publicação de dia
 
 export const STORIES_FICHEIROS: Record<string, string[]> = {
   Quarta: ['/instagram/stories/quarta.jpg'],
