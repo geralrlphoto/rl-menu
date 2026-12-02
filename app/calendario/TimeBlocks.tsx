@@ -732,6 +732,51 @@ export default function TimeBlocks({
       const summary: string[] = []
       const skipped: string[] = []
 
+      // ── Rotina: o que o Account Manager diz que é importante ────────────
+      // Situações urgentes (alto/médio) viram blocos "Prioridade", um por área.
+      // - Fotografia fica de fora (editam os fotógrafos); vídeos em edição
+      //   também (editam os editores).
+      // - Vídeos em revisão: UM bloco seguido "Rever vídeo" (nunca partido).
+      // - WhatsApp: 1 minuto por mensagem.
+      // Só para hoje ou dias futuros, e só uma vez por dia.
+      type Prioridade = { titulo: string; dur: number }
+      const prioridades: Prioridade[] = []
+      const jaTemPrioridades = blocks.some(b => b.categoria === 'prioridade')
+      if (day >= todayStr() && !jaTemPrioridades) {
+        try {
+          const am = await fetch('/api/account-manager', { cache: 'no-store' }).then(r => r.json())
+          const urg: { area: string; titulo: string; nivel: string }[] = (am?.urgentes ?? []).filter((u: any) => u.nivel !== 'baixo')
+          const lista = (itens: string[]) => itens.slice(0, 3).join(' · ') + (itens.length > 3 ? ` (+${itens.length - 3})` : '')
+          const porArea = new Map<string, string[]>()
+          const rever: string[] = []
+          for (const u of urg) {
+            if (u.area === 'Fotografia') continue
+            if (u.area === 'Vídeo') {
+              if (/em revis/i.test(u.titulo)) { rever.push(u.titulo.split(':')[0].trim()); continue }
+              if (!/sem editor/i.test(u.titulo)) continue   // atribuir editores é do Rui; editar não
+            }
+            if (!porArea.has(u.area)) porArea.set(u.area, [])
+            porArea.get(u.area)!.push(u.titulo)
+          }
+          const duracao = (area: string, n: number) =>
+            area === 'WhatsApp' ? n * 60                                   // 1 min por mensagem
+            : (n <= 3 ? 30 : n <= 6 ? 45 : 60) * 60                        // 30 / 45 / 60 min
+          // Fotos dos convidados sempre primeiro (cuidado especial), depois rever vídeo
+          const areas = [...porArea.keys()].sort((a, b) => (b === 'Fotos dos convidados' ? 1 : 0) - (a === 'Fotos dos convidados' ? 1 : 0))
+          const ordem: Prioridade[] = areas.map(area => ({
+            titulo: (area === 'WhatsApp'
+              ? `WhatsApp (${porArea.get(area)!.length} mensagens): ${lista(porArea.get(area)!)}`
+              : `${area}: ${lista(porArea.get(area)!)}`).slice(0, 180),
+            dur: duracao(area, porArea.get(area)!.length),
+          }))
+          if (rever.length) {
+            const bloco = { titulo: `Rever vídeo: ${lista(rever)}`.slice(0, 180), dur: Math.min(90, rever.length * 60) * 60 }
+            ordem.splice(areas[0] === 'Fotos dos convidados' ? 1 : 0, 0, bloco)
+          }
+          prioridades.push(...ordem.slice(0, 5))
+        } catch { /* sem Account Manager: segue a rotina normal */ }
+      }
+
       if (windowSec < 60 * 60) {
         alert('⚠️ Janela demasiado curta (menos de 1h). Aumenta a hora de fim.')
         setSaving(false); return
@@ -746,6 +791,7 @@ export default function TimeBlocks({
         return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`
       }
       const EDIT = (a: number, b: number): Slot => ({ key: 'editar',     title: 'Editar trabalhos (prioridade)', cor: presetEditar.cor,     inicio: sec2hms(a), fim: sec2hms(b) })
+      const PRIO = (a: number, b: number, title: string): Slot => ({ key: 'prioridade', title, cor: '#EF4444', inicio: sec2hms(a), fim: sec2hms(b) })
       const REDE = (a: number, b: number): Slot => ({ key: 'redes',      title: 'Redes sociais',                  cor: presetRedes.cor,      inicio: sec2hms(a), fim: sec2hms(b) })
       const PLAT = (a: number, b: number): Slot => ({ key: 'plataforma', title: 'Plataforma',                      cor: presetPlataforma.cor, inicio: sec2hms(a), fim: sec2hms(b) })
       const PAUSA = (a: number, b: number, isManha: boolean): Slot => ({
@@ -993,9 +1039,27 @@ export default function TimeBlocks({
       const finalSlots: Slot[] = []
       const choicesQueue = placeMorningFirst ? [...choices] : [...choices].reverse()
 
+      // Prioridades ocupam no máximo 40% do tempo útil (Editar continua a ser o grosso)
+      const prioQueue: Prioridade[] = []
+      const prioForaDoTeto: Prioridade[] = []
+      let prioTotal = 0
+      for (const p of prioridades) {
+        if (prioTotal + p.dur > effectiveWorkSec * 0.4) { prioForaDoTeto.push(p); continue }
+        prioQueue.push(p); prioTotal += p.dur
+      }
       for (const piece of segPieces) {
         let cursor = piece.a
         const end = piece.b
+
+        // Prioridades do Account Manager primeiro: cada uma só entra inteira
+        // (nunca partida), por isso escolhe a primeira que cabe neste espaço
+        for (let i = 0; i < prioQueue.length; ) {
+          const p = prioQueue[i]
+          if (end - cursor < p.dur) { i++; continue }
+          prioQueue.splice(i, 1)
+          finalSlots.push(PRIO(cursor, cursor + p.dur, p.titulo))
+          cursor += p.dur
+        }
 
         // Coloca Redes/Plataforma APENAS se sobrar ≥ 45 min para Editar depois.
         // Isto garante que nunca aparece um Editar de 5/10/20 min.
@@ -1011,12 +1075,19 @@ export default function TimeBlocks({
         const remaining = end - cursor
         if (remaining >= MIN_EDITAR_SEC) {
           finalSlots.push(EDIT(cursor, end))
+        } else if (remaining > 0 && finalSlots.length > 0 && finalSlots[finalSlots.length - 1].title.startsWith('WhatsApp')) {
+          // o WhatsApp não estica (1 min por mensagem): o resto fica para Editar
+          finalSlots.push(EDIT(cursor, end))
         } else if (remaining > 0 && finalSlots.length > 0) {
           // < 45 min sobra: estende o bloco anterior para absorver
           const last = finalSlots[finalSlots.length - 1]
           finalSlots[finalSlots.length - 1] = { ...last, fim: sec2hms(end) }
         }
       }
+
+      const prioFeitas = finalSlots.filter(s => s.key === 'prioridade').length
+      if (prioFeitas) summary.unshift(`🔴 ${prioFeitas} bloco${prioFeitas > 1 ? 's' : ''} de prioridades do Account Manager`)
+      for (const p of [...prioQueue, ...prioForaDoTeto]) skipped.push(`Prioridade sem espaço: ${p.titulo}`)
 
       // 6) Junta tudo: trabalho + pausas + almoço + eventos do calendário + encerramento
       //    (skipando o que já existe nos blocos atuais)
@@ -1048,8 +1119,10 @@ export default function TimeBlocks({
       const editarTotal = toCreate.filter(s => s.key === 'editar').reduce((acc, s) => acc + (toSeconds(s.fim) - toSeconds(s.inicio)), 0)
       const totalHm = (sec: number) => `${Math.floor(sec / 3600)}h${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`
       summary.unshift(`Editar trabalhos ${totalHm(editarTotal)}`)
-      if (wantRedes)      summary.push('Redes sociais 1h')
-      if (wantPlataforma) summary.push('Plataforma 1h')
+      if (finalSlots.some(s => s.key === 'redes'))      summary.push('Redes sociais 1h')
+      else if (wantRedes) skipped.push('Redes sociais (sem espaço)')
+      if (finalSlots.some(s => s.key === 'plataforma')) summary.push('Plataforma 1h')
+      else if (wantPlataforma) skipped.push('Plataforma (sem espaço)')
 
       // 3) Insert sequentially. Não substituímos `setBlocks` — recarregamos
       // do servidor para que os blocos pré-existentes (PWs, reuniões,
