@@ -55,7 +55,8 @@ export default function PlanoClient() {
 
   // calendário por semanas (segunda a domingo), com separador de mês
   const celulas = useMemo(() => {
-    const byData = Object.fromEntries(POSTS.map(p => [p.data, p]))
+    // se houver 2 publicações no mesmo dia (feed + stories), o calendário mostra a primeira (a do feed)
+    const byData = Object.fromEntries([...POSTS].reverse().map(p => [p.data, p]))
     const out: ({ tipo: 'mes'; m: number } | { tipo: 'vazio' } | { tipo: 'dia'; data: string; p?: Post })[] = []
     let cur = D(PLANO.inicio); const fim = D(PLANO.fim); let mes = -1
     while (cur <= fim) {

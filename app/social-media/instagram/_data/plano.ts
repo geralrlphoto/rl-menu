@@ -107,6 +107,22 @@ export const POSTS: Post[] = ([
     stories: 'Uma foto tua antiga com «2016» e uma de agora.',
     nota: 'Só arquivo: monta-se sem gravar. Estava para 30/11 e não saiu; passou para ter 8 dez.' },
 
+  { data: '2026-12-02', tipo: 'reel', serie: 'História', ep: 'o meu casamento', apareces: 'a falar', duracao: '50 a 60 s', funil: 'conexão',
+    titulo: 'Esperei 4 anos pelas fotos do meu casamento',
+    gancho: '«Casei em 2017. As fotos do meu casamento chegaram em 2021.»',
+    guiao: [
+      '(0 a 5 s) «Casei em 2017. As fotos do meu casamento chegaram em 2021.» (no ecrã: «4 anos»)',
+      '(5 a 20 s) «Durante esses 4 anos, perguntei muitas vezes quando é que chegavam. Primeiro eram semanas. Depois meses. A certa altura, deixei de perguntar.»',
+      '(20 a 35 s) «Quando finalmente chegaram…» (diz tu, com as tuas palavras, o que sentiste nesse momento. É o coração do vídeo.)',
+      '(35 a 50 s) «Hoje, do outro lado, lembro-me disso em cada casamento que fazemos. Os noivos não deviam ter de perguntar onde estão as memórias do dia mais importante da vida deles.»',
+      '(50 a 55 s) «E tu, quanto tempo esperaste pelas fotos do teu casamento?»',
+    ],
+    visual: 'Tu a falar para a câmara, vertical. Se a tua mulher autorizar, 2 ou 3 fotos do vosso casamento de 2017 pelo meio. Texto grande «2017 → 2021» no início.',
+    legenda: 'Casei em 2017. As fotos do meu casamento chegaram em 2021. Quatro anos à espera das memórias do dia mais importante da nossa vida. Hoje, do outro lado, lembro-me disso em cada casamento que fazemos. Quanto tempo esperaste tu pelas fotos do teu casamento? 👇',
+    cta: 'Pergunta no fim (vídeo e legenda): «Quanto tempo esperaste pelas fotos do teu casamento?»',
+    stories: 'Sondagem: «Recebeste as fotos do teu casamento a tempo?» Sim / Não. (Junto às stories de opinião de hoje.)',
+    nota: 'História pessoal + momento vulnerável + valores (marca pessoal). NUNCA dizer nem insinuar quem foi o fotógrafo: a história é sobre ti, não sobre um colega. Gravar e publicar qua 2 na conta pessoal.' },
+
   { data: '2026-12-02', tipo: 'reel', serie: 'Opinião', ep: 'stories', apareces: 'a falar', duracao: '50 s · stories', funil: 'alcance',
     titulo: 'O Instagram mostra 30 segundos. O resto também conta.',
     gancho: '«Vou dizer uma coisa que talvez não devesse dizer aqui, no Instagram.»',
