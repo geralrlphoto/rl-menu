@@ -125,7 +125,7 @@ document.addEventListener('click', e => {
 })
 document.addEventListener('keydown', e => {
   if (!$('#revista')) return
-  if (e.key === 'Escape') fecharRevista()
+  if (e.key === 'Escape') { if (typeof SO_VER === 'undefined' || !SO_VER) fecharRevista() }
   else if (e.key === 'ArrowRight') rvVirar(1)
   else if (e.key === 'ArrowLeft') rvVirar(-1)
 })

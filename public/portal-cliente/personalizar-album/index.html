@@ -315,6 +315,10 @@
   .pg-auto b { font-size: 13px; color: var(--verde); }
   .pg-auto span { font-size: 12px; color: #666; }
   .pg-auto .btn { height: 38px; padding: 0 16px; flex: none; }
+  .pg-auto .pg-ver { flex: none; display: flex; flex-direction: column; gap: 6px; }
+  /* link partilhado (?ver=1): os noivos só veem o álbum feito, a folhear */
+  body.so-ver > *:not(#revista):not(#carregar):not(#toast) { display: none !important; }
+  body.so-ver .rv-fechar, body.so-ver [data-rv="fechar"] { display: none; }
   .pg .aviso { background: #eef6f1; border-color: #cfe3d6; color: #2f5a45; }
   .pg .aviso .ms { color: var(--verde); }
   .pg-grid { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 18px; margin-top: 16px; align-items: start; }
@@ -782,11 +786,14 @@ const MIN_F = 12, MAX_F = 44
 
 /* ═════════════ ESTADO ═════════════ */
 // muda a cada alteração para o browser não usar paginas.js/revista.js antigos
-const VERSAO = '2026-11-27z4'
+const VERSAO = '2026-12-02a'
 const REF = new URLSearchParams(location.search).get('ref') || ''
 // dentro da galeria do portal (iframe por baixo do separador Álbum): sem a barra de cima
 const EMBED = new URLSearchParams(location.search).get('embed') === '1'
 if (EMBED) document.body.classList.add('embed')
+// link de partilha: só o álbum feito, a folhear, sem nada para mexer
+const SO_VER = new URLSearchParams(location.search).get('ver') === '1'
+if (SO_VER) document.body.classList.add('so-ver')
 const CHAVE = 'rl_album_' + REF
 const base = {
   nome: 'Projeto teste', capa: 'aland', rev: null, saco: '', fita: null, dvd: false, persNao: false, pers: ['uv'], stamp: { letra: null, car: '', loc: null, cor: null, txt1: '', linha2: '', car2: '', txt2: '' }, uv: { tab: 'Botanical', design: null, n1: '', n2: '', data: '' },
@@ -1187,7 +1194,7 @@ async function iniciar() {
   try {
     const r = await fetch('/api/fotos-selecao-album?ref=' + encodeURIComponent(REF))
     d = await r.json()
-    if (r.status === 401) throw new Error('Para personalizar o álbum, entrem primeiro no vosso portal.')
+    if (r.status === 401) throw new Error(SO_VER ? 'Para ver o álbum, entrem primeiro no vosso portal.' : 'Para personalizar o álbum, entrem primeiro no vosso portal.')
     if (!r.ok || !d.ok) throw new Error(d.error === 'wfolio' ? 'A galeria está a demorar a responder. Tentem de novo daqui a pouco.' : 'Não foi possível abrir o álbum.')
   } catch (e) {
     $('#carregarTxt').textContent = e.message || 'Não foi possível abrir o álbum.'; $('#carregar').classList.add('erro'); return
@@ -1199,13 +1206,19 @@ async function iniciar() {
   // o que está no portal manda; a cópia deste aparelho só serve se o portal ainda não tiver nada
   let local = null
   try { local = JSON.parse(localStorage.getItem(CHAVE) || 'null') } catch {}
-  st = Object.assign({}, base, CFG.estado || (CFG.enviado ? {} : local) || {})
+  // no link de partilha só conta o que está guardado no portal
+  st = Object.assign({}, base, CFG.estado || (CFG.enviado || SO_VER ? {} : local) || {})
   normalizar()
   if (d.nomes) $('#nomeProjeto').textContent = 'Álbum · ' + d.nomes
-  if (!window.FOTOS_PORTAL.length) toast('Ainda não escolheram fotografias para o álbum no portal')
+  if (!window.FOTOS_PORTAL.length && !SO_VER) toast('Ainda não escolheram fotografias para o álbum no portal')
   render()
   for (const src of ['paginas.js', 'revista.js']) {
     await new Promise((ok, falha) => { const s = document.createElement('script'); s.src = src + '?v=' + VERSAO; s.onload = ok; s.onerror = falha; document.body.appendChild(s) })
+  }
+  if (SO_VER) {
+    if (!(st.paginas || []).some(p => p.modelo)) { $('#carregarTxt').textContent = 'O vosso álbum ainda está a ser preparado.'; return }
+    $('#carregar').remove()
+    return abrirRevista()
   }
   mostrarEstado()
   // o resumo para a produção, a pasta das fotos e o pedido ao Claude estão na página de Álbuns
@@ -1233,6 +1246,18 @@ $('#enviar').onclick = async () => {
   if (window.parent !== window) window.parent.postMessage({ tipo: 'album-enviado', enviada: CFG.enviado }, location.origin)
   mostrarEstado(); renderPaginas(); toast('Álbum enviado. Obrigado!')
 }
+// Partilhar álbum (só RL): grava o que está montado e copia o link que mostra só o álbum feito
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-pgpartilhar]') || !ADMIN) return
+  if (!(st.paginas || []).some(p => p.modelo)) return toast('Ainda não há folhas montadas para partilhar')
+  clearTimeout(tGuardar)
+  const r = await fetch('/api/fotos-selecao-album', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: REF, acao: 'guardar', estado: st }) })
+  if (!r.ok) return toast('Não foi possível guardar o álbum')
+  $('#estadoGuardar').textContent = 'Guardado'
+  const link = `${location.origin}/portal-cliente/personalizar-album/index.html?ref=${encodeURIComponent(REF)}&ver=1`
+  try { await navigator.clipboard.writeText(link); toast('Link do álbum copiado') }
+  catch { prompt('Link do álbum para os noivos:', link) }
+})
 $('#reabrir').onclick = async () => {
   if (!(await perguntar({ titulo: 'Reabrir o álbum?', texto: 'Os noivos voltam a poder alterar o álbum e as fotos do álbum.', sim: 'Reabrir', icone: 'lock_open' }))) return
   const r = await fetch('/api/fotos-selecao-album', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: REF, acao: 'reabrir' }) })

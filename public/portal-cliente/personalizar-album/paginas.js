@@ -214,7 +214,10 @@ function renderPaginas() {
       <div class="pg-auto">
         <div><b>Montagem automática</b><span>Distribuímos as vossas ${FOTOS_ALBUM.length} fotografias pelas ${Math.min(INCLUIDAS, FOTOS_ALBUM.length)} folhas incluídas, com modelos escolhidos pelo número de fotos. Cada clique dá um álbum diferente; para mudar só uma folha, usem "Alterar esta folha". Depois podem mudar tudo.</span></div>
         <button class="btn cheio" data-pgauto="1"><span class="ms" style="font-size:17px">auto_awesome</span>Montar automaticamente</button>
-        <button class="btn" data-pgver="1"><span class="ms" style="font-size:17px">menu_book</span>Ver o álbum</button>
+        <div class="pg-ver">
+          <button class="btn" data-pgver="1"><span class="ms" style="font-size:17px">menu_book</span>Ver o álbum</button>
+          ${ADMIN ? '<button class="btn" data-pgpartilhar="1"><span class="ms" style="font-size:17px">share</span>Partilhar álbum</button>' : ''}
+        </div>
       </div>
       <div class="aviso"><span class="ms">info</span><span>Cada folha mostra as duas páginas abertas do álbum. Escolham um modelo para cada folha e arrastem as vossas fotografias para os espaços (ou toquem numa foto e depois num espaço). Para acertar o enquadramento, toquem na foto e usem as barras.</span></div>
 
