@@ -1044,7 +1044,10 @@ export default function TimeBlocks({
       const prioForaDoTeto: Prioridade[] = []
       let prioTotal = 0
       for (const p of prioridades) {
-        if (prioTotal + p.dur > effectiveWorkSec * 0.4) { prioForaDoTeto.push(p); continue }
+        // Rever vídeo e WhatsApp entram sempre (não contam para o limite)
+        const sempre = p.titulo.startsWith('Rever vídeo') || p.titulo.startsWith('WhatsApp')
+        if (!sempre && prioTotal + p.dur > effectiveWorkSec * 0.4) { prioForaDoTeto.push(p); continue }
+        if (sempre) { prioQueue.push(p); continue }
         prioQueue.push(p); prioTotal += p.dur
       }
       for (const piece of segPieces) {
