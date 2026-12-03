@@ -5,7 +5,7 @@ import { PLANO, POSTS, STORIES, STORIES_FICHEIROS, FACHADA, BLOCOS, METRICAS, ty
 import { TelepontoBloco, textoDoGuiao } from './Teleponto'
 
 // Séries que se publicam como colaboração com a conta da empresa
-const COLAB = ['Para noivos', 'Contador 2027', 'Mesmos Noivos, 3 Editores', 'Telemóvel vs. Cinema']
+const COLAB = ['Para noivos', 'Contador 2027', 'Ouvi numa reunião', 'Mesmos Noivos, 3 Editores', 'Telemóvel vs. Cinema']
 // onde sai cada publicação: campo `conta` do plano, ou colab pela série
 const conta = (p: Post) => p.conta ?? (COLAB.includes(p.serie) ? 'colab' : 'pessoal')
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
