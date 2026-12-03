@@ -333,13 +333,13 @@ function mapEvents(events: any[]): ReceitaRow[] {
         ? e.tipo_evento
         : (() => { try { return JSON.parse(e.tipo_evento || '[]') } catch { return [] } })()
       const tipo = tipos[0] ?? 'CASAMENTO'
-      // Receita = VALOR LÍQUIDO A RECEBER da ficha do evento
-      // (Vídeo + Extras − Fotografia − Videógrafo − Editor Vídeo).
-      // O que é pago à equipa já está descontado aqui, por isso essas despesas
-      // aparecem à parte e não somam ao total — ver despesasDeEventos().
-      const valor = typeof e.valor_liquido === 'number'
-        ? e.valor_liquido
-        : (Number(e.valor_video) || 0) + (Number(e.valor_extras) || 0)
+      // Receita = valor BRUTO do evento (Vídeo + Extras), sem descontar a equipa.
+      // O que é pago à equipa entra à parte nas despesas e soma ao total
+      // (despesasDeEventos), por isso o saldo do evento = Vídeo + Extras − equipa
+      // = valor líquido da ficha. Antes a receita já era o líquido E a equipa
+      // somava às despesas, o que descontava a equipa duas vezes (corrigido a
+      // 2026-12-03, pedido do Rui).
+      const valor = (Number(e.valor_video) || 0) + (Number(e.valor_extras) || 0)
       const dataFmt = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}`
       return { _eventoId: e.id, data: dataFmt, mes, tipo, valor, info: e.cliente ?? '' }
     })
@@ -1194,7 +1194,7 @@ export default function FinancasAnoPage({ params }: Props) {
             <div>
               <span className="text-xs tracking-[0.35em] text-white/40 uppercase">Total Receitas {ano}</span>
               {anoNum >= 2026 && (
-                <p className="text-[10px] text-white/25 mt-1 normal-case tracking-normal">Eventos entram pelo valor líquido a receber, já sem fotografia, videógrafo e editor</p>
+                <p className="text-[10px] text-white/25 mt-1 normal-case tracking-normal">Eventos entram pelo valor do serviço (vídeo + extras); o que se paga à equipa está nas despesas</p>
               )}
             </div>
             <span className="text-xl font-mono font-bold text-green-400">{fmt(totalReceitas)} €</span>
