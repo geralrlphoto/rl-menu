@@ -136,7 +136,7 @@ const NAV_ITEMS = [
 // ── Tipos ─────────────────────────────────────────────────────────────────
 type Momento =
   | 'Making Of' | 'Votos' | 'Cerimónia' | 'Cocktail' | 'Festa' | 'Corte do Bolo'
-  | 'Entrada Noivo' | 'Entrada Noiva' | 'Preparação Noivos' | 'Preparação Noivo' | 'Preparação Noiva'
+  | 'Entrada Noivo' | 'Entrada Noiva' | 'Entrada na Sala' | 'Sessão Noivos' | 'Preparação Noivos' | 'Preparação Noivo' | 'Preparação Noiva'
   | 'Entrega do Ramo' | 'Dança dos Noivos' | 'Discursos' | 'Trailer' | 'Teaser' | 'Instagram Reels'
 
 type Genero = 'Cinematic' | 'Acústico' | 'Clássico' | 'Pop' | 'Indie' | 'Jazz' | 'Folk'
@@ -164,6 +164,8 @@ type Category = { momento: Momento; count: number; cover: string; lastUpdate: st
 
 const CATEGORIES: Category[] = [
   { momento: 'Preparação Noivos', count: 0, cover: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&h=400&fit=crop', lastUpdate: '03/12/2026' },
+  { momento: 'Sessão Noivos',     count: 0, cover: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=600&h=400&fit=crop', lastUpdate: '03/12/2026' },
+  { momento: 'Entrada na Sala',   count: 0, cover: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=600&h=400&fit=crop', lastUpdate: '03/12/2026' },
   { momento: 'Making Of',     count: 128, cover: 'https://images.unsplash.com/photo-1519181258491-1eb8fb6f5dde?w=600&h=400&fit=crop', lastUpdate: '18/05/2026' },
   { momento: 'Votos',         count: 96,  cover: 'https://images.unsplash.com/photo-1469371670807-013ccf25f16a?w=600&h=400&fit=crop',  lastUpdate: '17/05/2026' },
   { momento: 'Cerimónia',     count: 142, cover: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=600&h=400&fit=crop',  lastUpdate: '16/05/2026' },
@@ -179,7 +181,7 @@ const CATEGORIES: Category[] = [
 ]
 
 // ── Músicas da biblioteca (disco L:\MUSICAS, com link do YouTube para referência) ──
-// Pasta "Preparação Noivos" (dezembro 2026)
+// Uma categoria por pasta (dezembro 2026)
 const TRACKS: Track[] = [
   { id: 'p1', title: 'The Woods', version: 'Acoustic', artist: 'Hollow Coves', cover: 'https://i.ytimg.com/vi/xJZ1WI6nzQI/hqdefault.jpg', genero: 'Folk', clima: 'Leve', duracao: '4:00', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=xJZ1WI6nzQI', favorita: false, usadaEm: 0 },
   { id: 'p2', title: 'Casa', version: 'feat. Buba Espinho', artist: 'D.A.M.A', cover: 'https://i.ytimg.com/vi/3ho1pWmGpdE/hqdefault.jpg', genero: 'Pop', clima: 'Feliz', duracao: '3:26', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=3ho1pWmGpdE', favorita: false, usadaEm: 0 },
@@ -198,6 +200,71 @@ const TRACKS: Track[] = [
   { id: 'p15', title: 'Olalla', artist: 'Blanco White', cover: 'https://i.ytimg.com/vi/rnrG7M69emY/hqdefault.jpg', genero: 'Acústico', clima: 'Nostálgico', duracao: '4:06', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=rnrG7M69emY', favorita: false, usadaEm: 0 },
   { id: 'p16', title: 'Love Is Blind', artist: 'Dustin Tebbutt', cover: 'https://i.ytimg.com/vi/cdjustwnazU/hqdefault.jpg', genero: 'Indie', clima: 'Emocional', duracao: '3:53', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=cdjustwnazU', favorita: false, usadaEm: 0 },
   { id: 'p17', title: 'Amuleto', artist: 'GIULIA', cover: 'https://i.ytimg.com/vi/S-LoK32d4KA/hqdefault.jpg', genero: 'Pop', clima: 'Leve', duracao: '2:20', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=S-LoK32d4KA', favorita: false, usadaEm: 0 },
+  // Pastas Cerimónia, Ckoktail, Pista, corte do bolo, entrada na sala, sessão noivos (dezembro 2026)
+  { id: 'q1', title: 'Hallelujah', version: 'Violino e piano', artist: 'Alison Sparrow', cover: 'https://i.ytimg.com/vi/y4-7fqaDj4c/hqdefault.jpg', genero: 'Clássico', clima: 'Solenne', duracao: '3:36', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=y4-7fqaDj4c', favorita: false, usadaEm: 0 },
+  { id: 'q2', title: 'Oceans (Where Feet May Fail)', version: 'Violin Cover', artist: 'Elijah Gomez', cover: 'https://i.ytimg.com/vi/fSvPy5CgkKQ/hqdefault.jpg', genero: 'Clássico', clima: 'Emocional', duracao: '5:29', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=fSvPy5CgkKQ', favorita: false, usadaEm: 0 },
+  { id: 'q3', title: 'Middle Of Nowhere', artist: 'Vancouver Sleep Clinic', cover: 'https://i.ytimg.com/vi/_9v9fLR3eLw/hqdefault.jpg', genero: 'Indie', clima: 'Emocional', duracao: '6:43', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=_9v9fLR3eLw', favorita: false, usadaEm: 0 },
+  { id: 'q4', title: 'Oceans (Where Feet May Fail)', version: 'Cover', artist: 'Kenna Childs', cover: 'https://i.ytimg.com/vi/z8z-P-yJWVo/hqdefault.jpg', genero: 'Acústico', clima: 'Emocional', duracao: '4:37', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=z8z-P-yJWVo', favorita: false, usadaEm: 0 },
+  { id: 'q5', title: 'A Thousand Years', version: 'Violin Cover', artist: 'Daniel Jang & AMoney', cover: 'https://i.ytimg.com/vi/U4i_pEsQFz4/hqdefault.jpg', genero: 'Clássico', clima: 'Romântico', duracao: '3:19', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=U4i_pEsQFz4', favorita: false, usadaEm: 0 },
+  { id: 'q6', title: 'Now We Are Free + Time', version: 'Gladiator / Inception', artist: 'David Bay', cover: 'https://i.ytimg.com/vi/jzhYy-D009M/hqdefault.jpg', genero: 'Cinematic', clima: 'Épico', duracao: '3:57', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=jzhYy-D009M', favorita: false, usadaEm: 0 },
+  { id: 'q7', title: 'Haven', version: 'from Life Is Strange', artist: 'Novo Amor', cover: 'https://i.ytimg.com/vi/YIqXnirQlvM/hqdefault.jpg', genero: 'Indie', clima: 'Emocional', duracao: '2:53', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=YIqXnirQlvM', favorita: false, usadaEm: 0 },
+  { id: 'q8', title: 'Last Chance', version: 'Alt Version', artist: 'WE ARE CHPTRS', cover: 'https://i.ytimg.com/vi/I319scazZZM/hqdefault.jpg', genero: 'Cinematic', clima: 'Épico', duracao: '5:51', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=I319scazZZM', favorita: false, usadaEm: 0 },
+  { id: 'q9', title: 'Obvious', artist: 'WE ARE CHPTRS', cover: 'https://i.ytimg.com/vi/fF5KXAlJbU0/hqdefault.jpg', genero: 'Cinematic', clima: 'Emocional', duracao: '4:55', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=fF5KXAlJbU0', favorita: false, usadaEm: 0 },
+  { id: 'q10', title: 'Reminiscence', version: 'Instrumental', artist: '(artista por confirmar)', cover: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=200&h=200&fit=crop', genero: 'Cinematic', clima: 'Nostálgico', duracao: '2:57', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/results?search_query=Reminiscence+instrumental', favorita: false, usadaEm: 0 },
+  { id: 'q11', title: 'All of Me', version: 'Violino e guitarra', artist: 'Daniel Jang', cover: 'https://i.ytimg.com/vi/YpYQh7eQULc/hqdefault.jpg', genero: 'Acústico', clima: 'Romântico', duracao: '4:41', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=YpYQh7eQULc', favorita: false, usadaEm: 0 },
+  { id: 'q12', title: 'Now We Are Free', version: 'Gladiador (tradução)', artist: 'Lisa Gerrard', cover: 'https://i.ytimg.com/vi/rcHq3JuPTg4/hqdefault.jpg', genero: 'Cinematic', clima: 'Épico', duracao: '4:15', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=rcHq3JuPTg4', favorita: false, usadaEm: 0 },
+  { id: 'q13', title: 'Oceans (Oceanos)', artist: 'Sarah Mateus e Sérgio Moraes', cover: 'https://i.ytimg.com/vi/wXPM7k1_UTk/hqdefault.jpg', genero: 'Acústico', clima: 'Emocional', duracao: '5:54', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=wXPM7k1_UTk', favorita: false, usadaEm: 0 },
+  { id: 'q14', title: 'Hallelujah', artist: 'Pentatonix', cover: 'https://i.ytimg.com/vi/LRP8d7hhpoQ/hqdefault.jpg', genero: 'Pop', clima: 'Solenne', duracao: '5:05', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=LRP8d7hhpoQ', favorita: false, usadaEm: 0 },
+  { id: 'q15', title: 'Stitches', version: 'Violin Cover', artist: 'Daniel Jang', cover: 'https://i.ytimg.com/vi/DpnEUra8vkk/hqdefault.jpg', genero: 'Clássico', clima: 'Leve', duracao: '3:16', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=DpnEUra8vkk', favorita: false, usadaEm: 0 },
+  { id: 'q16', title: 'Surrounding', version: 'Alt Version', artist: 'WE ARE CHPTRS', cover: 'https://i.ytimg.com/vi/rIMKvXggrQE/hqdefault.jpg', genero: 'Cinematic', clima: 'Épico', duracao: '4:48', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=rIMKvXggrQE', favorita: false, usadaEm: 0 },
+  { id: 'q17', title: 'the sea in your soul', artist: 'RØRE', cover: 'https://i.ytimg.com/vi/9zwsR2FEsyo/hqdefault.jpg', genero: 'Indie', clima: 'Nostálgico', duracao: '2:56', momento: 'Cerimónia', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=9zwsR2FEsyo', favorita: false, usadaEm: 0 },
+  { id: 'q18', title: 'Arrow', artist: '(artista por confirmar)', cover: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=200&h=200&fit=crop', genero: 'Indie', clima: 'Leve', duracao: '3:20', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/results?search_query=Arrow+it%27s+your+adventure+for+you+to+choose+song', favorita: false, usadaEm: 0 },
+  { id: 'q19', title: 'Woke Up in Love', artist: 'Kygo, Gryffin, Calum Scott', cover: 'https://i.ytimg.com/vi/jSNNv9w2phs/hqdefault.jpg', genero: 'Pop', clima: 'Feliz', duracao: '3:38', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=jSNNv9w2phs', favorita: false, usadaEm: 0 },
+  { id: 'q20', title: 'Little Things', artist: '(artista por confirmar)', cover: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=200&h=200&fit=crop', genero: 'Pop', clima: 'Feliz', duracao: '3:20', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/results?search_query=Little+Things+all+of+the+little+things+hands+up+in+the+sky', favorita: false, usadaEm: 0 },
+  { id: 'q21', title: 'Bem-Disposto', artist: 'Rony Fuego', cover: 'https://i.ytimg.com/vi/ThOfZdgfLBY/hqdefault.jpg', genero: 'Pop', clima: 'Feliz', duracao: '3:36', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=ThOfZdgfLBY', favorita: false, usadaEm: 0 },
+  { id: 'q22', title: "Signed, Sealed, Delivered (I'm Yours)", artist: 'Stevie Wonder', cover: 'https://i.ytimg.com/vi/6To0fvX_wFA/hqdefault.jpg', genero: 'Jazz', clima: 'Feliz', duracao: '2:41', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=6To0fvX_wFA', favorita: false, usadaEm: 0 },
+  { id: 'q23', title: 'Carry You Home', artist: 'Alex Warren', cover: 'https://i.ytimg.com/vi/kEPZ9r7iNdc/hqdefault.jpg', genero: 'Pop', clima: 'Romântico', duracao: '2:54', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=kEPZ9r7iNdc', favorita: false, usadaEm: 0 },
+  { id: 'q24', title: 'Best Is Yet To Come', artist: 'Holloson', cover: 'https://i.ytimg.com/vi/JfU46pYSjUk/hqdefault.jpg', genero: 'Indie', clima: 'Feliz', duracao: '2:28', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=JfU46pYSjUk', favorita: false, usadaEm: 0 },
+  { id: 'q25', title: 'I Bet My Life', artist: 'Imagine Dragons', cover: 'https://i.ytimg.com/vi/-QlqqhzLVFo/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '3:14', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=-QlqqhzLVFo', favorita: false, usadaEm: 0 },
+  { id: 'q26', title: 'La La Love', artist: 'Animal Island', cover: 'https://i.ytimg.com/vi/Aw6ExZtJdvA/hqdefault.jpg', genero: 'Pop', clima: 'Feliz', duracao: '3:21', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=Aw6ExZtJdvA', favorita: false, usadaEm: 0 },
+  { id: 'q27', title: 'Love Natural', artist: 'Crystal Fighters', cover: 'https://i.ytimg.com/vi/7xAtjGoZXHw/hqdefault.jpg', genero: 'Indie', clima: 'Feliz', duracao: '3:20', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=7xAtjGoZXHw', favorita: false, usadaEm: 0 },
+  { id: 'q28', title: 'Days Like This', artist: 'Van Morrison', cover: 'https://i.ytimg.com/vi/3UUWkr4FUlo/hqdefault.jpg', genero: 'Folk', clima: 'Leve', duracao: '3:13', momento: 'Cocktail', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=3UUWkr4FUlo', favorita: false, usadaEm: 0 },
+  { id: 'q29', title: 'Fuego', artist: 'Timmy Trumpet, Blasterjaxx, Zafrir', cover: 'https://i.ytimg.com/vi/DAmUezjx34I/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '2:35', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=DAmUezjx34I', favorita: false, usadaEm: 0 },
+  { id: 'q30', title: 'Gimme That Shot', artist: 'The Charms', cover: 'https://i.ytimg.com/vi/hIzf_5M6Oas/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '2:57', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=hIzf_5M6Oas', favorita: false, usadaEm: 0 },
+  { id: 'q31', title: 'Sou Eu', artist: 'LUDMILLA', cover: 'https://i.ytimg.com/vi/8aQTjEotXVw/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '3:01', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=8aQTjEotXVw', favorita: false, usadaEm: 0 },
+  { id: 'q32', title: 'Chase the Light', artist: 'Matt Wertz', cover: 'https://i.ytimg.com/vi/rTND0z1Dh4U/hqdefault.jpg', genero: 'Pop', clima: 'Feliz', duracao: '3:47', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=rTND0z1Dh4U', favorita: false, usadaEm: 0 },
+  { id: 'q33', title: 'Cómo Te Atreves', artist: 'Morat', cover: 'https://i.ytimg.com/vi/_gm5piKnrS4/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '4:05', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=_gm5piKnrS4', favorita: false, usadaEm: 0 },
+  { id: 'q34', title: 'Big God', artist: 'Tim Godfrey x Fearless Community ft. Anderson', cover: 'https://i.ytimg.com/vi/cGkKJuWB_58/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '10:55', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=cGkKJuWB_58', favorita: false, usadaEm: 0 },
+  { id: 'q35', title: 'A Sky Full Of Stars', artist: 'Coldplay', cover: 'https://i.ytimg.com/vi/VPRjCeoBqrI/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '4:14', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=VPRjCeoBqrI', favorita: false, usadaEm: 0 },
+  { id: 'q36', title: 'DANÇARINA', version: 'Remix', artist: 'Pedro Sampaio, Anitta, Nicky Jam, Dadju', cover: 'https://i.ytimg.com/vi/BTXQWjGQ3PU/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '3:34', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=BTXQWjGQ3PU', favorita: false, usadaEm: 0 },
+  { id: 'q37', title: 'Dietas', version: 'Paródia', artist: 'Franda', cover: 'https://i.ytimg.com/vi/sMP8HWWY-0I/hqdefault.jpg', genero: 'Pop', clima: 'Feliz', duracao: '3:07', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=sMP8HWWY-0I', favorita: false, usadaEm: 0 },
+  { id: 'q38', title: 'This Is The Beginning', artist: 'Ely Eira', cover: 'https://i.ytimg.com/vi/qSYJBmIcTf4/hqdefault.jpg', genero: 'Pop', clima: 'Épico', duracao: '4:04', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=qSYJBmIcTf4', favorita: false, usadaEm: 0 },
+  { id: 'q39', title: 'Now I Can Fly', artist: 'RAIGN', cover: 'https://i.ytimg.com/vi/iaZfX-mhDT0/hqdefault.jpg', genero: 'Pop', clima: 'Épico', duracao: '4:09', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=iaZfX-mhDT0', favorita: false, usadaEm: 0 },
+  { id: 'q40', title: 'La Mordidita', version: 'ft. Yotuel', artist: 'Ricky Martin', cover: 'https://i.ytimg.com/vi/lBztnahrOFw/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '3:43', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=lBztnahrOFw', favorita: false, usadaEm: 0 },
+  { id: 'q41', title: 'Nha Terra', artist: 'Soraia Ramos', cover: 'https://i.ytimg.com/vi/NQ2-NCZJyEw/hqdefault.jpg', genero: 'Pop', clima: 'Feliz', duracao: '3:30', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=NQ2-NCZJyEw', favorita: false, usadaEm: 0 },
+  { id: 'q42', title: 'Mi Gente', artist: 'J Balvin, Willy William', cover: 'https://i.ytimg.com/vi/wnJ6LuUFpMo/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '3:06', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=wnJ6LuUFpMo', favorita: false, usadaEm: 0 },
+  { id: 'q43', title: 'Love Natural', artist: 'Crystal Fighters', cover: 'https://i.ytimg.com/vi/7xAtjGoZXHw/hqdefault.jpg', genero: 'Indie', clima: 'Feliz', duracao: '3:20', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=7xAtjGoZXHw', favorita: false, usadaEm: 0 },
+  { id: 'q44', title: 'Rock My Body', artist: 'R3HAB, INNA, Sash!', cover: 'https://i.ytimg.com/vi/aYCuEONIIDM/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '2:21', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=aYCuEONIIDM', favorita: false, usadaEm: 0 },
+  { id: 'q45', title: 'Together', artist: '(artista por confirmar)', cover: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=200&h=200&fit=crop', genero: 'Pop', clima: 'Feliz', duracao: '3:39', momento: 'Festa', plataforma: 'YouTube', link: 'https://www.youtube.com/results?search_query=Together+you+and+I+together+until+the+morning+sun', favorita: false, usadaEm: 0 },
+  { id: 'q46', title: 'Love Me Like You Do', version: 'Coreografia', artist: 'Ellie Goulding', cover: 'https://i.ytimg.com/vi/Nd6r5HJAs84/hqdefault.jpg', genero: 'Pop', clima: 'Romântico', duracao: '2:22', momento: 'Corte do Bolo', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=Nd6r5HJAs84', favorita: false, usadaEm: 0 },
+  { id: 'q47', title: 'A Thousand Years', artist: 'Christina Perri', cover: 'https://i.ytimg.com/vi/rtOvBOTyX00/hqdefault.jpg', genero: 'Pop', clima: 'Romântico', duracao: '4:48', momento: 'Corte do Bolo', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=rtOvBOTyX00', favorita: false, usadaEm: 0 },
+  { id: 'q48', title: 'Love Me Like You Do', version: 'Violin Cover', artist: 'Robert Mendoza', cover: 'https://i.ytimg.com/vi/VZRVou4cyic/hqdefault.jpg', genero: 'Clássico', clima: 'Romântico', duracao: '4:12', momento: 'Corte do Bolo', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=VZRVou4cyic', favorita: false, usadaEm: 0 },
+  { id: 'q49', title: 'Never Enough', version: 'The Greatest Showman', artist: 'Loren Allred', cover: 'https://i.ytimg.com/vi/OxZa0Doyh6I/hqdefault.jpg', genero: 'Pop', clima: 'Emocional', duracao: '3:48', momento: 'Corte do Bolo', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=OxZa0Doyh6I', favorita: false, usadaEm: 0 },
+  { id: 'q50', title: 'A Sky Full Of Stars', version: 'Violino, violoncelo e piano', artist: 'Symphoniacs', cover: 'https://i.ytimg.com/vi/rX2pB2kqHZ0/hqdefault.jpg', genero: 'Clássico', clima: 'Épico', duracao: '4:55', momento: 'Corte do Bolo', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=rX2pB2kqHZ0', favorita: false, usadaEm: 0 },
+  { id: 'q51', title: 'Outro', artist: 'M83', cover: 'https://i.ytimg.com/vi/1cEy4UyYHI0/hqdefault.jpg', genero: 'Cinematic', clima: 'Épico', duracao: '4:07', momento: 'Corte do Bolo', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=1cEy4UyYHI0', favorita: false, usadaEm: 0 },
+  { id: 'q52', title: 'Que O Amor Te Salve Nesta Noite Escura', version: 'Ao Vivo', artist: 'Pedro Abrunhosa com Sara Correia', cover: 'https://i.ytimg.com/vi/0o77X6SI-PY/hqdefault.jpg', genero: 'Pop', clima: 'Emocional', duracao: '3:30', momento: 'Corte do Bolo', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=0o77X6SI-PY', favorita: false, usadaEm: 0 },
+  { id: 'q53', title: 'We Found Love', version: 'ft. Calvin Harris', artist: 'Rihanna', cover: 'https://i.ytimg.com/vi/tg00YEETFzg/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '4:36', momento: 'Entrada na Sala', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=tg00YEETFzg', favorita: false, usadaEm: 0 },
+  { id: 'q54', title: 'Freed from desire', artist: 'GALA', cover: 'https://i.ytimg.com/vi/p3l7fgvrEKM/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '3:34', momento: 'Entrada na Sala', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=p3l7fgvrEKM', favorita: false, usadaEm: 0 },
+  { id: 'q55', title: 'Alanne e Felipe', version: 'Teaser pré-wedding', artist: 'Celebre Gramado', cover: 'https://i.ytimg.com/vi/W6kMNBGI7Oo/hqdefault.jpg', genero: 'Cinematic', clima: 'Romântico', duracao: '0:48', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=W6kMNBGI7Oo', favorita: false, usadaEm: 0 },
+  { id: 'q56', title: 'AUGE', version: 'Editorial Film', artist: 'Vanessa & Ivo', cover: 'https://i.ytimg.com/vi/ea8LB1wEIhE/hqdefault.jpg', genero: 'Cinematic', clima: 'Elegante', duracao: '1:36', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=ea8LB1wEIhE', favorita: false, usadaEm: 0 },
+  { id: 'q57', title: 'Jao & Jo', version: 'Pre-wedding film, Baguio', artist: 'Mayad Studios', cover: 'https://i.ytimg.com/vi/Zy2YFzPUdno/hqdefault.jpg', genero: 'Cinematic', clima: 'Romântico', duracao: '2:45', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=Zy2YFzPUdno', favorita: false, usadaEm: 0 },
+  { id: 'q58', title: 'Camila e Daniel', version: 'Pré-wedding', artist: 'Lugar Para Dois Films', cover: 'https://i.ytimg.com/vi/pFoMCAgPTPg/hqdefault.jpg', genero: 'Cinematic', clima: 'Romântico', duracao: '1:40', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=pFoMCAgPTPg', favorita: false, usadaEm: 0 },
+  { id: 'q59', title: 'Mabelly e Thiago', version: 'Pré-wedding, Rio de Janeiro', artist: 'Lugar Para Dois Films', cover: 'https://i.ytimg.com/vi/_nBvocmN8G8/hqdefault.jpg', genero: 'Cinematic', clima: 'Romântico', duracao: '1:30', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=_nBvocmN8G8', favorita: false, usadaEm: 0 },
+  { id: 'q60', title: 'Nahuel & Melina', version: 'Prewedding film, voz de Alan Watts', artist: 'Sebastian L.', cover: 'https://i.ytimg.com/vi/nwADDsD0OaA/hqdefault.jpg', genero: 'Cinematic', clima: 'Emocional', duracao: '2:08', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=nwADDsD0OaA', favorita: false, usadaEm: 0 },
+  { id: 'q61', title: "I'll Get You Home", artist: 'By The Coast', cover: 'https://i.ytimg.com/vi/0kHyaCsjA14/hqdefault.jpg', genero: 'Indie', clima: 'Romântico', duracao: '3:39', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=0kHyaCsjA14', favorita: false, usadaEm: 0 },
+  { id: 'q62', title: 'Pradeep X Ambika', version: 'Prewedding teaser 2025', artist: 'Jax Photographic', cover: 'https://i.ytimg.com/vi/3rZiZasCH1Q/hqdefault.jpg', genero: 'Cinematic', clima: 'Romântico', duracao: '0:47', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=3rZiZasCH1Q', favorita: false, usadaEm: 0 },
+  { id: 'q63', title: 'Magali e Carlos', version: 'Wedding teaser', artist: 'This Is Us Films', cover: 'https://i.ytimg.com/vi/YZzSo9Ztva0/hqdefault.jpg', genero: 'Cinematic', clima: 'Romântico', duracao: '1:01', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=YZzSo9Ztva0', favorita: false, usadaEm: 0 },
+  { id: 'q64', title: "Don't You Hold Me Down", artist: 'Alan Walker, Georgia Ku', cover: 'https://i.ytimg.com/vi/rV_O6Q2KSN0/hqdefault.jpg', genero: 'Pop', clima: 'Energético', duracao: '2:10', momento: 'Sessão Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=rV_O6Q2KSN0', favorita: false, usadaEm: 0 },
 ]
 
 // ── Cores por momento (badge) ─────────────────────────────────────────────
@@ -210,6 +277,8 @@ const MOMENTO_CLS: Record<Momento, string> = {
   'Corte do Bolo':   'bg-rose-500/15 text-rose-300 border-rose-500/30',
   'Entrada Noivo':   'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
   'Entrada Noiva':   'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+  'Entrada na Sala': 'bg-lime-500/15 text-lime-300 border-lime-500/30',
+  'Sessão Noivos':   'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
   'Preparação Noivos':'bg-violet-500/15 text-violet-300 border-violet-500/30',
   'Preparação Noivo':'bg-sky-500/15 text-sky-300 border-sky-500/30',
   'Preparação Noiva':'bg-violet-500/15 text-violet-300 border-violet-500/30',
@@ -321,7 +390,7 @@ export default function MusicasPage() {
   const aTocarId = aTocar ? youtubeIdFromUrl(aTocar.link) : null
 
   const favoritas = tracks.filter(t => t.favorita)
-  const categorias = CATEGORIES.map(c => ({ ...c, count: tracks.filter(t => t.momento === c.momento).length }))
+  const categorias = CATEGORIES.map(c => ({ ...c, count: tracks.filter(t => t.momento === c.momento).length })).filter(c => c.count > 0)
 
   function toggleFav(id: string) {
     setTracks(prev => {
@@ -377,7 +446,7 @@ export default function MusicasPage() {
               {/* CATEGORIAS (horizontal scroll) */}
               <div className="overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
                 <div className="grid grid-flow-col auto-cols-[180px] gap-3 pb-1">
-                  {categorias.slice(0, 6).map(c => (
+                  {categorias.map(c => (
                     <CategoryCard key={c.momento} c={c}
                       active={activeCategory === c.momento}
                       onClick={() => setActiveCategory(activeCategory === c.momento ? null : c.momento)}
@@ -525,7 +594,7 @@ export default function MusicasPage() {
               {/* Categorias */}
               <Panel title="Categorias" right={<button className="text-[11px] tracking-wider uppercase text-gold/70 hover:text-gold transition-colors">Ver todas</button>}>
                 <div className="space-y-2.5">
-                  {categorias.slice(0, 6).map(c => (
+                  {categorias.map(c => (
                     <div key={c.momento} className="flex items-center justify-between gap-3 group cursor-pointer">
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="w-7 h-7 rounded-md flex items-center justify-center text-[12px] text-gold border border-gold/30 bg-gold/[0.06] shrink-0">
@@ -675,7 +744,7 @@ function momentoIcon(m: Momento): string {
   const map: Partial<Record<Momento, string>> = {
     'Making Of': '◫', 'Votos': '♥', 'Cerimónia': '⛪', 'Cocktail': '🥂', 'Festa': '✦', 'Corte do Bolo': '◍',
     'Trailer': '▶', 'Teaser': '◐', 'Instagram Reels': '◯', 'Discursos': '🎤',
-    'Entrada Noiva': '✿', 'Entrada Noivo': '✦', 'Preparação Noivos': '◈', 'Preparação Noiva': '◆', 'Preparação Noivo': '◇',
+    'Entrada Noiva': '✿', 'Entrada Noivo': '✦', 'Preparação Noivos': '◈', 'Entrada na Sala': '✺', 'Sessão Noivos': '❦', 'Preparação Noiva': '◆', 'Preparação Noivo': '◇',
     'Entrega do Ramo': '✾', 'Dança dos Noivos': '✧',
   }
   return map[m] ?? '♪'
@@ -843,7 +912,7 @@ function StatRow({ label, value }: { label: string; value: string }) {
 // ────────────────────────────────────────────────────────────────────────
 const MOMENTO_OPTIONS: Momento[] = [
   'Making Of','Votos','Cerimónia','Cocktail','Festa','Corte do Bolo',
-  'Entrada Noivo','Entrada Noiva','Preparação Noivos','Preparação Noivo','Preparação Noiva',
+  'Entrada Noivo','Entrada Noiva','Entrada na Sala','Sessão Noivos','Preparação Noivos','Preparação Noivo','Preparação Noiva',
   'Entrega do Ramo','Dança dos Noivos','Discursos','Trailer','Teaser','Instagram Reels',
 ]
 const GENERO_OPTIONS: Genero[] = ['Cinematic','Acústico','Clássico','Pop','Indie','Jazz','Folk']
