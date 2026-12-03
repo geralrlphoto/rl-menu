@@ -136,7 +136,7 @@ const NAV_ITEMS = [
 // ── Tipos ─────────────────────────────────────────────────────────────────
 type Momento =
   | 'Making Of' | 'Votos' | 'Cerimónia' | 'Cocktail' | 'Festa' | 'Corte do Bolo'
-  | 'Entrada Noivo' | 'Entrada Noiva' | 'Preparação Noivo' | 'Preparação Noiva'
+  | 'Entrada Noivo' | 'Entrada Noiva' | 'Preparação Noivos' | 'Preparação Noivo' | 'Preparação Noiva'
   | 'Entrega do Ramo' | 'Dança dos Noivos' | 'Discursos' | 'Trailer' | 'Teaser' | 'Instagram Reels'
 
 type Genero = 'Cinematic' | 'Acústico' | 'Clássico' | 'Pop' | 'Indie' | 'Jazz' | 'Folk'
@@ -163,6 +163,7 @@ type Track = {
 type Category = { momento: Momento; count: number; cover: string; lastUpdate: string }
 
 const CATEGORIES: Category[] = [
+  { momento: 'Preparação Noivos', count: 0, cover: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&h=400&fit=crop', lastUpdate: '03/12/2026' },
   { momento: 'Making Of',     count: 128, cover: 'https://images.unsplash.com/photo-1519181258491-1eb8fb6f5dde?w=600&h=400&fit=crop', lastUpdate: '18/05/2026' },
   { momento: 'Votos',         count: 96,  cover: 'https://images.unsplash.com/photo-1469371670807-013ccf25f16a?w=600&h=400&fit=crop',  lastUpdate: '17/05/2026' },
   { momento: 'Cerimónia',     count: 142, cover: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=600&h=400&fit=crop',  lastUpdate: '16/05/2026' },
@@ -177,19 +178,26 @@ const CATEGORIES: Category[] = [
   { momento: 'Teaser',        count: 28,  cover: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600&h=400&fit=crop',  lastUpdate: '08/05/2026' },
 ]
 
-// ── Mock tracks ───────────────────────────────────────────────────────────
+// ── Músicas da biblioteca (disco L:\MUSICAS, com link do YouTube para referência) ──
+// Pasta "Preparação Noivos" (dezembro 2026)
 const TRACKS: Track[] = [
-  { id: 'm1',  title: 'Golden Hour',                version: 'Instrumental Version', artist: 'JVKE',             cover: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=200&h=200&fit=crop',  genero: 'Cinematic', clima: 'Romântico',  duracao: '3:45', momento: 'Making Of',     plataforma: 'Artlist',         link: 'https://artlist.io/golden-hour', favorita: false, usadaEm: 14 },
-  { id: 'm2',  title: 'You Are The Reason',          version: 'Instrumental',         artist: 'Calum Scott',      cover: 'https://images.unsplash.com/photo-1518972559570-7cc1309f3229?w=200&h=200&fit=crop',  genero: 'Acústico',  clima: 'Emocional',  duracao: '4:18', momento: 'Votos',         plataforma: 'Musicbed',        link: 'https://musicbed.com/calum', favorita: true,  usadaEm: 22 },
-  { id: 'm3',  title: 'Canon in D',                  version: 'Orchestral Version',   artist: 'Johann Pachelbel', cover: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=200&h=200&fit=crop',  genero: 'Clássico',  clima: 'Solenne',    duracao: '5:08', momento: 'Cerimónia',     plataforma: 'Soundstripe',     link: 'https://soundstripe.com/canon', favorita: true,  usadaEm: 35 },
-  { id: 'm4',  title: 'Better Together',             version: 'Instrumental',         artist: 'Jack Johnson',     cover: 'https://images.unsplash.com/photo-1499415479124-43c32433a620?w=200&h=200&fit=crop',  genero: 'Acústico',  clima: 'Leve',       duracao: '3:28', momento: 'Cocktail',      plataforma: 'Epidemic Sound',  link: 'https://epidemicsound.com/better', favorita: false, usadaEm: 18 },
-  { id: 'm5',  title: 'A Sky Full of Stars',         version: 'Instrumental',         artist: 'Coldplay',         cover: 'https://images.unsplash.com/photo-1502136969935-8d8eef54d77b?w=200&h=200&fit=crop',  genero: 'Pop',       clima: 'Energético', duracao: '4:20', momento: 'Festa',         plataforma: 'Spotify',         link: 'https://spotify.com/sky', favorita: false, usadaEm: 28 },
-  { id: 'm6',  title: "Can't Help Falling in Love",  version: 'Piano Version',         artist: 'Elvis Presley',    cover: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=200&h=200&fit=crop',  genero: 'Clássico',  clima: 'Romântico',  duracao: '3:02', momento: 'Corte do Bolo', plataforma: 'YouTube',         link: 'https://youtube.com/elvis', favorita: false, usadaEm: 16 },
-  { id: 'm7',  title: 'Perfect',                     version: 'Piano Version',         artist: 'Ed Sheeran',       cover: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&h=200&fit=crop',  genero: 'Acústico',  clima: 'Romântico',  duracao: '4:23', momento: 'Votos',         plataforma: 'Spotify',         link: 'https://spotify.com/perfect', favorita: true,  usadaEm: 31 },
-  { id: 'm8',  title: 'Somewhere Only We Know',      version: 'Instrumental',         artist: 'Keane',            cover: 'https://images.unsplash.com/photo-1518972559570-7cc1309f3229?w=200&h=200&fit=crop',  genero: 'Indie',     clima: 'Nostálgico', duracao: '3:57', momento: 'Making Of',     plataforma: 'Artlist',         link: 'https://artlist.io/keane', favorita: false, usadaEm: 9 },
-  // Favoritos extras
-  { id: 'm9',  title: 'A Thousand Years',            artist: 'Christina Perri', cover: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&h=200&fit=crop', genero: 'Pop',      clima: 'Emocional', duracao: '4:45', momento: 'Votos',     plataforma: 'Spotify',   link: '#', favorita: true, usadaEm: 19 },
-  { id: 'm10', title: 'Make You Feel My Love',       artist: 'Adele',           cover: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=200&h=200&fit=crop', genero: 'Acústico', clima: 'Romântico', duracao: '3:32', momento: 'Cerimónia', plataforma: 'Spotify',   link: '#', favorita: true, usadaEm: 24 },
+  { id: 'p1', title: 'The Woods', version: 'Acoustic', artist: 'Hollow Coves', cover: 'https://i.ytimg.com/vi/xJZ1WI6nzQI/hqdefault.jpg', genero: 'Folk', clima: 'Leve', duracao: '4:00', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=xJZ1WI6nzQI', favorita: false, usadaEm: 0 },
+  { id: 'p2', title: 'Casa', version: 'feat. Buba Espinho', artist: 'D.A.M.A', cover: 'https://i.ytimg.com/vi/3ho1pWmGpdE/hqdefault.jpg', genero: 'Pop', clima: 'Feliz', duracao: '3:26', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=3ho1pWmGpdE', favorita: false, usadaEm: 0 },
+  { id: 'p3', title: 'Dandelion', artist: 'Oliver Hazard', cover: 'https://i.ytimg.com/vi/umM9hFsQRow/hqdefault.jpg', genero: 'Indie', clima: 'Leve', duracao: '3:11', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=umM9hFsQRow', favorita: false, usadaEm: 0 },
+  { id: 'p4', title: 'Roses', artist: 'Jenna Raine', cover: 'https://i.ytimg.com/vi/5WcYKJ9eDKU/hqdefault.jpg', genero: 'Pop', clima: 'Romântico', duracao: '3:11', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=5WcYKJ9eDKU', favorita: false, usadaEm: 0 },
+  { id: 'p5', title: 'Me & U', artist: 'Tems', cover: 'https://i.ytimg.com/vi/1JltlSJH5bY/hqdefault.jpg', genero: 'Pop', clima: 'Romântico', duracao: '3:24', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=1JltlSJH5bY', favorita: false, usadaEm: 0 },
+  { id: 'p6', title: 'Me & You', artist: '(artista por confirmar)', cover: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=200&h=200&fit=crop', genero: 'Pop', clima: 'Romântico', duracao: '3:36', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/results?search_query=Me+%26+You+we+wrap+the+world+around+us', favorita: false, usadaEm: 0 },
+  { id: 'p7', title: 'Not Ready To Go', artist: 'HARLOR', cover: 'https://i.ytimg.com/vi/Ce76hcFxN3o/hqdefault.jpg', genero: 'Indie', clima: 'Emocional', duracao: '2:56', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=Ce76hcFxN3o', favorita: false, usadaEm: 0 },
+  { id: 'p8', title: 'Colourway', artist: 'Novo Amor', cover: 'https://i.ytimg.com/vi/9gXsae0FQAc/hqdefault.jpg', genero: 'Indie', clima: 'Emocional', duracao: '3:48', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=9gXsae0FQAc', favorita: false, usadaEm: 0 },
+  { id: 'p9', title: 'Obvious', artist: 'WE ARE CHPTRS', cover: 'https://i.ytimg.com/vi/fF5KXAlJbU0/hqdefault.jpg', genero: 'Cinematic', clima: 'Emocional', duracao: '4:55', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=fF5KXAlJbU0', favorita: false, usadaEm: 0 },
+  { id: 'p10', title: 'Opaline', artist: 'Novo Amor', cover: 'https://i.ytimg.com/vi/1dGrGVcXHyU/hqdefault.jpg', genero: 'Indie', clima: 'Nostálgico', duracao: '3:12', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=1dGrGVcXHyU', favorita: false, usadaEm: 0 },
+  { id: 'p11', title: 'Pontos nos Is', artist: 'Os Quatro e Meia', cover: 'https://i.ytimg.com/vi/zQj7F7R3h6E/hqdefault.jpg', genero: 'Folk', clima: 'Feliz', duracao: '4:05', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=zQj7F7R3h6E', favorita: false, usadaEm: 0 },
+  { id: 'p12', title: 'Staring at the Sky', artist: 'Thomas LaVine', cover: 'https://i.ytimg.com/vi/nube-cjOof8/hqdefault.jpg', genero: 'Acústico', clima: 'Romântico', duracao: '3:48', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=nube-cjOof8', favorita: false, usadaEm: 0 },
+  { id: 'p13', title: 'Magic Hour', artist: 'The Dramatics', cover: 'https://i.ytimg.com/vi/xBIKqPMdOVc/hqdefault.jpg', genero: 'Cinematic', clima: 'Elegante', duracao: '3:36', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=xBIKqPMdOVc', favorita: false, usadaEm: 0 },
+  { id: 'p14', title: 'All My Life', artist: 'WILD', cover: 'https://i.ytimg.com/vi/TdofKJYsKa4/hqdefault.jpg', genero: 'Folk', clima: 'Romântico', duracao: '4:04', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=TdofKJYsKa4', favorita: false, usadaEm: 0 },
+  { id: 'p15', title: 'Olalla', artist: 'Blanco White', cover: 'https://i.ytimg.com/vi/rnrG7M69emY/hqdefault.jpg', genero: 'Acústico', clima: 'Nostálgico', duracao: '4:06', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=rnrG7M69emY', favorita: false, usadaEm: 0 },
+  { id: 'p16', title: 'Love Is Blind', artist: 'Dustin Tebbutt', cover: 'https://i.ytimg.com/vi/cdjustwnazU/hqdefault.jpg', genero: 'Indie', clima: 'Emocional', duracao: '3:53', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=cdjustwnazU', favorita: false, usadaEm: 0 },
+  { id: 'p17', title: 'Amuleto', artist: 'GIULIA', cover: 'https://i.ytimg.com/vi/S-LoK32d4KA/hqdefault.jpg', genero: 'Pop', clima: 'Leve', duracao: '2:20', momento: 'Preparação Noivos', plataforma: 'YouTube', link: 'https://www.youtube.com/watch?v=S-LoK32d4KA', favorita: false, usadaEm: 0 },
 ]
 
 // ── Cores por momento (badge) ─────────────────────────────────────────────
@@ -202,6 +210,7 @@ const MOMENTO_CLS: Record<Momento, string> = {
   'Corte do Bolo':   'bg-rose-500/15 text-rose-300 border-rose-500/30',
   'Entrada Noivo':   'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
   'Entrada Noiva':   'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+  'Preparação Noivos':'bg-violet-500/15 text-violet-300 border-violet-500/30',
   'Preparação Noivo':'bg-sky-500/15 text-sky-300 border-sky-500/30',
   'Preparação Noiva':'bg-violet-500/15 text-violet-300 border-violet-500/30',
   'Entrega do Ramo': 'bg-red-500/15 text-red-300 border-red-500/30',
@@ -218,7 +227,7 @@ const MOMENTO_CLS: Record<Momento, string> = {
 // ────────────────────────────────────────────────────────────────────────
 export default function MusicasPage() {
   const [tracks, setTracks] = useState<Track[]>(TRACKS)
-  const [activeCategory, setActiveCategory] = useState<Momento | null>('Making Of')
+  const [activeCategory, setActiveCategory] = useState<Momento | null>('Preparação Noivos')
   const [search, setSearch] = useState('')
   const [filterMomento, setFilterMomento] = useState<'Todos os Momentos' | Momento>('Todos os Momentos')
   const [filterGenero, setFilterGenero] = useState<'Todos os Géneros' | Genero>('Todos os Géneros')
@@ -233,7 +242,7 @@ export default function MusicasPage() {
   // ── Carrega/persiste user-tracks + custom covers ────────────────────
   useEffect(() => {
     try {
-      const raw = localStorage.getItem('painel-editor-user-musicas')
+      const raw = localStorage.getItem('painel-editor-user-musicas-v2')
       const userTracks: Track[] = raw ? JSON.parse(raw) : []
       if (userTracks.length > 0) {
         setTracks([...userTracks, ...TRACKS])
@@ -267,7 +276,7 @@ export default function MusicasPage() {
     try {
       const mockIds = new Set(TRACKS.map(t => t.id))
       const userTracks = all.filter(t => !mockIds.has(t.id))
-      localStorage.setItem('painel-editor-user-musicas', JSON.stringify(userTracks))
+      localStorage.setItem('painel-editor-user-musicas-v2', JSON.stringify(userTracks))
     } catch {}
   }
 
@@ -303,6 +312,7 @@ export default function MusicasPage() {
   }, [tracks, activeCategory, filterMomento, filterGenero, filterClima, search])
 
   const favoritas = tracks.filter(t => t.favorita)
+  const categorias = CATEGORIES.map(c => ({ ...c, count: tracks.filter(t => t.momento === c.momento).length }))
 
   function toggleFav(id: string) {
     setTracks(prev => {
@@ -358,7 +368,7 @@ export default function MusicasPage() {
               {/* CATEGORIAS (horizontal scroll) */}
               <div className="overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
                 <div className="grid grid-flow-col auto-cols-[180px] gap-3 pb-1">
-                  {CATEGORIES.slice(0, 6).map(c => (
+                  {categorias.slice(0, 6).map(c => (
                     <CategoryCard key={c.momento} c={c}
                       active={activeCategory === c.momento}
                       onClick={() => setActiveCategory(activeCategory === c.momento ? null : c.momento)}
@@ -506,7 +516,7 @@ export default function MusicasPage() {
               {/* Categorias */}
               <Panel title="Categorias" right={<button className="text-[11px] tracking-wider uppercase text-gold/70 hover:text-gold transition-colors">Ver todas</button>}>
                 <div className="space-y-2.5">
-                  {CATEGORIES.slice(0, 6).map(c => (
+                  {categorias.slice(0, 6).map(c => (
                     <div key={c.momento} className="flex items-center justify-between gap-3 group cursor-pointer">
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="w-7 h-7 rounded-md flex items-center justify-center text-[12px] text-gold border border-gold/30 bg-gold/[0.06] shrink-0">
@@ -632,7 +642,7 @@ function momentoIcon(m: Momento): string {
   const map: Partial<Record<Momento, string>> = {
     'Making Of': '◫', 'Votos': '♥', 'Cerimónia': '⛪', 'Cocktail': '🥂', 'Festa': '✦', 'Corte do Bolo': '◍',
     'Trailer': '▶', 'Teaser': '◐', 'Instagram Reels': '◯', 'Discursos': '🎤',
-    'Entrada Noiva': '✿', 'Entrada Noivo': '✦', 'Preparação Noiva': '◆', 'Preparação Noivo': '◇',
+    'Entrada Noiva': '✿', 'Entrada Noivo': '✦', 'Preparação Noivos': '◈', 'Preparação Noiva': '◆', 'Preparação Noivo': '◇',
     'Entrega do Ramo': '✾', 'Dança dos Noivos': '✧',
   }
   return map[m] ?? '♪'
@@ -800,7 +810,7 @@ function StatRow({ label, value }: { label: string; value: string }) {
 // ────────────────────────────────────────────────────────────────────────
 const MOMENTO_OPTIONS: Momento[] = [
   'Making Of','Votos','Cerimónia','Cocktail','Festa','Corte do Bolo',
-  'Entrada Noivo','Entrada Noiva','Preparação Noivo','Preparação Noiva',
+  'Entrada Noivo','Entrada Noiva','Preparação Noivos','Preparação Noivo','Preparação Noiva',
   'Entrega do Ramo','Dança dos Noivos','Discursos','Trailer','Teaser','Instagram Reels',
 ]
 const GENERO_OPTIONS: Genero[] = ['Cinematic','Acústico','Clássico','Pop','Indie','Jazz','Folk']
