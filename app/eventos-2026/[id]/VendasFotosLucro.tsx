@@ -14,14 +14,14 @@ const eur = (n: number) => `${n.toLocaleString('pt-PT', { maximumFractionDigits:
 /**
  * Financeiro da ficha: fotografias vendidas aos convidados + despesas do
  * casamento, e por baixo o total de despesa e o total de lucro.
- * Lucro = Vídeo + Extras + Fotos vendidas − Despesas do casamento, a mesma conta
- * que /financas-gerais faz (receita do evento = valor líquido, mais a linha
- * "FOTOS CONVIDADOS"), para os dois sítios darem o mesmo número.
- * `totalServico` = Vídeo + Extras (o valor da fotografia não entra, como no líquido).
+ * Lucro = Valor líquido do evento + Fotos vendidas. O líquido já tem as despesas
+ * da equipa descontadas (Vídeo + Extras − equipa). É a mesma conta que
+ * /financas-gerais faz por evento (receita − equipa + "FOTOS CONVIDADOS"),
+ * para os dois sítios darem o mesmo número.
  */
-export default function VendasFotosLucro({ eventoId, totalServico, despesas }: {
+export default function VendasFotosLucro({ eventoId, liquido, despesas }: {
   eventoId: string
-  totalServico: number
+  liquido: number
   despesas: { fotografo: number; videografo: number; editorVideo: number }
 }) {
   const [v, setV] = useState<Vendas | null>(null)
@@ -39,7 +39,7 @@ export default function VendasFotosLucro({ eventoId, totalServico, despesas }: {
 
   const totalDespesa = despesas.fotografo + despesas.videografo + despesas.editorVideo
   const vendasValor = v?.valor ?? 0
-  const lucro = totalServico + vendasValor - totalDespesa
+  const lucro = liquido + vendasValor
 
   const linhas: [string, number][] = [
     ['Fotógrafo', despesas.fotografo],
@@ -99,7 +99,7 @@ export default function VendasFotosLucro({ eventoId, totalServico, despesas }: {
       <div className="flex items-center justify-between px-4 py-3 bg-green-500/10 border border-green-500/20 rounded-xl">
         <div>
           <span className="text-xs tracking-widest text-green-400/60 uppercase block">Total de lucro</span>
-          <span className="text-[10px] text-white/20">(Vídeo + Extras + Fotos vendidas − Despesas) · igual às Finanças</span>
+          <span className="text-[10px] text-white/20">(Valor líquido + Fotos vendidas) · igual às Finanças</span>
         </div>
         <span className={`font-bold text-xl ${lucro >= 0 ? 'text-green-400' : 'text-red-400'}`}>{v || erro ? eur(lucro) : '…'}</span>
       </div>

@@ -321,7 +321,14 @@ function groupByMes<T extends { mes: string }>(arr: T[]): { mes: string; items: 
   return ORDEM_MESES.filter(m => map.has(m)).map(m => ({ mes: m, items: map.get(m)! }))
 }
 
-function mapEvents(events: any[]): ReceitaRow[] {
+/** Valor líquido do evento, a mesma regra da ficha ("Total de lucro"):
+ *  o guardado na ficha; se não houver, Vídeo + Extras − equipa. */
+function liquidoEvento(e: any, equipa: number): number {
+  if (e.valor_liquido !== null && e.valor_liquido !== undefined && e.valor_liquido !== '') return Number(e.valor_liquido) || 0
+  return (Number(e.valor_video) || 0) + (Number(e.valor_extras) || 0) - equipa
+}
+
+function mapEvents(events: any[], equipaPorEvento: Map<string, number> = new Map()): ReceitaRow[] {
   const MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
   return events
     .filter((e: any) => e.data_evento)
@@ -333,13 +340,15 @@ function mapEvents(events: any[]): ReceitaRow[] {
         ? e.tipo_evento
         : (() => { try { return JSON.parse(e.tipo_evento || '[]') } catch { return [] } })()
       const tipo = tipos[0] ?? 'CASAMENTO'
-      // Receita = valor BRUTO do evento (Vídeo + Extras), sem descontar a equipa.
-      // O que é pago à equipa entra à parte nas despesas e soma ao total
-      // (despesasDeEventos), por isso o saldo do evento = Vídeo + Extras − equipa
-      // = valor líquido da ficha. Antes a receita já era o líquido E a equipa
-      // somava às despesas, o que descontava a equipa duas vezes (corrigido a
-      // 2026-12-03, pedido do Rui).
-      const valor = (Number(e.valor_video) || 0) + (Number(e.valor_extras) || 0)
+      // Receita = valor líquido do evento + o que se paga à equipa desse evento.
+      // A equipa entra à parte nas despesas e soma ao total (despesasDeEventos),
+      // por isso o saldo de cada evento = valor líquido da ficha, sem descontar a
+      // equipa duas vezes. (Até 2026-12-03 a receita já era o líquido E a equipa
+      // somava às despesas: descontava a dobrar. Corrigido a pedido do Rui.)
+      // Usar o líquido como base, e não Vídeo + Extras, mantém os eventos que só
+      // têm o líquido preenchido (KAPPA e afins, sem valor de vídeo).
+      const equipa = equipaPorEvento.get(e.id) ?? 0
+      const valor = liquidoEvento(e, equipa) + equipa
       const dataFmt = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}`
       return { _eventoId: e.id, data: dataFmt, mes, tipo, valor, info: e.cliente ?? '' }
     })
@@ -566,8 +575,11 @@ export default function FinancasAnoPage({ params }: Props) {
         const custos = new Map<string, CustoEquipa>(
           (cu.custos ?? []).map((c: CustoEquipa) => [(c.referencia ?? '').toUpperCase(), c])
         )
-        setEventReceitas([...mapEvents(events), ...receitasFotos(vf.eventos ?? [])])
-        setEventDespesas(despesasDeEventos(events, custos))
+        const despEventos = despesasDeEventos(events, custos)
+        const equipaPorEvento = new Map<string, number>()
+        for (const d of despEventos) if (d._eventoId) equipaPorEvento.set(d._eventoId, (equipaPorEvento.get(d._eventoId) ?? 0) + d.valor)
+        setEventReceitas([...mapEvents(events, equipaPorEvento), ...receitasFotos(vf.eventos ?? [])])
+        setEventDespesas(despEventos)
         setCasamentosVideo(events
           .filter((e: any) => e.data_evento && !/cancel/i.test(e.status ?? '')
             && (e.tipo_evento ?? []).some((t: string) => /casamento/i.test(t)))
@@ -1194,7 +1206,7 @@ export default function FinancasAnoPage({ params }: Props) {
             <div>
               <span className="text-xs tracking-[0.35em] text-white/40 uppercase">Total Receitas {ano}</span>
               {anoNum >= 2026 && (
-                <p className="text-[10px] text-white/25 mt-1 normal-case tracking-normal">Eventos entram pelo valor do serviço (vídeo + extras); o que se paga à equipa está nas despesas</p>
+                <p className="text-[10px] text-white/25 mt-1 normal-case tracking-normal">Eventos entram pelo valor líquido mais o que se paga à equipa; a equipa está nas despesas, por isso o saldo de cada evento é o líquido</p>
               )}
             </div>
             <span className="text-xl font-mono font-bold text-green-400">{fmt(totalReceitas)} €</span>
