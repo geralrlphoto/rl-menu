@@ -1,7 +1,7 @@
 // Calendário editorial do Instagram pessoal do Rui (@rui_goncalves_rl).
 // Desde 2026-11-29 segue o método do Eclipse by Órbita (Bia Peixe): fachada do perfil, funil semanal
 // (alcance → conexão → conversão), produção em blocos e métricas no dia 1. Editar aqui para mudar a página.
-// As publicações já feitas (campo `publicado`) foram lidas do perfil público (última leitura: 2/12/2026).
+// As publicações já feitas (campo `publicado`) foram lidas do perfil público (última leitura: 3/12/2026).
 
 export type Funil = 'alcance' | 'conexão' | 'conversão'
 
@@ -83,7 +83,7 @@ export const POSTS: Post[] = ([
   { data: '2026-11-28', tipo: 'reel', serie: 'Bastidores', ep: 'dia de órbita', apareces: 'a falar', duracao: '155 s', funil: 'alcance',
     titulo: 'Um dia de formação: marca pessoal', gancho: '«8h30 da manhã, nevoeiro cerrado…»',
     guiao: ['Publicado.'], visual: 'Vlog do Eclipse by Órbita, capa «um dia de formação / marca pessoal».', legenda: '8h30 da manhã, nevoeiro cerrado e eu a caminho de um dia inteiro de formação em marca pessoal…',
-    cta: '', stories: '', nota: '155 s é longo para alcance: os próximos de alcance até 45 s.', publicado: { url: IG + 'reel/DgTnPaNNEmx/', gostos: 12, comentarios: 3 } },
+    cta: '', stories: '', nota: '155 s é longo para alcance: os próximos de alcance até 45 s.', publicado: { url: IG + 'reel/DgTnPaNNEmx/', gostos: 14, comentarios: 3 } },
 
   // ---------- semana 1 · 30 nov a 6 dez ----------
   { data: '2026-12-01', tipo: 'carrossel', serie: 'Opinião', ep: 'Pergunta séria', apareces: 'não', duracao: '4 slides', funil: 'alcance',
@@ -121,7 +121,7 @@ export const POSTS: Post[] = ([
     legenda: 'Casei em 2017. As fotos do meu casamento chegaram em 2021. Quatro anos à espera das memórias do dia mais importante da nossa vida. Hoje, do outro lado, lembro-me disso em cada casamento que fazemos: os nossos noivos veem as primeiras fotos logo no dia ou nos dias a seguir, e em 30 dias já estão a escolher as fotos do casamento deles. Quanto tempo esperaste tu pelas fotos do teu casamento? 👇',
     cta: 'Pergunta no fim (vídeo e legenda): «Quanto tempo esperaste pelas fotos do teu casamento?»',
     stories: 'Sondagem: «Recebeste as fotos do teu casamento a tempo?» Sim / Não. (Junto às stories de opinião de hoje.)',
-    nota: 'História pessoal + momento vulnerável + valores (marca pessoal). NUNCA dizer nem insinuar quem foi o fotógrafo: a história é sobre ti, não sobre um colega. O contraste 4 anos vs. 30 dias fica numa só frase (não vender). «A escolher as fotos» e não «fotos finais»: a edição final vem depois da seleção. Gravar e publicar qua 2 na conta pessoal.' },
+    nota: 'História pessoal + momento vulnerável + valores (marca pessoal). NUNCA dizer nem insinuar quem foi o fotógrafo: a história é sobre ti, não sobre um colega. O contraste 4 anos vs. 30 dias fica numa só frase (não vender). «A escolher as fotos» e não «fotos finais»: a edição final vem depois da seleção. Gravar e publicar qua 2 na conta pessoal. Publicado a 2/12: 1130 visualizações, 14 gostos, 1 comentário ao fim de 1 dia (lido a 3/12).', publicado: { url: IG + 'reel/DgdSDkdC4wQ/', gostos: 14, comentarios: 1 } },
 
   { data: '2026-12-02', tipo: 'reel', serie: 'Opinião', ep: 'stories', apareces: 'a falar', duracao: '50 s · stories', funil: 'alcance',
     titulo: 'O Instagram mostra 30 segundos. O resto também conta.',
