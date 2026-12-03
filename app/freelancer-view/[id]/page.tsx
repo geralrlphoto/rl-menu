@@ -1731,9 +1731,27 @@ function NotificacoesTab({ notificacoes, onRefresh }: { notificacoes: Notificaca
                     <p className="text-base font-semibold text-white leading-tight">{n.titulo}</p>
                     <span className="text-[14px] text-white/30 whitespace-nowrap flex-shrink-0 mt-0.5">{fmtRelative(n.created_at)}</span>
                   </div>
-                  {display && (
-                    <p className="text-base text-white leading-relaxed mt-1">{display}</p>
-                  )}
+                  {(() => {
+                    // Link do Vimeo na mensagem → leitor do vídeo dentro do portal
+                    const vm = display?.match(/https?:\/\/(?:www\.)?vimeo\.com\/(\d+)(?:\/([A-Za-z0-9]+))?\S*/)
+                    const texto = vm ? display.replace(vm[0], '').trim() : display
+                    return (
+                      <>
+                        {texto && <p className="text-base text-white leading-relaxed mt-1 whitespace-pre-line">{texto}</p>}
+                        {vm && (
+                          <div className="mt-3 space-y-2">
+                            <div className="rounded-xl overflow-hidden border border-white/10 bg-black aspect-video">
+                              <iframe className="w-full h-full block" title={n.titulo}
+                                src={`https://player.vimeo.com/video/${vm[1]}${vm[2] ? `?h=${vm[2]}` : ''}`}
+                                allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+                            </div>
+                            <a href={vm[0]} target="_blank" rel="noopener noreferrer"
+                              className="inline-block text-[13px] tracking-[0.15em] uppercase text-gold/80 hover:text-gold">Abrir no Vimeo →</a>
+                          </div>
+                        )}
+                      </>
+                    )
+                  })()}
                   {/* ── Atribuição equipa: Confirmar / Indisponível ── */}
                   {isAtribuicao && !n.lida && (
                     <div className="mt-3 flex flex-wrap gap-2">
