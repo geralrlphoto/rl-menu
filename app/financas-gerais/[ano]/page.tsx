@@ -269,20 +269,22 @@ const PIE_COLORS: Record<string, string> = {
   'BATIZADO':    '#60a5fa',
   'CORPORATIVO': '#a78bfa',
   'SESSÃO':      '#4ade80',
+  'FOTOS CONVIDADOS': '#f472b6',
   'OUTRO':       '#6b7280',
 }
 
 // ─── HELPERS ───────────────────────────────────────────────────────────────────
 
 const ORDEM_MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
-const TIPOS_RECEITA = ['CASAMENTO', 'BATIZADO', 'CORPORATIVO', 'SESSÃO', 'OUTRO']
+const TIPOS_RECEITA = ['CASAMENTO', 'BATIZADO', 'CORPORATIVO', 'SESSÃO', 'FOTOS CONVIDADOS', 'OUTRO']
 
 const TIPO_CLS: Record<string, string> = {
   'CASAMENTO':   'bg-gold/10 text-gold/80 border-gold/20',
   'BATIZADO':    'bg-blue-500/10 text-blue-400 border-blue-500/20',
   'CORPORATIVO': 'bg-purple-500/10 text-purple-400 border-purple-500/20',
   'SESSÃO':      'bg-green-500/10 text-green-400 border-green-500/20',
-  'OUTRO':       'bg-white/10 text-white/50 border-white/20',
+  'FOTOS CONVIDADOS': 'bg-pink-500/10 text-pink-400 border-pink-500/20',
+  'OUTRO':      'bg-white/10 text-white/50 border-white/20',
 }
 
 function PencilIcon() {
@@ -342,6 +344,20 @@ function mapEvents(events: any[]): ReceitaRow[] {
       return { _eventoId: e.id, data: dataFmt, mes, tipo, valor, info: e.cliente ?? '' }
     })
     .filter((r: ReceitaRow) => r.valor > 0)
+}
+
+// Fotografias vendidas aos convidados: uma receita "FOTOS CONVIDADOS" por evento,
+// no mês do evento. Vem de /api/evento-vendas-fotos (lib/vendasFotos.ts), a mesma
+// conta que aparece na ficha do evento (Financeiro → Fotografias vendidas e lucro).
+function receitasFotos(vendas: { evento_id: string; cliente?: string; data_evento?: string; fotos: number; valor: number }[]): ReceitaRow[] {
+  const MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']
+  return vendas
+    .filter(v => v.data_evento && v.valor > 0)
+    .map(v => {
+      const dt = new Date(v.data_evento!)
+      const dataFmt = `${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}/${dt.getFullYear()}`
+      return { _eventoId: v.evento_id, data: dataFmt, mes: MES[dt.getMonth()], tipo: 'FOTOS CONVIDADOS', valor: v.valor, info: `${v.cliente ?? ''} · ${v.fotos} foto(s)` }
+    })
 }
 
 type CustoEquipa = { referencia: string; fotografo: number; videografo: number; editorVideo: number }
@@ -543,12 +559,14 @@ export default function FinancasAnoPage({ params }: Props) {
       Promise.all([
         fetch(`/api/eventos-supabase?ano=${anoNum}`).then(r => r.json()),
         fetch('/api/portais?custos=1').then(r => r.json()).catch(() => ({ custos: [] })),
-      ]).then(([ev, cu]) => {
+        // Fotografias vendidas aos convidados, por evento (mesma fonte que a ficha)
+        fetch(`/api/evento-vendas-fotos?ano=${anoNum}`).then(r => r.json()).catch(() => ({ eventos: [] })),
+      ]).then(([ev, cu, vf]) => {
         const events = ev.events ?? []
         const custos = new Map<string, CustoEquipa>(
           (cu.custos ?? []).map((c: CustoEquipa) => [(c.referencia ?? '').toUpperCase(), c])
         )
-        setEventReceitas(mapEvents(events))
+        setEventReceitas([...mapEvents(events), ...receitasFotos(vf.eventos ?? [])])
         setEventDespesas(despesasDeEventos(events, custos))
         setCasamentosVideo(events
           .filter((e: any) => e.data_evento && !/cancel/i.test(e.status ?? '')

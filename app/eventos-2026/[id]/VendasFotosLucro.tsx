@@ -14,7 +14,10 @@ const eur = (n: number) => `${n.toLocaleString('pt-PT', { maximumFractionDigits:
 /**
  * Financeiro da ficha: fotografias vendidas aos convidados + despesas do
  * casamento, e por baixo o total de despesa e o total de lucro.
- * Lucro = Total do Serviço + Fotos vendidas − Despesas do casamento.
+ * Lucro = Vídeo + Extras + Fotos vendidas − Despesas do casamento, a mesma conta
+ * que /financas-gerais faz (receita do evento = valor líquido, mais a linha
+ * "FOTOS CONVIDADOS"), para os dois sítios darem o mesmo número.
+ * `totalServico` = Vídeo + Extras (o valor da fotografia não entra, como no líquido).
  */
 export default function VendasFotosLucro({ eventoId, totalServico, despesas }: {
   eventoId: string
@@ -96,7 +99,7 @@ export default function VendasFotosLucro({ eventoId, totalServico, despesas }: {
       <div className="flex items-center justify-between px-4 py-3 bg-green-500/10 border border-green-500/20 rounded-xl">
         <div>
           <span className="text-xs tracking-widest text-green-400/60 uppercase block">Total de lucro</span>
-          <span className="text-[10px] text-white/20">(Total do serviço + Fotos vendidas − Despesas)</span>
+          <span className="text-[10px] text-white/20">(Vídeo + Extras + Fotos vendidas − Despesas) · igual às Finanças</span>
         </div>
         <span className={`font-bold text-xl ${lucro >= 0 ? 'text-green-400' : 'text-red-400'}`}>{v || erro ? eur(lucro) : '…'}</span>
       </div>

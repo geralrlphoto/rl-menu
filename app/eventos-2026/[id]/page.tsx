@@ -4891,7 +4891,7 @@ export default function EventoPage() {
           {/* Fotografias vendidas aos convidados + total de despesa + total de lucro */}
           <VendasFotosLucro
             eventoId={e.id}
-            totalServico={(e.valor_foto ?? 0) + (e.valor_video ?? 0) + (e.valor_extras ?? 0)}
+            totalServico={(e.valor_video ?? 0) + (e.valor_extras ?? 0)}
             despesas={{ fotografo: valorFotografo, videografo: valorVideografo, editorVideo: valorEditorVideo }}
           />
 
