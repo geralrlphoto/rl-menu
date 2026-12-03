@@ -3840,6 +3840,9 @@ export default function EventoPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [valorFotografo, setValorFotografo] = useState<number>(0)
+  // Despesas das fotografias vendidas aos convidados (portes de envio e impressão)
+  const [valorPortesFotos, setValorPortesFotos] = useState<number>(0)
+  const [valorImpressaoFotos, setValorImpressaoFotos] = useState<number>(0)
   const [valorVideografo, setValorVideografo] = useState<number>(0)
   const [valorEditorVideo, setValorEditorVideo] = useState<number>(0)
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([])
@@ -4278,6 +4281,8 @@ export default function EventoPage() {
               if (s.valor_fotografo  != null) setValorFotografo(s.valor_fotografo)
               if (s.valor_videografo != null) setValorVideografo(s.valor_videografo)
               if (s.valor_editor_video != null) setValorEditorVideo(s.valor_editor_video)
+              if (s.valor_portes_fotos != null) setValorPortesFotos(Number(s.valor_portes_fotos) || 0)
+              if (s.valor_impressao_fotos != null) setValorImpressaoFotos(Number(s.valor_impressao_fotos) || 0)
               setVideoActionUrls({ video_prewedding: s.video_prewedding_url ?? '', wedding_film: s.wedding_film_url ?? '', same_day_edit: s.same_day_edit_url ?? '', teaser: s.teaser_url ?? '' })
               // Auto-populate URLs from portal calloutLinks (FOTOGRAFIAS page cards)
               const calloutLinks = s.calloutLinks ?? {}
@@ -4892,7 +4897,10 @@ export default function EventoPage() {
           <VendasFotosLucro
             eventoId={e.id}
             liquido={e.valor_liquido != null ? Number(e.valor_liquido) || 0 : (e.valor_video ?? 0) + (e.valor_extras ?? 0) - valorFotografo - valorVideografo - valorEditorVideo}
+            referencia={e.referencia ?? ''}
             despesas={{ fotografo: valorFotografo, videografo: valorVideografo, editorVideo: valorEditorVideo }}
+            despesasFotos={{ portes: valorPortesFotos, impressao: valorImpressaoFotos }}
+            onDespesasFotos={(d) => { if (d.portes !== undefined) setValorPortesFotos(d.portes); if (d.impressao !== undefined) setValorImpressaoFotos(d.impressao) }}
           />
 
           {/* Fases de pagamento — dados reais do Notion */}

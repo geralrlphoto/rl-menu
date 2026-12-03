@@ -369,7 +369,7 @@ function receitasFotos(vendas: { evento_id: string; cliente?: string; data_event
     })
 }
 
-type CustoEquipa = { referencia: string; fotografo: number; videografo: number; editorVideo: number }
+type CustoEquipa = { referencia: string; fotografo: number; videografo: number; editorVideo: number; portesFotos?: number; impressaoFotos?: number }
 
 // Despesas de cada evento: o que é pago à equipa (mesmos valores do card
 // "Despesas do Casamento" na ficha). Quando o portal ainda não tem os valores
@@ -398,6 +398,14 @@ function despesasDeEventos(events: any[], custos: Map<string, CustoEquipa>): Des
       const liquido = Number(e.valor_liquido) || 0
       add('EQUIPA DO EVENTO', bruto - liquido)
     }
+    // Despesas das fotografias vendidas aos convidados (portes e impressão),
+    // da ficha do evento. Não são equipa: não entram na receita do evento,
+    // por isso descontam mesmo ao saldo (como o lucro da ficha).
+    const fotoDesp = (item: string, valor: number) => {
+      if (valor > 0) rows.push({ _eventoId: e.id, data: dataFmt, mes, item, valor, notas: cliente })
+    }
+    fotoDesp('PORTES FOTOS CONVIDADOS', c?.portesFotos ?? 0)
+    fotoDesp('IMPRESSÃO FOTOS CONVIDADOS', c?.impressaoFotos ?? 0)
   })
   return rows
 }
@@ -577,7 +585,7 @@ export default function FinancasAnoPage({ params }: Props) {
         )
         const despEventos = despesasDeEventos(events, custos)
         const equipaPorEvento = new Map<string, number>()
-        for (const d of despEventos) if (d._eventoId) equipaPorEvento.set(d._eventoId, (equipaPorEvento.get(d._eventoId) ?? 0) + d.valor)
+        for (const d of despEventos) if (d._eventoId && d._naoSoma) equipaPorEvento.set(d._eventoId, (equipaPorEvento.get(d._eventoId) ?? 0) + d.valor)
         setEventReceitas([...mapEvents(events, equipaPorEvento), ...receitasFotos(vf.eventos ?? [])])
         setEventDespesas(despEventos)
         setCasamentosVideo(events

@@ -414,14 +414,29 @@ export default function PedidosFotos() {
     setSaving(null)
   }
 
+  // Filtro vindo da ficha do evento ("Ver encomendas"): ?pedidos=RL-2026-0155,RL-…&casamento=Nome
+  const [filtroEvento, setFiltroEvento] = useState<{ pedidos: Set<string>; casamento: string } | null>(null)
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search)
+    const lista = (sp.get('pedidos') ?? '').split(',').map(s => s.trim()).filter(Boolean)
+    if (lista.length) {
+      setFiltroEvento({ pedidos: new Set(lista), casamento: sp.get('casamento') ?? '' })
+      setOrigemFiltro('todas'); setFormato('todas')
+    }
+  }, [])
+  const limparFiltroEvento = () => {
+    setFiltroEvento(null)
+    window.history.replaceState(null, '', window.location.pathname)
+  }
+
   // Pesquisa
   const pesquisados = useMemo(() => {
+    const base = filtroEvento ? pedidos.filter(p => filtroEvento.pedidos.has(p.pedido)) : pedidos
     const q = search.trim().toLowerCase()
-    if (!q) return pedidos
-    // Inclui os números das fotografias pedidas (ex.: 4218), para encontrar quem pediu uma foto
-    return pedidos.filter(p => [p.pedido, p.nome, p.noivos, p.email, p.telefone, p.referencia, p.data_casamento, p.fotografias]
+    if (!q) return base
+    return base.filter(p => [p.pedido, p.nome, p.noivos, p.email, p.telefone, p.referencia, p.data_casamento, p.fotografias]
       .filter(Boolean).some(v => String(v).toLowerCase().includes(q)))
-  }, [pedidos, search])
+  }, [pedidos, search, filtroEvento])
 
   // Contagens para os filtros de formato
   const fmtCounts = useMemo(() => ({
@@ -759,6 +774,13 @@ export default function PedidosFotos() {
         </div>
       </div>
 
+      {filtroEvento && (
+        <div className="flex items-center justify-between gap-3 mb-3 px-4 py-2.5 rounded-xl border border-[#c8a866]/30 bg-[#c8a866]/[0.06] text-[12px] text-white/70">
+          <span>A mostrar só as {filtroEvento.pedidos.size} encomenda(s) de <strong className="text-[#c8a866]">{filtroEvento.casamento || 'este casamento'}</strong></span>
+          <button onClick={limparFiltroEvento} className="text-[11px] tracking-widest uppercase text-white/45 hover:text-[#c8a866] transition-colors">Ver todas ✕</button>
+        </div>
+      )}
+
       {/* Pesquisa + ordenação */}
       <div className="flex items-center gap-2 mb-3 flex-wrap">
         <div className="relative flex-1 min-w-[220px]">
@@ -799,7 +821,8 @@ export default function PedidosFotos() {
       ) : (
         <div className="space-y-3">
           {pageGrupos.map(g => {
-            const gOpen = gruposAbertos.has(g.key)
+            // Vindo da ficha ("Ver encomendas"), os grupos aparecem já abertos
+            const gOpen = gruposAbertos.has(g.key) !== !!filtroEvento
             const totalGrupo = g.itens.reduce((s, p) => s + Number(p.total || 0), 0)
             const nDigital = g.itens.filter(p => (p.formato || '').toLowerCase() === 'digital').length
             const nPapel = g.itens.filter(p => (p.formato || '').toLowerCase() === 'papel').length

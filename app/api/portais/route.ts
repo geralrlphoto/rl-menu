@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.get('custos')) {
     const { data, error } = await db
       .from('portais')
-      .select('referencia, valor_fotografo:settings->>valor_fotografo, valor_videografo:settings->>valor_videografo, valor_editor_video:settings->>valor_editor_video')
+      .select('referencia, valor_fotografo:settings->>valor_fotografo, valor_videografo:settings->>valor_videografo, valor_editor_video:settings->>valor_editor_video, valor_portes_fotos:settings->>valor_portes_fotos, valor_impressao_fotos:settings->>valor_impressao_fotos')
       .order('referencia')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     const custos = (data ?? []).map((p: any) => ({
@@ -91,6 +91,9 @@ export async function GET(req: NextRequest) {
       fotografo:   Number(p.valor_fotografo) || 0,
       videografo:  Number(p.valor_videografo) || 0,
       editorVideo: Number(p.valor_editor_video) || 0,
+      // Despesas das fotografias vendidas aos convidados (ficha → Financeiro)
+      portesFotos:    Number(p.valor_portes_fotos) || 0,
+      impressaoFotos: Number(p.valor_impressao_fotos) || 0,
     }))
     return NextResponse.json({ custos })
   }
