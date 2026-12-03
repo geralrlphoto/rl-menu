@@ -6,6 +6,8 @@ import { TelepontoBloco, textoDoGuiao } from './Teleponto'
 
 // Séries que se publicam como colaboração com a conta da empresa
 const COLAB = ['Para noivos', 'Contador 2027', 'Mesmos Noivos, 3 Editores', 'Telemóvel vs. Cinema']
+// onde sai cada publicação: campo `conta` do plano, ou colab pela série
+const conta = (p: Post) => p.conta ?? (COLAB.includes(p.serie) ? 'colab' : 'pessoal')
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const D = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)) }
@@ -84,7 +86,7 @@ export default function PlanoClient() {
       )}
 
       <div className="ig-resumo">{resumo.map(([n, t]) => <div key={t}><b>{n}</b><span>{t}</span></div>)}</div>
-      <p className="ig-legenda-tipos"><b>a falar</b> = cara e voz · <b>voz off</b> = só a tua voz · <b>não</b> = só imagens e texto · <b>em foto</b> = numa fotografia · <b>colab</b> = publicar em colaboração com @rlphoto_fotografia.video</p>
+      <p className="ig-legenda-tipos"><b>a falar</b> = cara e voz · <b>voz off</b> = só a tua voz · <b>não</b> = só imagens e texto · <b>em foto</b> = numa fotografia · <b>colab</b> = publicar em colaboração com @rlphoto_fotografia.video · <b>só conta da empresa</b> = publicar só na @rlphoto_fotografia.video (no calendário: «RL» e caixa tracejada)</p>
 
       <h2 className="ig-h2">a tua <b>fachada</b></h2>
       <p className="ig-nota">O perfil é a montra: quem entra decide em segundos se fica. Lido do teu perfil a 29 nov. Nunca estará pronta, vai-se afinando.</p>
@@ -112,9 +114,9 @@ export default function PlanoClient() {
         {['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(d => <div key={d} className="ig-cal-h">{d}</div>)}
         {celulas.map((c, i) => c.tipo === 'mes' ? <div key={i} className="ig-cal-mes">{MESES[c.m]}</div>
           : c.tipo === 'vazio' ? <div key={i} className="ig-d vazio" />
-          : <div key={i} className={`ig-d ${c.p ? 'post' : ''} ${c.data === hoje ? 'hj' : ''} ${c.p && feito(c.p) ? 'feito' : ''} ${c.p ? 'fu-' + cls(c.p.funil) : ''}`} onClick={() => c.p && ir(c.data)}>
+          : <div key={i} className={`ig-d ${c.p ? 'post' : ''} ${c.data === hoje ? 'hj' : ''} ${c.p && feito(c.p) ? 'feito' : ''} ${c.p ? 'fu-' + cls(c.p.funil) : ''} ${c.p ? 'ct-' + conta(c.p) : ''}`} onClick={() => c.p && ir(c.data)}>
               <span className="n">{D(c.data).getUTCDate()}</span>
-              {c.p && <><span className="ic">{FUNIL[c.p.funil].ic} {c.p.tipo}</span><span className="ti">{c.p.titulo}</span></>}
+              {c.p && <><span className="ic">{FUNIL[c.p.funil].ic} {c.p.tipo}{conta(c.p) === 'empresa' ? ' · RL' : conta(c.p) === 'colab' ? ' · colab' : ''}</span><span className="ti">{c.p.titulo}</span></>}
             </div>)}
       </div>
 
@@ -136,7 +138,8 @@ export default function PlanoClient() {
                 <span className="t ap">{p.apareces === 'não' ? 'não apareces' : p.apareces}</span>
                 <span className="t">{p.serie}{p.ep ? ' · ' + p.ep : ''}</span>
                 <span className="t">{p.duracao}</span>
-                {COLAB.includes(p.serie) && <span className="t colab">colab</span>}
+                {conta(p) === 'colab' && <span className="t colab">colab com a empresa</span>}
+                {conta(p) === 'empresa' && <span className="t emp">só conta da empresa</span>}
                 {p.pronto && <span className="t ok">pronto</span>}
               </div>
               <h3>{p.titulo}</h3>
@@ -212,6 +215,8 @@ export default function PlanoClient() {
         .ig-tags .t{border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.07);color:var(--mut);font-size:11px}
         .ig-tags .tipo{background:var(--gold);color:#140f08;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
         .ig-tags .ap{border:1px solid var(--gold);color:var(--gold);background:transparent}
+        .ig-tags .emp{background:#C9A84C;color:#140f08;font-weight:700}
+        .ig-d.ct-empresa{border-style:dashed;border-color:#C9A84C}
         .ig-tags .colab{border:1px dashed var(--gold);color:var(--gold);background:transparent}
         .ig-tags .ok{background:#5d8a6a;color:#fff;font-weight:700}
         .ig-post h3{margin:2px 0 4px;font-size:22px;font-weight:700;text-transform:lowercase}

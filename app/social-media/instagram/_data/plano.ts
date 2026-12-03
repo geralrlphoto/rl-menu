@@ -12,17 +12,19 @@ export type Post = {
   titulo: string; gancho: string; guiao: string[]; visual: string; legenda: string
   cta: string; stories: string; nota: string; ficheiros?: string[]; storiesFicheiros?: string[]
   publicado?: { url: string; gostos: number; comentarios: number }
+  /** onde sai: só na pessoal (por defeito), em colab com a empresa, ou só na conta da empresa */
+  conta?: 'pessoal' | 'colab' | 'empresa'
 }
 
 export const PLANO = {
   mes: 'até ao fim do ano',
   inicio: '2026-11-16', fim: '2026-12-31',
-  ideia: 'Novembro já está publicado (6 publicações, lidas do teu perfil). Dezembro segue o método da Bia Peixe: segunda e quarta para chegar a gente nova (alcance), quinta e sábado para criar ligação (conexão), domingo para pedir contacto (conversão). Stories todos os dias. Regra do tom: não ensinar, contar. «Eu fiz isto e aprendi aquilo» em vez de «faz isto».',
+  ideia: 'Novembro já está publicado (6 publicações, lidas do teu perfil). Dezembro segue o método da Bia Peixe: segunda e quarta para chegar a gente nova (alcance), quinta e sábado para criar ligação (conexão), domingo para pedir contacto (conversão). Stories todos os dias. Regra do tom: não ensinar, contar. «Eu fiz isto e aprendi aquilo» em vez de «faz isto». A conta da empresa (@rlphoto_fotografia.video) estava parada desde 2 nov: em dezembro volta a publicar com as colabs (tudo o que é para noivos sai nas duas contas) e com 1 publicação por semana só dela, feita de arquivo, à terça ou sexta.',
   series: ['Contador 2027', 'Ainda Casados', 'Mesmos Noivos, 3 Editores', 'A Foto Que Nunca Tiveram', 'Eu de 2016 vs. Eu de 2026'],
   gravacoes: [
     ['Até ter 1 dez', 'Dar aos 3 editores o mesmo material (5 min de um casamento autorizado), entrega até ter 8 dez.'],
     ['Qua 2 + qui 3 dez · gravar', 'Escritório, mesma roupa e enquadramento: opinião «escolher pelo Instagram», «o que mudei depois da formação», Contador 2027 ep. 01, 02 e 03, reação «casamentos para o TikTok», chamada da Foto Que Nunca Tiveram.'],
-    ['Sex 4 dez · editar', 'Montar o 2016 vs. 2026 ep. 01 e o Telemóvel vs. Cinema (arquivo). Pedir a um casal antigo o vídeo do telemóvel de um convidado.'],
+    ['Sex 4 dez · editar', 'Montar o 2016 vs. 2026 ep. 01 e o Telemóvel vs. Cinema (arquivo). Pedir a um casal antigo o vídeo do telemóvel de um convidado. Para a empresa: versões verticais (9:16) do «Ana | Rui» e do «Ana & Simão».'],
     ['Sáb 12 dez · manhã', 'Rua: Ainda Casados ep. 01 e 02 (Mercado do Livramento, Setúbal). Câmara, lapela, tripé pequeno, cartões de autorização.'],
     ['Até 15 dez', 'Pedir aos teus pais as fotos ou o VHS do casamento deles (para o dia 23).'],
     ['Qua 16 + qui 17 dez · gravar', 'Contador ep. 04 (último dia do ano), «pedida no Natal», atualização da Foto Que Nunca Tiveram.'],
@@ -121,7 +123,7 @@ export const POSTS: Post[] = ([
     legenda: 'Casei em 2017. As fotos do meu casamento chegaram em 2021. Quatro anos à espera das memórias do dia mais importante da nossa vida. Hoje, do outro lado, lembro-me disso em cada casamento que fazemos: os nossos noivos veem as primeiras fotos logo no dia ou nos dias a seguir, e em 30 dias já estão a escolher as fotos do casamento deles. Quanto tempo esperaste tu pelas fotos do teu casamento? 👇',
     cta: 'Pergunta no fim (vídeo e legenda): «Quanto tempo esperaste pelas fotos do teu casamento?»',
     stories: 'Sondagem: «Recebeste as fotos do teu casamento a tempo?» Sim / Não. (Junto às stories de opinião de hoje.)',
-    nota: 'História pessoal + momento vulnerável + valores (marca pessoal). NUNCA dizer nem insinuar quem foi o fotógrafo: a história é sobre ti, não sobre um colega. O contraste 4 anos vs. 30 dias fica numa só frase (não vender). «A escolher as fotos» e não «fotos finais»: a edição final vem depois da seleção. Gravar e publicar qua 2 na conta pessoal. Publicado a 2/12: 1130 visualizações, 14 gostos, 1 comentário ao fim de 1 dia (lido a 3/12).', publicado: { url: IG + 'reel/DgdSDkdC4wQ/', gostos: 14, comentarios: 1 } },
+    nota: 'História pessoal + momento vulnerável + valores (marca pessoal). NUNCA dizer nem insinuar quem foi o fotógrafo: a história é sobre ti, não sobre um colega. O contraste 4 anos vs. 30 dias fica numa só frase (não vender). «A escolher as fotos» e não «fotos finais»: a edição final vem depois da seleção. Gravar e publicar qua 2 na conta pessoal. Publicado a 2/12: 1130 visualizações, 14 gostos, 1 comentário ao fim de 1 dia (lido a 3/12). Saiu só na pessoal: experimenta no telemóvel (…, Editar) convidar a @rlphoto_fotografia.video como colaboradora, é uma história que interessa aos noivos.', publicado: { url: IG + 'reel/DgdSDkdC4wQ/', gostos: 14, comentarios: 1 }, conta: 'colab' },
 
   { data: '2026-12-02', tipo: 'reel', serie: 'Opinião', ep: 'stories', apareces: 'a falar', duracao: '50 s · stories', funil: 'alcance',
     titulo: 'O Instagram mostra 30 segundos. O resto também conta.',
@@ -457,6 +459,66 @@ export const POSTS: Post[] = ([
     cta: '«Datas de 2027: escreve-me.»',
     stories: 'Contagem decrescente + mensagem de ano novo.',
     nota: 'Regrava a frase do número no próprio dia.' },
+  // ---------- só na conta da empresa (@rlphoto_fotografia.video): 1 por semana, de arquivo ----------
+  { data: '2026-12-04', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'Ana | Rui', apareces: 'não', duracao: '20 a 25 s', funil: 'alcance',
+    titulo: 'Casam em 2027? (Ana | Rui na vertical)',
+    gancho: 'Texto nos primeiros 2 s: «Casam em 2027?» sobre o plano mais forte do espelho.',
+    guiao: ['O melhor reel orgânico da empresa (16,7 mil visualizações) remontado em 9:16 e encurtado para 20 a 25 s.', 'Fecho: cartão «Datas de 2027 abertas. Escrevam-nos.»'],
+    visual: 'Vertical de raiz (não o horizontal numa moldura). Mesma música do original.',
+    legenda: 'Ana e Rui. Um dia que ainda nos arrepia. Casam em 2027? Escrevam DATA nos comentários e dizemos-vos se ainda está livre.',
+    cta: '«Escrevam DATA nos comentários.» Responder a cada um por mensagem privada.',
+    stories: 'Partilhar o reel na conta da empresa e na pessoal.',
+    nota: 'Só empresa. É o mesmo material do próximo anúncio: se o orgânico correr bem, é sinal para o anúncio.' },
+
+  { data: '2026-12-11', conta: 'empresa', tipo: 'carrossel', serie: 'Arquivo RL', ep: 'mensagens', apareces: 'não', duracao: '6 slides', funil: 'conexão',
+    titulo: 'O que os noivos nos escreveram depois',
+    gancho: 'Slide 1: «O que os noivos nos escrevem quando recebem o filme.»',
+    guiao: ['Slides 2 a 5: uma mensagem por slide (texto limpo, sem nomes completos), com uma foto do casamento ao lado.', 'Slide 6: «Obrigado por confiarem em nós. 2027: escrevam-nos.»'],
+    visual: 'Fundo escuro, mensagem em letra grande, foto pequena do casal.',
+    legenda: 'Há mensagens que valem mais do que qualquer prémio. Estas chegaram depois da entrega do filme. Obrigado a todos os nossos casais.',
+    cta: 'Sem pedido forte: «Guarda para leres no dia em que receberes o teu.»',
+    stories: 'Uma mensagem por story, ao longo do dia.',
+    nota: 'Só empresa. Só com noivos que autorizaram. As mensagens vêm do WhatsApp ou das satisfações do portal.' },
+
+  { data: '2026-12-15', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'Ana & Simão', apareces: 'não', duracao: '20 s', funil: 'alcance',
+    titulo: 'Sesimbra, o mar ali ao lado (vertical)',
+    gancho: 'Primeiro plano: o mar e o casal, com o texto «Um casamento com o mar ao lado.»',
+    guiao: ['O segundo melhor reel da empresa (5953 visualizações) em 9:16 e 20 s.', 'Fecho: «Casamentos em Sesimbra, Setúbal e Alentejo · 2027»'],
+    visual: 'Vertical de raiz. Corte mais rápido do que o original.',
+    legenda: 'Ana e Simão, Sesimbra. O mar ali ao lado o dia todo. Vão casar perto do mar em 2027? Contem-nos onde.',
+    cta: '«Contem-nos onde vão casar.»',
+    stories: 'Partilhar com sondagem: «Casamento na praia ou no campo?»',
+    nota: 'Só empresa.' },
+
+  { data: '2026-12-18', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'same day edit', apareces: 'não', duracao: '30 s', funil: 'conexão',
+    titulo: 'O filme que passou no jantar',
+    gancho: 'Texto: «Filmado de manhã. Mostrado no jantar.»',
+    guiao: ['Plano dos convidados a ver o same day edit no ecrã (reação).', '15 s do próprio filme.', 'Os noivos a ver: a cara deles é o fecho.'],
+    visual: 'Reação primeiro, filme depois. Sem música por cima da reação: som real da sala.',
+    legenda: 'Filmado de manhã, editado durante o dia, mostrado no jantar. A cara deles diz tudo.',
+    cta: 'Sem pedido.',
+    stories: 'Bastidor: o editor a trabalhar no carro ou na sala ao lado durante o casamento.',
+    nota: 'Só empresa. Só com noivos que autorizaram (ver o projeto SDE Mauro e Bruna).' },
+
+  { data: '2026-12-22', conta: 'empresa', tipo: 'carrossel', serie: 'Para noivos', ep: 'datas 2027', apareces: 'não', duracao: '5 slides', funil: 'conversão',
+    titulo: 'Datas de 2027: o que ainda está livre',
+    gancho: 'Slide 1: «Datas de 2027: o que ainda está livre.»',
+    guiao: ['Slides 2 a 4: meses de 2027 com o número de sábados ainda livres (ex.: «junho: 2 sábados»).', 'Slide 5: «Escrevam DATA e dizemos-vos já se a vossa está livre.»'],
+    visual: 'Calendário limpo, dourado e escuro, um mês por linha. Sem preços.',
+    legenda: 'Antes de o ano acabar: estas são as datas de 2027 que ainda temos. Os sábados de verão são os primeiros a fechar. Escrevam DATA nos comentários.',
+    cta: '«Escrevam DATA nos comentários.»',
+    stories: 'Partilhar 2 vezes (22 e 26) com a caixa «Qual é a vossa data?»',
+    nota: 'Só empresa. Usar os números reais da agenda (o mesmo número do Contador 2027).' },
+
+  { data: '2026-12-29', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'casais de 2026', apareces: 'não', duracao: '30 s', funil: 'alcance',
+    titulo: 'Os nossos casais de 2026',
+    gancho: 'Texto: «2026 em 30 segundos.»',
+    guiao: ['Um plano de cada casamento do ano (só casais que autorizaram), ao ritmo da música.', 'Fecho: «Obrigado. Venha 2027.»'],
+    visual: 'Vertical, cortes no tempo da música, sem texto pelo meio.',
+    legenda: 'Um plano de cada casamento que filmámos em 2026. Obrigado a todos os casais que confiaram em nós. Venha 2027.',
+    cta: '«Identifica os teus amigos que casaram este ano.»',
+    stories: 'Partilhar e pedir aos casais para repartilharem.',
+    nota: 'Só empresa. Complementa o «2026 em números» da pessoal (28 dez).' },
 ] satisfies Post[]).sort((a, b) => a.data.localeCompare(b.data)) // ordem por data, mesmo que se mova uma publicação de dia
 
 export const STORIES_FICHEIROS: Record<string, string[]> = {
