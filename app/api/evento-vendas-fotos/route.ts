@@ -21,12 +21,24 @@ export async function GET(req: NextRequest) {
 
   // Eventos a considerar. Para um só evento, juntam-se os do mesmo dia (desempate).
   let eventos: EventoMin[] = []
+  let evId = id ?? ''
   if (id) {
-    const { data: ev } = await sb.from('eventos_2026').select(CAMPOS_EVENTO).eq('id', id).maybeSingle()
+    // A ficha usa o id do Notion (notion_id) quando existe, senão o uuid do
+    // Supabase — como /api/eventos-supabase/[id]. Procura nos dois e nas duas tabelas.
+    let ev: EventoMin | null = null
+    let tabela = 'eventos_2026'
+    for (const t of ['eventos_2026', 'eventos_2027']) {
+      for (const col of ['notion_id', 'id']) {
+        const { data } = await sb.from(t).select(CAMPOS_EVENTO).eq(col, id).limit(1)
+        if (data?.length) { ev = data[0] as EventoMin; tabela = t; break }
+      }
+      if (ev) break
+    }
     if (!ev) return NextResponse.json({ error: 'evento não encontrado' }, { status: 404 })
-    eventos = [ev as EventoMin]
+    evId = ev.id
+    eventos = [ev]
     if (ev.data_evento) {
-      const { data } = await sb.from('eventos_2026').select(CAMPOS_EVENTO).eq('data_evento', ev.data_evento)
+      const { data } = await sb.from(tabela).select(CAMPOS_EVENTO).eq('data_evento', ev.data_evento)
       if (data?.length) eventos = data as EventoMin[]
     }
   } else {
@@ -39,7 +51,7 @@ export async function GET(req: NextRequest) {
   const ligadas = ligarEncomendas(eventos, (ords ?? []) as Encomenda[])
 
   if (id) {
-    const lista = ligadas.get(id) ?? []
+    const lista = ligadas.get(evId) ?? []
     return NextResponse.json({
       ...resumoVendas(lista),
       lista: lista.map(o => ({ pedido: o.pedido, nome: o.nome, formato: o.formato, fotos: Number(o.quantidade) || 0, valor: Number(o.subtotal) || 0, estado: o.estado })),
