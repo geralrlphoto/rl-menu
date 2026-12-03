@@ -1,6 +1,8 @@
 import { montarEntregas, type EntregaLink } from '@/lib/editoriaisEntregas'
 import MeteoEvento from '../MeteoEvento'
 import { Contagem, ProgramaVivo } from './Vivo'
+import VideoEntrega from './VideoEntrega'
+import { vimeoVertical } from '@/lib/vimeoFormato'
 
 /* Portal do XIX Zankyou Wedding Club × SUD Lisboa (16/11/2026). Design claro e moderno:
    papel quente, terracota do pôr do sol e azul do Tejo (as cores do cartaz), Instrument Serif nos títulos
@@ -310,6 +312,27 @@ const CSS = `
 .zw .ent .est{flex:none;padding:9px 15px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--bg2);color:var(--soft);}
 .zw .ent a.est{background:var(--deep);color:#fff;transition:background .3s;}
 .zw .ent a.est:hover{background:var(--sun2);}
+/* Entregas com vídeo: capa + play, o Vimeo abre no sítio */
+.zw .ent-vg{display:flex;flex-wrap:wrap;gap:clamp(16px,2.4vw,28px);padding:18px 0 24px;border-top:1px solid var(--line);}
+.zw .vd{flex:1 1 520px;max-width:760px;min-width:0;}
+.zw .vd.vert{flex:0 1 330px;max-width:330px;}
+.zw .vd-ecra{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#0d0c10;box-shadow:0 30px 60px -36px rgba(47,44,47,.55);}
+.zw .vd.vert .vd-ecra{aspect-ratio:9/16;}
+.zw .vd-ecra iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+.zw .vd-capa{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;}
+.zw .vd-capa img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease),filter .5s;}
+.zw .vd-capa:hover img{transform:scale(1.03);filter:brightness(1.08);}
+.zw .vd-play{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.45);transition:transform .4s var(--ease),background .4s;}
+.zw .vd:not(.vert) .vd-play{left:60%;}   /* na capa 16:9 o texto está à esquerda: o play fica na porta */
+.zw .vd.vert .vd-play{top:auto;bottom:12%;margin-top:0;}
+.zw .vd-play svg{width:26px;height:26px;margin-left:3px;}
+.zw .vd-capa:hover .vd-play{transform:scale(1.08);background:var(--sun);border-color:var(--sun);}
+.zw .vd-t{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;}
+.zw .vd-t b{display:block;font-weight:500;font-size:16px;}
+.zw .vd-t span span{display:block;font-size:13px;color:var(--soft);margin-top:3px;}
+.zw .vd-t a.est{flex:none;padding:9px 15px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--deep);color:#fff;transition:background .3s;}
+.zw .vd-t a.est:hover{background:var(--sun2);}
+@media (max-width:720px){.zw .vd.vert{flex:1 1 100%;max-width:none;}.zw .vd.vert .vd-ecra{max-width:420px;margin:0 auto;}}
 
 /* Fim */
 .zw .fim{margin-top:clamp(80px,13vh,140px);background:var(--deep);color:#fff;border-radius:36px 36px 0 0;padding:clamp(56px,10vh,100px) 0 36px;}
@@ -343,30 +366,45 @@ function Cabeca({ n, titulo, texto }: { n: string; titulo: React.ReactNode; text
   )
 }
 
-function Entregas({ links }: { links: Record<string, EntregaLink> }) {
+async function Entregas({ links }: { links: Record<string, EntregaLink> }) {
   const grupos = montarEntregas(SLUG, links).filter(g => g.itens.length)
   const todas = grupos.flatMap(g => g.itens)
   const feitas = todas.filter(e => e.link).length
   if (!todas.length) return null
+  // Vertical ou horizontal: o que o vídeo é de facto no Vimeo; se não se souber, o formato escrito na entrega
+  const verticais = new Map(await Promise.all(todas.filter(e => e.link).map(async e =>
+    [e.id, (await vimeoVertical(e.link!)) ?? /9\s*:\s*16|vertical/i.test(e.formato)] as const)))
   return (
     <>
       <div className="ent-top rv">
         <div className="barra"><i style={{ width: `${(feitas / todas.length) * 100}%` }} /></div>
         <span>{feitas} de {todas.length} entregues</span>
       </div>
-      {grupos.map(g => (
-        <div key={g.parceiro} className="ent-g rv">
-          <h3>{g.parceiro} <small>{g.sub}</small></h3>
-          {g.itens.map(e => (
-            <div key={e.id} className="ent">
-              <span className="t"><b>{e.nome}</b><span>{[e.formato, e.data && `entregue a ${e.data.split('-').reverse().join('/')}`].filter(Boolean).join(' · ')}</span></span>
-              {e.link
-                ? <a className="est" href={e.link} target="_blank" rel="noopener noreferrer">Ver ↗</a>
-                : <span className="est">Em breve</span>}
-            </div>
-          ))}
-        </div>
-      ))}
+      {grupos.map(g => {
+        const prontas = g.itens.filter(e => e.link)
+        const meta = (e: typeof g.itens[number]) => [e.formato, e.data && `entregue a ${e.data.split('-').reverse().join('/')}`].filter(Boolean).join(' · ')
+        return (
+          <div key={g.parceiro} className="ent-g rv">
+            <h3>{g.parceiro} <small>{g.sub}</small></h3>
+            {/* As peças prontas: capa + vídeo a tocar aqui mesmo */}
+            {prontas.length > 0 && (
+              <div className="ent-vg">
+                {prontas.map(e => {
+                  const vertical = verticais.get(e.id) ?? false
+                  return <VideoEntrega key={e.id} nome={e.nome} meta={meta(e)} link={e.link!}
+                    capa={`${IMG}/${vertical ? 'capa-9x16' : 'capa-16x9'}.webp`} vertical={vertical} />
+                })}
+              </div>
+            )}
+            {g.itens.filter(e => !e.link).map(e => (
+              <div key={e.id} className="ent">
+                <span className="t"><b>{e.nome}</b><span>{meta(e)}</span></span>
+                <span className="est">Em breve</span>
+              </div>
+            ))}
+          </div>
+        )
+      })}
     </>
   )
 }
@@ -548,7 +586,7 @@ export default function PortalEvento({ entregas }: { entregas: Record<string, En
         {/* Entregas */}
         <section className="sec" id="entregas">
           <Cabeca n="07 · Entregas" titulo={<>As peças, <em>prontas</em></>}
-            texto="Cada peça aparece aqui assim que estiver pronta, com o link para ver e descarregar." />
+            texto="Cada peça aparece aqui assim que estiver pronta. Toquem na capa para ver o vídeo aqui mesmo; o botão Vimeo abre-o para descarregar." />
           <Entregas links={entregas} />
         </section>
       </div>
