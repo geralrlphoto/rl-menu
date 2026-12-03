@@ -14,6 +14,7 @@ import BriefingNoivos from './BriefingNoivos'
 import WhatsAppPreWedding from './WhatsAppPreWedding'
 import SneakPeekWhatsApp from './SneakPeekWhatsApp'
 import RodaFicha from './RodaFicha'
+import VendasFotosLucro from './VendasFotosLucro'
 
 // ─── Serviços extra ────────────────────────────────────────────────────────────
 const SERVICOS_OPCOES = [
@@ -4886,6 +4887,13 @@ export default function EventoPage() {
               {((e.valor_video ?? 0) + (e.valor_extras ?? 0) - valorFotografo - valorVideografo - valorEditorVideo).toLocaleString('pt-PT')} €
             </span>
           </div>
+
+          {/* Fotografias vendidas aos convidados + total de despesa + total de lucro */}
+          <VendasFotosLucro
+            eventoId={e.id}
+            totalServico={(e.valor_foto ?? 0) + (e.valor_video ?? 0) + (e.valor_extras ?? 0)}
+            despesas={{ fotografo: valorFotografo, videografo: valorVideografo, editorVideo: valorEditorVideo }}
+          />
 
           {/* Fases de pagamento — dados reais do Notion */}
           <div className="pt-2 border-t border-white/[0.05]">
