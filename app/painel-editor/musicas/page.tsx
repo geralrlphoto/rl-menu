@@ -311,6 +311,15 @@ export default function MusicasPage() {
     return arr
   }, [tracks, activeCategory, filterMomento, filterGenero, filterClima, search])
 
+  const POR_PAGINA = 8
+  const totalPaginas = Math.max(1, Math.ceil(filtered.length / POR_PAGINA))
+  const paginaAtual = Math.min(page, totalPaginas)
+  const visiveis = filtered.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA)
+  // Volta à página 1 sempre que o filtro muda
+  useEffect(() => { setPage(1) }, [activeCategory, filterMomento, filterGenero, filterClima, search])
+  const aTocar = playing ? tracks.find(t => t.id === playing) ?? null : null
+  const aTocarId = aTocar ? youtubeIdFromUrl(aTocar.link) : null
+
   const favoritas = tracks.filter(t => t.favorita)
   const categorias = CATEGORIES.map(c => ({ ...c, count: tracks.filter(t => t.momento === c.momento).length }))
 
@@ -417,7 +426,7 @@ export default function MusicasPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {filtered.slice(0, 8).map(t => (
+                      {visiveis.map(t => (
                         <tr key={t.id} className="border-t border-white/[0.04] hover:bg-white/[0.02] transition-colors group">
                           {/* Música (play + cover + título) */}
                           <td className="px-4 py-3">
@@ -495,16 +504,16 @@ export default function MusicasPage() {
 
                 {/* Pagination */}
                 <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-white/[0.06] bg-white/[0.02]">
-                  <p className="text-[11px] text-white/40">Mostrando 1 a {Math.min(8, filtered.length)} de {filtered.length} músicas</p>
+                  <p className="text-[11px] text-white/40">Mostrando {filtered.length === 0 ? 0 : (paginaAtual - 1) * POR_PAGINA + 1} a {Math.min(paginaAtual * POR_PAGINA, filtered.length)} de {filtered.length} músicas</p>
                   <div className="flex items-center gap-1">
-                    <button onClick={() => setPage(Math.max(1, page-1))} className="w-8 h-8 rounded-lg border border-white/10 text-white/55 hover:text-gold hover:border-gold/30 transition-all">‹</button>
-                    {[1,2,3,4,'…',102].map((n, i) => (
+                    <button onClick={() => setPage(Math.max(1, paginaAtual - 1))} disabled={paginaAtual <= 1} className="w-8 h-8 rounded-lg border border-white/10 text-white/55 hover:text-gold hover:border-gold/30 transition-all">‹</button>
+                    {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((n, i) => (
                       <button key={i} onClick={() => typeof n === 'number' && setPage(n)}
                         className={`min-w-[32px] h-8 px-2 rounded-lg text-[12px] transition-all ${
-                          n === page ? 'bg-gold/20 border border-gold/40 text-gold font-bold' : 'border border-white/10 text-white/55 hover:text-gold hover:border-gold/30'
+                          n === paginaAtual ? 'bg-gold/20 border border-gold/40 text-gold font-bold' : 'border border-white/10 text-white/55 hover:text-gold hover:border-gold/30'
                         }`}>{n}</button>
                     ))}
-                    <button onClick={() => setPage(p => p+1)} className="w-8 h-8 rounded-lg border border-white/10 text-white/55 hover:text-gold hover:border-gold/30 transition-all">›</button>
+                    <button onClick={() => setPage(Math.min(totalPaginas, paginaAtual + 1))} disabled={paginaAtual >= totalPaginas} className="w-8 h-8 rounded-lg border border-white/10 text-white/55 hover:text-gold hover:border-gold/30 transition-all">›</button>
                   </div>
                 </div>
               </div>
@@ -602,6 +611,30 @@ export default function MusicasPage() {
           <p className="text-center text-[10px] tracking-[0.4em] uppercase text-white/15 mt-12 mb-4">RL Photo.Video · Biblioteca de Músicas</p>
         </div>
       </main>
+
+      {/* Leitor: o play abre o vídeo do YouTube num leitor pequeno no fundo */}
+      {aTocar && (
+        <div className="fixed bottom-4 right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl border border-gold/30 overflow-hidden"
+          style={{ background: 'rgba(12,10,6,0.96)', boxShadow: '0 20px 50px -10px rgba(0,0,0,0.8), 0 0 18px -4px rgba(201,164,92,0.35)' }}>
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/[0.06]">
+            <div className="min-w-0">
+              <p className="text-[12px] font-medium text-white truncate">{aTocar.title}</p>
+              <p className="text-[10px] text-white/45 truncate">{aTocar.artist}</p>
+            </div>
+            <button onClick={() => setPlaying(null)} title="Parar"
+              className="w-7 h-7 shrink-0 rounded-lg border border-white/10 text-white/55 hover:text-gold hover:border-gold/30 transition-all">✕</button>
+          </div>
+          {aTocarId ? (
+            <iframe key={aTocarId} className="w-full aspect-video block"
+              src={`https://www.youtube.com/embed/${aTocarId}?autoplay=1&rel=0`}
+              allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen title={aTocar.title} />
+          ) : (
+            <div className="px-4 py-4 text-[11px] text-white/55">
+              Esta música não tem vídeo do YouTube. <a href={aTocar.link} target="_blank" rel="noopener noreferrer" className="text-gold hover:underline">Abrir link →</a>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Modal: Adicionar Música */}
       {showAddModal && (
