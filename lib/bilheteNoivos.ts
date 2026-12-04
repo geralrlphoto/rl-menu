@@ -73,6 +73,19 @@ export function blocoTexto(rotulo: string, texto: string): string {
   </table>`
 }
 
+/** Caixa com um ficheiro para abrir/descarregar (ex.: Guia de Orçamento em PDF). */
+export function blocoFicheiro(rotulo: string, titulo: string, texto: string, url: string, botao: string): string {
+  return `
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="border:1px solid rgba(216,190,147,.3);border-radius:16px;background:rgba(216,190,147,.05);">
+    <tr><td style="padding:20px 22px;text-align:center;">
+      <p style="margin:0;font-family:${MONO};font-size:10px;letter-spacing:.3em;color:${GOLD};">${esc(rotulo.toUpperCase())}</p>
+      <p style="margin:8px 0 0;font-family:${SERIF};font-size:24px;line-height:1.2;font-style:italic;color:${GOLD_SOFT};">${esc(titulo)}</p>
+      <p style="margin:8px 0 0;font-family:${SERIF};font-size:16px;line-height:1.5;color:rgba(255,255,255,.75);">${esc(texto)}</p>
+      <p style="margin:14px 0 0;"><a href="${esc(url)}" style="display:inline-block;padding:10px 20px;border:1px solid rgba(216,190,147,.55);border-radius:999px;font-family:${MONO};font-size:11px;letter-spacing:.2em;color:${GOLD};text-decoration:none;">${esc(botao.toUpperCase())} &rarr;</a></p>
+    </td></tr>
+  </table>`
+}
+
 /** Passos numerados (ex.: Ticket do Filme): feitos a dourado, o atual em contorno. */
 export function blocoPassos(rotulos: string[], atual: number): string {
   const cel = rotulos.map((r, i) => {

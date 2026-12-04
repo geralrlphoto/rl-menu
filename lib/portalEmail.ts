@@ -1,7 +1,11 @@
 // Email "O vosso portal está aberto" enviado aos noivos/pais.
 // Desde 2026-10-21 usa o bilhete dos noivos (lib/bilheteNoivos.ts): nomes e data
 // sobre a foto, contagem, chave de acesso e botão para o portal.
-import { buildBilheteNoivos, blocoChave, nomesBilhete } from './bilheteNoivos'
+import { buildBilheteNoivos, blocoChave, blocoFicheiro, nomesBilhete } from './bilheteNoivos'
+
+// Mesmo PDF que estava no WhatsApp de agradecimento (public/guias, abre sem login)
+export const GUIA_ORCAMENTO_PATH = '/guias/guia-orcamento-casamento.pdf'
+const SITE_GUIA = (process.env.NEXT_PUBLIC_SITE_URL || 'https://portal.rlphotovideo.pt').replace(/\/+$/, '')
 
 // "PATRÍCIA ISABEL" → "Patrícia"
 export function primeiroNome(s?: string | null): string {
@@ -44,7 +48,14 @@ export function buildPortalEmailV2(o: {
       { k: 'Referência', v: o.referencia ?? '', mono: true },
       { k: 'Acesso', v: 'Email + chave', mono: true },
     ],
-    extra: blocoChave(o.email, o.password),
+    // Casamento: o Guia de Orçamento segue logo aqui (antes ia só no WhatsApp de agradecimento)
+    extra: blocoChave(o.email, o.password) + (batizado ? '' : '<div style="height:16px"></div>' + blocoFicheiro(
+      'Para vos ajudar',
+      'Guia de Orçamento de Casamento',
+      'Despesas por secção, lista de convidados, plano de mesas, guião do dia e calendário de pagamentos. Tudo num só sítio.',
+      `${SITE_GUIA}${GUIA_ORCAMENTO_PATH}`,
+      'Abrir o guia',
+    )),
     cta: { label: 'Abrir o nosso portal', url: o.loginUrl },
     preheader: `${o.nomesAlt.replace(' | ', ' e ')}, o vosso portal está aberto.`,
   })
