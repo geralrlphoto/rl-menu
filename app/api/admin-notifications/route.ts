@@ -52,6 +52,7 @@ const TIPO_LABELS: Record<string, string> = {
   reuniao_marcada:          'Reunião de Preparação Marcada',
   reuniao_publica:          'Reunião Marcada (Link Público)',
   album_personalizado:      'Álbum Personalizado pelos Noivos',
+  pedido_fotos_convidado:   'Pedido de Fotos de Convidado por Responder',
 }
 
 const TIPO_ICONS: Record<string, string> = {
@@ -95,6 +96,7 @@ const TIPO_ICONS: Record<string, string> = {
   reuniao_marcada:          '📅',
   reuniao_publica:          '📅',
   album_personalizado:      '📖',
+  pedido_fotos_convidado:   '✉',
 }
 
 // Soma dias úteis a uma data (igual ao cálculo da ficha do evento).
@@ -1376,6 +1378,36 @@ export async function GET(req: Request) {
       }
     } catch (err) {
       console.warn('[admin-notifications] reunioes publicas read failed:', err)
+    }
+
+    // ── Pedidos de fotos dos convidados (formulário Tally) por responder ──
+    // Enquanto estiverem NOVO / EM ANÁLISE ficam no topo do sino (sent_at = agora),
+    // para não voltarem a ficar esquecidos na página /fotos-convidados.
+    try {
+      const { data: pedidosFotos } = await supabase.from('fotos_convidados')
+        .select('id, nome_convidado, nome_noivos, tipo_entrega, numero_fotografias, contato, status, created_at')
+        .in('status', ['NOVO', 'EM ANALISE', 'EM ANÁLISE']).limit(30)
+      const agora = new Date().toISOString()
+      for (const p of (pedidosFotos ?? []) as any[]) {
+        const dias = Math.floor((Date.now() - new Date(p.created_at).getTime()) / 86400000)
+        notifications.push({
+          id: `pedido_fotos_convidado::${p.id}`,
+          tipo: 'pedido_fotos_convidado',
+          tipo_label: TIPO_LABELS.pedido_fotos_convidado,
+          tipo_icon: TIPO_ICONS.pedido_fotos_convidado,
+          casamento_id: '',
+          freelancer_id: '',
+          freelancer_nome: p.nome_convidado || '—',
+          local: `${p.nome_noivos || '—'} · ${p.status} há ${dias} dias`,
+          data_casamento: null,
+          referencia: null,
+          url: '/fotos-convidados',
+          sent_at: agora,
+          mensagem: `${p.nome_convidado} (casamento ${p.nome_noivos}) pediu fotos em ${String(p.tipo_entrega || '').replace(/^Formato /i, '').toLowerCase() || '—'}${p.numero_fotografias ? `: ${p.numero_fotografias}` : ' (sem números de fotos)'}. Contacto ${p.contato || '—'}. Pedido feito a ${String(p.created_at).slice(0, 10).split('-').reverse().join('/')}, ainda sem resposta.`,
+        })
+      }
+    } catch (err) {
+      console.warn('[admin-notifications] pedidos fotos convidados read failed:', err)
     }
 
     // Ordenar por sent_at DESC
