@@ -67,6 +67,14 @@ export default function PropostasDropdown({ aberto, propostas, extras, ativa, ti
             <p className="pd-lede">Pensadas para vós depois da nossa conversa. Toquem numa proposta para ver tudo o que inclui.</p>
           </div>
 
+          {/* Tutorial: como escolher a proposta, preencher os dados e o que recebem (public/tutoriais) */}
+          {tipo === 'casamento' && (
+            <div className="pd-tut">
+              <span className="pd-tut-lab">Vídeo · como escolher e o que acontece a seguir</span>
+              <video controls playsInline preload="none" poster="/tutoriais/escolher-proposta.jpg" src="/tutoriais/escolher-proposta.mp4" />
+            </div>
+          )}
+
           <div className={`pd-grid n${lista.length}`}>
             {lista.map((p, k) => {
               const top = p.i === ativa
@@ -138,6 +146,10 @@ export default function PropostasDropdown({ aberto, propostas, extras, ativa, ti
 }
 
 const CSS = `
+.pd-tut { max-width: 640px; margin: 0 auto 34px; text-align: center }
+.pd-tut-lab { display: block; margin-bottom: 12px; font-size: 11px; letter-spacing: .25em; text-transform: uppercase; color: var(--g, #d8be93) }
+.pd-tut video { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 16px; background: #000; border: 1px solid rgba(216,190,147,.35); box-shadow: 0 30px 80px rgba(0,0,0,.55) }
+
 .pd{display:grid;grid-template-rows:0fr;transition:grid-template-rows .8s cubic-bezier(.2,.7,.2,1);}
 .pd.on{grid-template-rows:1fr;}
 .pd-in{overflow:hidden;}
