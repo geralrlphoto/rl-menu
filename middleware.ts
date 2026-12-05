@@ -255,6 +255,7 @@ export async function middleware(request: NextRequest) {
     pathname === '/newsletter' ||
     pathname.startsWith('/apresentacao/') || // apresentações online às leads RL PROD (link secreto, public/apresentacoes)
     pathname.startsWith('/lp/') || // landing pages públicas do Dep. de Comunicação (public/lp)
+    pathname.startsWith('/tutoriais/') || // vídeos tutoriais do Guia do Portal (public/tutoriais)
     pathname.startsWith('/newsletter/') ||
     pathname.startsWith('/api/newsletter-subscribe') ||
     pathname.startsWith('/api/newsletter-confirm') ||

@@ -101,6 +101,23 @@
 }
 .guia-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .guia-cta svg { width: 14px; height: 14px; }
+.guia-cta-out { margin-left: 12px; background: rgba(0,0,0,.35) !important; color: var(--g-gold) !important; border: 1px solid rgba(201,168,76,.6) !important; box-shadow: none; }
+
+/* ── vídeos tutoriais ── */
+.guia-videos { padding: 28px 40px 40px; }
+.guia-vback { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--g-ink-3); transition: color .3s; }
+.guia-vback:hover { color: var(--g-gold); }
+.guia-vback svg { width: 15px; height: 15px; }
+.guia-vtitulo { margin: 0 0 22px 4px; font-size: clamp(30px, 4vw, 44px); font-weight: 700; text-transform: uppercase; line-height: 1; color: #fff; }
+.guia-vgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.guia-vcard { border-radius: 18px; overflow: hidden; background: var(--g-surface); border: 1px solid rgba(201,168,76,.18); display: flex; flex-direction: column; }
+.guia-vcard video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
+.guia-vcard .info { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.guia-vcard h3 { margin: 0; font-size: 18px; font-weight: 700; text-transform: uppercase; line-height: 1.1; color: #fff; }
+.guia-vcard p { margin: 0; flex: 1; font-size: 14px; line-height: 1.45; color: var(--g-ink-3); }
+.guia-vcard .dur { font-size: 12px; font-weight: 600; letter-spacing: .2em; color: var(--g-gold); }
+@media (max-width: 960px) { .guia-vgrid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .guia-videos { padding: 22px 16px 28px; } .guia-cta-out { margin-left: 0; } }
 
 .guia-temas { padding: 8px 40px 40px; }
 .sec-eyebrow { margin: 0 0 14px 4px; font-size: 12px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--g-gold); }

@@ -876,8 +876,16 @@ const TOPICS: Topic[] = [
 
 const STEP_MS = 7000
 
+// Vídeos tutoriais (ficheiros em public/tutoriais)
+const VIDEOS = [
+  { id: 'selecao-e-album', titulo: 'Seleção de fotografias e álbum', texto: 'Como escolher as fotos de cada pasta e as fotos para o álbum.', dur: '0:53' },
+  { id: 'personalizar-album', titulo: 'Personalizar o álbum', texto: 'Capa, revestimento, páginas e envio do vosso álbum.', dur: '1:12' },
+  { id: 'registar-pagamentos', titulo: 'Registar um pagamento', texto: 'Onde ver o plano de pagamentos e como enviar o comprovativo.', dur: '0:49' },
+]
+
 export default function GuiaPortal() {
   const [open, setOpen] = useState(false)
+  const [videos, setVideos] = useState(false)
   // Link "Guia do portal" do menu lateral (?guia=1) abre o guia logo
   useEffect(() => { try { if (new URLSearchParams(window.location.search).get('guia') === '1') setOpen(true) } catch {} }, [])
   const [mounted, setMounted] = useState(false)
@@ -933,7 +941,7 @@ export default function GuiaPortal() {
     document.querySelector('.guia-side .tab.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
   }, [open, topicIdx])
 
-  function close() { setOpen(false); setPlaying(false) }
+  function close() { setOpen(false); setPlaying(false); setVideos(false) }
 
   const current = topic?.steps[step]
 
@@ -948,7 +956,25 @@ export default function GuiaPortal() {
           <div className="guia-modal" role="dialog" aria-modal="true" aria-label="Guia do Portal" onClick={e => e.stopPropagation()}>
             <button type="button" className="guia-close" onClick={close} aria-label="Fechar">✕</button>
 
-            {!topic ? (
+            {videos && !topic ? (
+              <div className="guia-home guia-videos">
+                <button type="button" className="guia-vback" onClick={() => setVideos(false)}>{IcBack()}<span>Guia do portal</span></button>
+                <p className="sec-eyebrow">Vídeos tutoriais</p>
+                <h2 className="guia-vtitulo">Vejam como se faz</h2>
+                <div className="guia-vgrid">
+                  {VIDEOS.map(v => (
+                    <div key={v.id} className="guia-vcard">
+                      <video controls playsInline preload="none" poster={`/tutoriais/${v.id}.jpg`} src={`/tutoriais/${v.id}.mp4`} />
+                      <div className="info">
+                        <h3>{v.titulo}</h3>
+                        <p>{v.texto}</p>
+                        <span className="dur">{v.dur}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : !topic ? (
               <div className="guia-home">
                 {/* Capa de cinema, igual às páginas novas do menu */}
                 <section className="guia-capa">
@@ -969,6 +995,9 @@ export default function GuiaPortal() {
                     </div>
                     <button type="button" className="guia-cta" onClick={() => { goTopic(0); setPlaying(true) }}>
                       {IcPlay()} Ver o guia completo
+                    </button>
+                    <button type="button" className="guia-cta guia-cta-out" onClick={() => setVideos(true)}>
+                      {IcPlay()} Vídeos tutoriais
                     </button>
                   </div>
                 </section>
