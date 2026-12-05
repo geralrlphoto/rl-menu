@@ -879,6 +879,7 @@ const STEP_MS = 7000
 // Vídeos tutoriais (ficheiros em public/tutoriais)
 const VIDEOS = [
   { id: 'portal-promo', titulo: 'O vosso portal', texto: 'Tudo num só lugar, do contrato ao álbum.', dur: '0:36' },
+  { id: 'primeiro-acesso', titulo: 'O primeiro acesso', texto: 'Entrar no portal, recuperar a palavra-passe e o guia.', dur: '0:52' },
   { id: 'escolher-proposta', titulo: 'Escolher a proposta', texto: 'O pacote no portal da reunião, os dados e o que recebem.', dur: '0:52' },
   { id: 'contrato', titulo: 'O contrato', texto: 'Descarregar, assinar e enviar o contrato assinado.', dur: '0:29' },
   { id: 'registar-pagamentos', titulo: 'Registar um pagamento', texto: 'O plano de pagamentos e como enviar o comprovativo.', dur: '0:49' },
@@ -887,6 +888,7 @@ const VIDEOS = [
   { id: 'selecao-fotografias', titulo: 'Seleção de fotografias', texto: 'Como escolher as vossas fotos em cada pasta e enviar.', dur: '0:51' },
   { id: 'selecao-e-album', titulo: 'Seleção e fotos do álbum', texto: 'As fotos de cada pasta e as fotos para o álbum.', dur: '0:53' },
   { id: 'personalizar-album', titulo: 'Personalizar o álbum', texto: 'Capa, revestimento, páginas e envio do vosso álbum.', dur: '1:12' },
+  { id: 'fotos-editadas', titulo: 'Descarregar as fotos editadas', texto: 'Onde estão as fotos editadas e como fazer o download.', dur: '0:34' },
   { id: 'videos-filme', titulo: 'Os vossos vídeos', texto: 'Ver, descarregar e partilhar o filme e os outros vídeos.', dur: '0:38' },
   { id: 'fotos-convidados', titulo: 'Fotos para convidados', texto: 'A página onde a família e os amigos veem e pedem fotos.', dur: '0:28' },
   { id: 'opiniao', titulo: 'A vossa opinião', texto: 'Dar a vossa avaliação depois da última entrega.', dur: '0:24' },

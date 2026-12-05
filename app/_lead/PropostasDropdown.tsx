@@ -68,12 +68,15 @@ export default function PropostasDropdown({ aberto, propostas, extras, ativa, ti
           </div>
 
           {/* Tutorial: como escolher a proposta, preencher os dados e o que recebem (public/tutoriais) */}
-          {tipo === 'casamento' && (
-            <div className="pd-tut">
-              <span className="pd-tut-lab">Vídeo · como escolher e o que acontece a seguir</span>
-              <video controls playsInline preload="none" poster="/tutoriais/escolher-proposta.jpg" src="/tutoriais/escolher-proposta.mp4" />
-            </div>
-          )}
+          {(tipo === 'casamento' || tipo === 'batizado') && (() => {
+            const v = tipo === 'batizado' ? 'escolher-proposta-batizado' : 'escolher-proposta'
+            return (
+              <div className="pd-tut">
+                <span className="pd-tut-lab">Vídeo · como escolher e o que acontece a seguir</span>
+                <video key={v} controls playsInline preload="none" poster={`/tutoriais/${v}.jpg`} src={`/tutoriais/${v}.mp4`} />
+              </div>
+            )
+          })()}
 
           <div className={`pd-grid n${lista.length}`}>
             {lista.map((p, k) => {
