@@ -7,7 +7,7 @@
    telemóvel animada que mostra o procedimento.
    ============================================================ */
 
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './guia.css'
 import { PRAZO_VIDEO_DIAS } from '@/lib/crm'
@@ -878,10 +878,98 @@ const STEP_MS = 7000
 
 // Vídeos tutoriais (ficheiros em public/tutoriais)
 const VIDEOS = [
-  { id: 'selecao-e-album', titulo: 'Seleção de fotografias e álbum', texto: 'Como escolher as fotos de cada pasta e as fotos para o álbum.', dur: '0:53' },
+  { id: 'portal-promo', titulo: 'O vosso portal', texto: 'Tudo num só lugar, do contrato ao álbum.', dur: '0:36' },
+  { id: 'selecao-fotografias', titulo: 'Seleção de fotografias', texto: 'Como escolher as vossas fotos em cada pasta e enviar.', dur: '0:51' },
+  { id: 'selecao-e-album', titulo: 'Seleção e fotos do álbum', texto: 'As fotos de cada pasta e as fotos para o álbum.', dur: '0:53' },
   { id: 'personalizar-album', titulo: 'Personalizar o álbum', texto: 'Capa, revestimento, páginas e envio do vosso álbum.', dur: '1:12' },
-  { id: 'registar-pagamentos', titulo: 'Registar um pagamento', texto: 'Onde ver o plano de pagamentos e como enviar o comprovativo.', dur: '0:49' },
+  { id: 'registar-pagamentos', titulo: 'Registar um pagamento', texto: 'O plano de pagamentos e como enviar o comprovativo.', dur: '0:49' },
 ]
+
+// Roda de vídeos em círculo (3D): rodar para a esquerda/direita, o da frente toca
+function VideoRoda({ onClose }: { onClose: () => void }) {
+  const N = VIDEOS.length
+  const [rot, setRot] = useState(0)
+  const [w, setW] = useState(560)
+  const [saindo, setSaindo] = useState(false)
+  const ativo = ((rot % N) + N) % N
+  const arrasto = useRef<{ x: number } | null>(null)
+  const arrastou = useRef(false)
+
+  useEffect(() => {
+    const medir = () => setW(Math.min(620, Math.round(window.innerWidth * (window.innerWidth < 760 ? 0.72 : 0.42))))
+    medir(); window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [])
+
+  const fechar = useCallback(() => { setSaindo(true); setTimeout(onClose, 320) }, [onClose])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') { e.stopImmediatePropagation(); setRot(r => r - 1) }
+      else if (e.key === 'ArrowRight') { e.stopImmediatePropagation(); setRot(r => r + 1) }
+      else if (e.key === 'Escape') { e.stopImmediatePropagation(); fechar() }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [fechar])
+
+  const passo = 360 / N
+  const raio = Math.round((w / 2) / Math.tan(Math.PI / N) + w * 0.12)
+  const v = VIDEOS[ativo]
+
+  // ir para um cartão pelo caminho mais curto
+  const irPara = (i: number) => {
+    let d = i - ativo
+    if (d > N / 2) d -= N
+    if (d < -N / 2) d += N
+    setRot(r => r + d)
+  }
+
+  return (
+    <div className={`guia-roda${saindo ? ' sai' : ''}`}
+      onClick={e => { e.stopPropagation(); arrastou.current = false }} /* fecha só no ✕ ou Esc: um toque ao lado das setas não fecha */
+      onPointerDown={e => {
+        // não roda ao mexer nos controlos do vídeo (barra de tempo, volume)
+        if ((e.target as HTMLElement).closest('video, button')) return
+        arrasto.current = { x: e.clientX }; arrastou.current = false
+      }}
+      onPointerUp={e => {
+        const a = arrasto.current; arrasto.current = null
+        if (!a) return
+        const dx = e.clientX - a.x
+        if (Math.abs(dx) > 40) { arrastou.current = true; setRot(r => r + (dx < 0 ? 1 : -1)) }
+      }}>
+      <button type="button" className="guia-roda-x" onClick={e => { e.stopPropagation(); fechar() }} aria-label="Fechar vídeos">✕</button>
+      <p className="guia-roda-kicker"><span className="pulse" />Vídeos tutoriais</p>
+      <div className="guia-roda-cena" style={{ height: w * 9 / 16 + 40 }} onClick={e => { e.stopPropagation(); arrastou.current = false }}>
+        <div className="guia-roda-anel" style={{ transform: `translateZ(${-raio}px) rotateY(${-rot * passo}deg)` }}>
+          {VIDEOS.map((x, i) => (
+            <div key={x.id} className={`guia-roda-card${i === ativo ? ' on' : ''}`}
+              style={{ width: w, height: w * 9 / 16, marginLeft: -w / 2, marginTop: -w * 9 / 32, transform: `rotateY(${i * passo}deg) translateZ(${raio}px)` }}
+              onClick={() => { if (arrastou.current) { arrastou.current = false; return } if (i !== ativo) irPara(i) }}>
+              {i === ativo
+                ? <video key={x.id} controls playsInline preload="metadata" poster={`/tutoriais/${x.id}.jpg`} src={`/tutoriais/${x.id}.mp4`} />
+                : /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={`/tutoriais/${x.id}.jpg`} alt={x.titulo} draggable={false} />}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="guia-roda-info" onClick={e => e.stopPropagation()}>
+        <button type="button" className="seta" onClick={() => setRot(r => r - 1)} aria-label="Vídeo anterior">{IcBack()}</button>
+        <div className="txt" key={v.id}>
+          <span className="n">{String(ativo + 1).padStart(2, '0')} / {String(N).padStart(2, '0')} · {v.dur}</span>
+          <h3>{v.titulo}</h3>
+          <p>{v.texto}</p>
+        </div>
+        <button type="button" className="seta" onClick={() => setRot(r => r + 1)} aria-label="Vídeo seguinte">{IcArrow()}</button>
+      </div>
+      <div className="guia-roda-dots" onClick={e => e.stopPropagation()}>
+        {VIDEOS.map((x, i) => <button key={x.id} type="button" className={i === ativo ? 'on' : ''} onClick={() => irPara(i)} aria-label={x.titulo} />)}
+      </div>
+    </div>
+  )
+}
 
 export default function GuiaPortal() {
   const [open, setOpen] = useState(false)
@@ -956,25 +1044,7 @@ export default function GuiaPortal() {
           <div className="guia-modal" role="dialog" aria-modal="true" aria-label="Guia do Portal" onClick={e => e.stopPropagation()}>
             <button type="button" className="guia-close" onClick={close} aria-label="Fechar">✕</button>
 
-            {videos && !topic ? (
-              <div className="guia-home guia-videos">
-                <button type="button" className="guia-vback" onClick={() => setVideos(false)}>{IcBack()}<span>Guia do portal</span></button>
-                <p className="sec-eyebrow">Vídeos tutoriais</p>
-                <h2 className="guia-vtitulo">Vejam como se faz</h2>
-                <div className="guia-vgrid">
-                  {VIDEOS.map(v => (
-                    <div key={v.id} className="guia-vcard">
-                      <video controls playsInline preload="none" poster={`/tutoriais/${v.id}.jpg`} src={`/tutoriais/${v.id}.mp4`} />
-                      <div className="info">
-                        <h3>{v.titulo}</h3>
-                        <p>{v.texto}</p>
-                        <span className="dur">{v.dur}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : !topic ? (
+            {!topic ? (
               <div className="guia-home">
                 {/* Capa de cinema, igual às páginas novas do menu */}
                 <section className="guia-capa">
@@ -1081,6 +1151,7 @@ export default function GuiaPortal() {
               </div>
             )}
           </div>
+          {videos && <VideoRoda onClose={() => setVideos(false)} />}
         </div>,
         document.body,
       )}

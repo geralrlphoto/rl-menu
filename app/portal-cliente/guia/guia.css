@@ -103,21 +103,52 @@
 .guia-cta svg { width: 14px; height: 14px; }
 .guia-cta-out { margin-left: 12px; background: rgba(0,0,0,.35) !important; color: var(--g-gold) !important; border: 1px solid rgba(201,168,76,.6) !important; box-shadow: none; }
 
-/* ── vídeos tutoriais ── */
-.guia-videos { padding: 28px 40px 40px; }
-.guia-vback { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--g-ink-3); transition: color .3s; }
-.guia-vback:hover { color: var(--g-gold); }
-.guia-vback svg { width: 15px; height: 15px; }
-.guia-vtitulo { margin: 0 0 22px 4px; font-size: clamp(30px, 4vw, 44px); font-weight: 700; text-transform: uppercase; line-height: 1; color: #fff; }
-.guia-vgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.guia-vcard { border-radius: 18px; overflow: hidden; background: var(--g-surface); border: 1px solid rgba(201,168,76,.18); display: flex; flex-direction: column; }
-.guia-vcard video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
-.guia-vcard .info { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-.guia-vcard h3 { margin: 0; font-size: 18px; font-weight: 700; text-transform: uppercase; line-height: 1.1; color: #fff; }
-.guia-vcard p { margin: 0; flex: 1; font-size: 14px; line-height: 1.45; color: var(--g-ink-3); }
-.guia-vcard .dur { font-size: 12px; font-weight: 600; letter-spacing: .2em; color: var(--g-gold); }
-@media (max-width: 960px) { .guia-vgrid { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .guia-videos { padding: 22px 16px 28px; } .guia-cta-out { margin-left: 0; } }
+/* ── vídeos tutoriais: roda em círculo (3D) ── */
+.guia-roda {
+  position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(201,168,76,.16), rgba(5,5,5,.94) 60%); backdrop-filter: blur(14px);
+  animation: guia-roda-in .55s var(--g-ease) both; touch-action: pan-y; user-select: none; overflow: hidden;
+}
+.guia-roda.sai { animation: guia-roda-out .32s ease both; }
+@keyframes guia-roda-in { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+@keyframes guia-roda-out { to { opacity: 0; transform: scale(.9); } }
+.guia-roda-x {
+  position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.15) !important; background: rgba(255,255,255,.05) !important; color: rgba(255,255,255,.7) !important;
+  display: grid; place-items: center; transition: transform .3s, color .3s;
+}
+.guia-roda-x:hover { color: #fff !important; transform: rotate(90deg); }
+.guia-roda-kicker { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--g-gold); }
+.guia-roda-cena { position: relative; width: 100%; perspective: 1700px; }
+.guia-roda-anel { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; transition: transform .9s var(--g-ease); }
+.guia-roda-card {
+  position: absolute; left: 0; top: 0; border-radius: 18px; overflow: hidden; backface-visibility: hidden; cursor: pointer;
+  border: 1px solid rgba(201,168,76,.3); background: #000; box-shadow: 0 30px 80px rgba(0,0,0,.7);
+  filter: brightness(.38) grayscale(.4); transition: filter .9s var(--g-ease), border-color .9s, box-shadow .9s;
+}
+.guia-roda-card.on { filter: none; cursor: default; border-color: rgba(201,168,76,.8); box-shadow: 0 30px 90px rgba(0,0,0,.8), 0 0 70px -12px rgba(201,168,76,.6); }
+.guia-roda-card img, .guia-roda-card video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+.guia-roda-info { display: flex; align-items: center; gap: 22px; max-width: min(720px, 92vw); }
+.guia-roda-info .txt { text-align: center; min-width: 0; flex: 1; animation: guia-up .5s var(--g-ease) both; }
+.guia-roda-info .n { font-size: 12px; font-weight: 600; letter-spacing: .25em; color: var(--g-gold); }
+.guia-roda-info h3 { margin: 8px 0 6px; font-size: clamp(24px, 3vw, 34px); font-weight: 700; text-transform: uppercase; line-height: 1; color: #fff; }
+.guia-roda-info p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--g-ink-3); }
+.guia-roda-info .seta {
+  flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid rgba(201,168,76,.6) !important; color: var(--g-gold) !important; transition: background .3s, color .3s;
+}
+.guia-roda-info .seta:hover { background: var(--g-gold) !important; color: #0b0b0b !important; }
+.guia-roda-info .seta svg { width: 18px; height: 18px; }
+.guia-roda-dots { display: flex; gap: 8px; }
+.guia-roda-dots button { width: 8px; height: 8px; padding: 0; border-radius: 999px; background: rgba(255,255,255,.25) !important; transition: width .4s var(--g-ease), background .4s; }
+.guia-roda-dots button.on { width: 26px; background: var(--g-gold) !important; }
+@media (max-width: 760px) {
+  .guia-roda { gap: 16px; }
+  .guia-roda-info { gap: 12px; }
+  .guia-roda-info .seta { width: 44px; height: 44px; }
+  .guia-roda-info p { font-size: 13px; }
+  .guia-cta-out { margin-left: 0; }
+}
 
 .guia-temas { padding: 8px 40px 40px; }
 .sec-eyebrow { margin: 0 0 14px 4px; font-size: 12px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: var(--g-gold); }
