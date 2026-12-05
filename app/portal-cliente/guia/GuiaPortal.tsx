@@ -879,7 +879,7 @@ const STEP_MS = 7000
 // Vídeos tutoriais (ficheiros em public/tutoriais)
 const VIDEOS = [
   { id: 'portal-promo', titulo: 'O vosso portal', texto: 'Tudo num só lugar, do contrato ao álbum.', dur: '0:36' },
-  { id: 'escolher-proposta', titulo: 'Escolher a proposta', texto: 'O pacote no portal da reunião, os dados e o que recebem.', dur: '0:51' },
+  { id: 'escolher-proposta', titulo: 'Escolher a proposta', texto: 'O pacote no portal da reunião, os dados e o que recebem.', dur: '0:52' },
   { id: 'contrato', titulo: 'O contrato', texto: 'Descarregar, assinar e enviar o contrato assinado.', dur: '0:29' },
   { id: 'registar-pagamentos', titulo: 'Registar um pagamento', texto: 'O plano de pagamentos e como enviar o comprovativo.', dur: '0:49' },
   { id: 'prewedding-reuniao', titulo: 'Pré-wedding e reunião', texto: 'Marcar a sessão pré-wedding e a reunião de preparação.', dur: '0:52' },
