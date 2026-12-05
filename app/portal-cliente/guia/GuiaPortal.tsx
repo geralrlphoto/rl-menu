@@ -889,32 +889,38 @@ const VIDEOS = [
 function VideoRoda({ onClose }: { onClose: () => void }) {
   const N = VIDEOS.length
   const [rot, setRot] = useState(0)
-  const [w, setW] = useState(560)
+  const [w, setW] = useState(460)
   const [saindo, setSaindo] = useState(false)
+  // leitor grande (o cartão "abre" para o vídeo)
+  const [leitor, setLeitor] = useState<'' | 'on' | 'sai'>('')
   const ativo = ((rot % N) + N) % N
   const arrasto = useRef<{ x: number } | null>(null)
   const arrastou = useRef(false)
 
   useEffect(() => {
-    const medir = () => setW(Math.min(620, Math.round(window.innerWidth * (window.innerWidth < 760 ? 0.72 : 0.42))))
+    const medir = () => setW(Math.min(480, Math.round(window.innerWidth * (window.innerWidth < 760 ? 0.68 : 0.34))))
     medir(); window.addEventListener('resize', medir)
     return () => window.removeEventListener('resize', medir)
   }, [])
 
   const fechar = useCallback(() => { setSaindo(true); setTimeout(onClose, 320) }, [onClose])
+  const fecharLeitor = useCallback(() => { setLeitor('sai'); setTimeout(() => setLeitor(''), 300) }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); if (leitor === 'on') fecharLeitor(); else fechar(); return }
+      if (leitor) return
       if (e.key === 'ArrowLeft') { e.stopImmediatePropagation(); setRot(r => r - 1) }
       else if (e.key === 'ArrowRight') { e.stopImmediatePropagation(); setRot(r => r + 1) }
-      else if (e.key === 'Escape') { e.stopImmediatePropagation(); fechar() }
+      else if (e.key === 'Enter' || e.key === ' ') { e.stopImmediatePropagation(); e.preventDefault(); setLeitor('on') }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [fechar])
+  }, [fechar, fecharLeitor, leitor])
 
   const passo = 360 / N
-  const raio = Math.round((w / 2) / Math.tan(Math.PI / N) + w * 0.12)
+  const raio = Math.round((w / 2) / Math.tan(Math.PI / N) + w * 0.14)
+  const altCard = Math.round((w - 20) * 9 / 16 + 72)
   const v = VIDEOS[ativo]
 
   // ir para um cartão pelo caminho mais curto
@@ -929,8 +935,7 @@ function VideoRoda({ onClose }: { onClose: () => void }) {
     <div className={`guia-roda${saindo ? ' sai' : ''}`}
       onClick={e => { e.stopPropagation(); arrastou.current = false }} /* fecha só no ✕ ou Esc: um toque ao lado das setas não fecha */
       onPointerDown={e => {
-        // não roda ao mexer nos controlos do vídeo (barra de tempo, volume)
-        if ((e.target as HTMLElement).closest('video, button')) return
+        if (leitor || (e.target as HTMLElement).closest('video, button')) return
         arrasto.current = { x: e.clientX }; arrastou.current = false
       }}
       onPointerUp={e => {
@@ -939,34 +944,53 @@ function VideoRoda({ onClose }: { onClose: () => void }) {
         const dx = e.clientX - a.x
         if (Math.abs(dx) > 40) { arrastou.current = true; setRot(r => r + (dx < 0 ? 1 : -1)) }
       }}>
+      <div className="guia-roda-fundo" aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {VIDEOS.map((x, i) => <img key={x.id} src={`/tutoriais/${x.id}.jpg`} alt="" className={i === ativo ? 'on' : ''} />)}
+      </div>
       <button type="button" className="guia-roda-x" onClick={e => { e.stopPropagation(); fechar() }} aria-label="Fechar vídeos">✕</button>
       <p className="guia-roda-kicker"><span className="pulse" />Vídeos tutoriais</p>
-      <div className="guia-roda-cena" style={{ height: w * 9 / 16 + 40 }} onClick={e => { e.stopPropagation(); arrastou.current = false }}>
+      <div className="guia-roda-cena" style={{ height: altCard + 40 }}>
         <div className="guia-roda-anel" style={{ transform: `translateZ(${-raio}px) rotateY(${-rot * passo}deg)` }}>
           {VIDEOS.map((x, i) => (
             <div key={x.id} className={`guia-roda-card${i === ativo ? ' on' : ''}`}
-              style={{ width: w, height: w * 9 / 16, marginLeft: -w / 2, marginTop: -w * 9 / 32, transform: `rotateY(${i * passo}deg) translateZ(${raio}px)` }}
+              style={{ width: w, marginLeft: -w / 2, marginTop: -altCard / 2, transform: `rotateY(${i * passo}deg) translateZ(${raio}px)` }}
               onClick={() => { if (arrastou.current) { arrastou.current = false; return } if (i !== ativo) irPara(i) }}>
-              {i === ativo
-                ? <video key={x.id} controls playsInline preload="metadata" poster={`/tutoriais/${x.id}.jpg`} src={`/tutoriais/${x.id}.mp4`} />
-                : /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={`/tutoriais/${x.id}.jpg`} alt={x.titulo} draggable={false} />}
+              <div className="poster">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/tutoriais/${x.id}.jpg`} alt={x.titulo} draggable={false} />
+                <button type="button" className="ver" tabIndex={i === ativo ? 0 : -1} onClick={e => { e.stopPropagation(); setLeitor('on') }}>{IcPlay()} Ver vídeo</button>
+              </div>
+              <div className="leg"><b>{x.titulo}</b><span>Tutorial · {x.dur}</span></div>
             </div>
           ))}
         </div>
       </div>
-      <div className="guia-roda-info" onClick={e => e.stopPropagation()}>
-        <button type="button" className="seta" onClick={() => setRot(r => r - 1)} aria-label="Vídeo anterior">{IcBack()}</button>
-        <div className="txt" key={v.id}>
-          <span className="n">{String(ativo + 1).padStart(2, '0')} / {String(N).padStart(2, '0')} · {v.dur}</span>
-          <h3>{v.titulo}</h3>
-          <p>{v.texto}</p>
+      <div className="guia-roda-barra">
+        <div className="bts">
+          <button type="button" className="bt" onClick={() => setRot(r => r - 1)} aria-label="Vídeo anterior">{IcBack()}</button>
+          <button type="button" className="bt play" onClick={() => setLeitor('on')} aria-label="Ver vídeo">{IcPlay()}</button>
+          <button type="button" className="bt" onClick={() => setRot(r => r + 1)} aria-label="Vídeo seguinte">{IcArrow()}</button>
         </div>
-        <button type="button" className="seta" onClick={() => setRot(r => r + 1)} aria-label="Vídeo seguinte">{IcArrow()}</button>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="mini" src={`/tutoriais/${v.id}.jpg`} alt="" />
+        <div className="txt" key={v.id}><b>{v.titulo}</b><span>{String(ativo + 1).padStart(2, '0')} / {String(N).padStart(2, '0')} · {v.texto}</span></div>
+        <div className="guia-roda-dots">
+          {VIDEOS.map((x, i) => <button key={x.id} type="button" className={i === ativo ? 'on' : ''} onClick={() => irPara(i)} aria-label={x.titulo} />)}
+        </div>
       </div>
-      <div className="guia-roda-dots" onClick={e => e.stopPropagation()}>
-        {VIDEOS.map((x, i) => <button key={x.id} type="button" className={i === ativo ? 'on' : ''} onClick={() => irPara(i)} aria-label={x.titulo} />)}
-      </div>
+      {leitor && (
+        <div className={`guia-roda-leitor${leitor === 'sai' ? ' sai' : ''}`} onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) fecharLeitor() }}>
+          <div className="caixa">
+            <div className="topo">
+              <span className="tag"><i />Tutorial · HD</span>
+              <button type="button" className="fechar" onClick={fecharLeitor}>✕ Fechar</button>
+            </div>
+            <video key={v.id} controls autoPlay playsInline poster={`/tutoriais/${v.id}.jpg`} src={`/tutoriais/${v.id}.mp4`} />
+            <div className="base"><b>{v.titulo}</b><span>{v.texto}</span></div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

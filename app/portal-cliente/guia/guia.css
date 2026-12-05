@@ -103,50 +103,105 @@
 .guia-cta svg { width: 14px; height: 14px; }
 .guia-cta-out { margin-left: 12px; background: rgba(0,0,0,.35) !important; color: var(--g-gold) !important; border: 1px solid rgba(201,168,76,.6) !important; box-shadow: none; }
 
-/* ── vídeos tutoriais: roda em círculo (3D) ── */
+/* ── vídeos tutoriais: roda em círculo (3D), estilo vidro ── */
 .guia-roda {
-  position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-  background: radial-gradient(ellipse at 50% 45%, rgba(201,168,76,.16), rgba(5,5,5,.94) 60%); backdrop-filter: blur(14px);
-  animation: guia-roda-in .55s var(--g-ease) both; touch-action: pan-y; user-select: none; overflow: hidden;
+  position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  background: #050505; animation: guia-roda-in .55s var(--g-ease) both; touch-action: pan-y; user-select: none; overflow: hidden;
 }
 .guia-roda.sai { animation: guia-roda-out .32s ease both; }
 @keyframes guia-roda-in { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
 @keyframes guia-roda-out { to { opacity: 0; transform: scale(.9); } }
+/* fundo com as cores do vídeo da frente */
+.guia-roda-fundo { position: absolute; inset: -12%; z-index: 0; pointer-events: none; }
+.guia-roda-fundo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(70px) saturate(1.5) brightness(.55); opacity: 0; transition: opacity 1s var(--g-ease); }
+.guia-roda-fundo img.on { opacity: 1; }
+.guia-roda-fundo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, rgba(5,5,5,.15), rgba(5,5,5,.88) 72%); }
+.guia-roda > *:not(.guia-roda-fundo) { position: relative; z-index: 1; }
+.guia-roda .guia-roda-x { position: absolute; z-index: 3; }
 .guia-roda-x {
-  position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 50%;
-  border: 1px solid rgba(255,255,255,.15) !important; background: rgba(255,255,255,.05) !important; color: rgba(255,255,255,.7) !important;
-  display: grid; place-items: center; transition: transform .3s, color .3s;
+  top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.18) !important; background: rgba(255,255,255,.08) !important; color: rgba(255,255,255,.8) !important;
+  backdrop-filter: blur(14px); display: grid; place-items: center; transition: transform .3s, color .3s;
 }
 .guia-roda-x:hover { color: #fff !important; transform: rotate(90deg); }
 .guia-roda-kicker { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: var(--g-gold); }
-.guia-roda-cena { position: relative; width: 100%; perspective: 1700px; }
+.guia-roda-cena { width: 100%; perspective: 1700px; }
 .guia-roda-anel { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; transition: transform .9s var(--g-ease); }
+/* cartão de vidro */
 .guia-roda-card {
-  position: absolute; left: 0; top: 0; border-radius: 18px; overflow: hidden; backface-visibility: hidden; cursor: pointer;
-  border: 1px solid rgba(201,168,76,.3); background: #000; box-shadow: 0 30px 80px rgba(0,0,0,.7);
-  filter: brightness(.38) grayscale(.4); transition: filter .9s var(--g-ease), border-color .9s, box-shadow .9s;
+  position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 10px 10px 14px; border-radius: 22px; backface-visibility: hidden; cursor: pointer;
+  background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.2);
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25);
+  opacity: .7; filter: brightness(.65); transition: opacity .9s var(--g-ease), filter .9s var(--g-ease), box-shadow .9s;
 }
-.guia-roda-card.on { filter: none; cursor: default; border-color: rgba(201,168,76,.8); box-shadow: 0 30px 90px rgba(0,0,0,.8), 0 0 70px -12px rgba(201,168,76,.6); }
-.guia-roda-card img, .guia-roda-card video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
-.guia-roda-info { display: flex; align-items: center; gap: 22px; max-width: min(720px, 92vw); }
-.guia-roda-info .txt { text-align: center; min-width: 0; flex: 1; animation: guia-up .5s var(--g-ease) both; }
-.guia-roda-info .n { font-size: 12px; font-weight: 600; letter-spacing: .25em; color: var(--g-gold); }
-.guia-roda-info h3 { margin: 8px 0 6px; font-size: clamp(24px, 3vw, 34px); font-weight: 700; text-transform: uppercase; line-height: 1; color: #fff; }
-.guia-roda-info p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--g-ink-3); }
-.guia-roda-info .seta {
-  flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid rgba(201,168,76,.6) !important; color: var(--g-gold) !important; transition: background .3s, color .3s;
+.guia-roda-card.on { opacity: 1; filter: none; cursor: default; box-shadow: 0 40px 100px rgba(0,0,0,.6), 0 0 60px -14px rgba(201,168,76,.55), inset 0 1px 0 rgba(255,255,255,.3); }
+.guia-roda-card .poster { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; background: #000; }
+.guia-roda-card .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.guia-roda-card .ver {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+  background: rgba(10,10,10,.45) !important; border: 1px solid rgba(255,255,255,.28) !important; color: #fff !important; backdrop-filter: blur(12px);
+  font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; transition: background .3s, color .3s, opacity .5s;
 }
-.guia-roda-info .seta:hover { background: var(--g-gold) !important; color: #0b0b0b !important; }
-.guia-roda-info .seta svg { width: 18px; height: 18px; }
-.guia-roda-dots { display: flex; gap: 8px; }
-.guia-roda-dots button { width: 8px; height: 8px; padding: 0; border-radius: 999px; background: rgba(255,255,255,.25) !important; transition: width .4s var(--g-ease), background .4s; }
-.guia-roda-dots button.on { width: 26px; background: var(--g-gold) !important; }
+.guia-roda-card .ver svg { width: 12px; height: 12px; }
+.guia-roda-card .ver:hover { background: var(--g-gold) !important; color: #0b0b0b !important; border-color: var(--g-gold) !important; }
+.guia-roda-card:not(.on) .ver { opacity: 0; pointer-events: none; }
+.guia-roda-card .leg { padding: 11px 4px 0; text-align: center; }
+.guia-roda-card .leg b { display: block; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.guia-roda-card .leg span { display: block; margin-top: 3px; font-size: 12px; color: rgba(255,255,255,.6); }
+/* barra de controlo em vidro */
+.guia-roda-barra {
+  display: flex; align-items: center; gap: 14px; padding: 10px 14px; width: min(640px, 92vw); box-sizing: border-box; border-radius: 22px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(20px) saturate(1.3); -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.guia-roda-barra .bts { display: flex; gap: 6px; flex: none; }
+.guia-roda-barra .bt {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+  background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.14) !important; color: #fff !important; transition: background .3s, color .3s;
+}
+.guia-roda-barra .bt:hover { background: rgba(255,255,255,.2) !important; }
+.guia-roda-barra .bt.play { background: var(--g-gold) !important; border-color: var(--g-gold) !important; color: #0b0b0b !important; }
+.guia-roda-barra .bt svg { width: 15px; height: 15px; }
+.guia-roda-barra .mini { width: 64px; height: 36px; border-radius: 8px; object-fit: cover; flex: none; border: 1px solid rgba(255,255,255,.2); }
+.guia-roda-barra .txt { flex: 1; min-width: 0; animation: guia-up .5s var(--g-ease) both; }
+.guia-roda-barra .txt b { display: block; font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.guia-roda-barra .txt span { display: block; margin-top: 2px; font-size: 12px; color: rgba(255,255,255,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.guia-roda-dots { display: flex; gap: 7px; flex: none; }
+.guia-roda-dots button { width: 7px; height: 7px; padding: 0; border-radius: 999px; background: rgba(255,255,255,.3) !important; transition: width .4s var(--g-ease), background .4s; }
+.guia-roda-dots button.on { width: 22px; background: var(--g-gold) !important; }
+/* leitor grande em vidro */
+.guia-roda-leitor { position: absolute !important; inset: 0; z-index: 5 !important; display: grid; place-items: center; background: rgba(0,0,0,.45); backdrop-filter: blur(10px); animation: guia-fade .35s ease both; }
+.guia-roda-leitor.sai { animation: guia-roda-out .3s ease both; }
+.guia-roda-leitor .caixa {
+  width: min(1100px, 94vw, calc((100vh - 150px) * 16 / 9)); box-sizing: border-box; padding: 12px; border-radius: 26px;
+  background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.05)); border: 1px solid rgba(255,255,255,.22);
+  backdrop-filter: blur(24px) saturate(1.3); -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  box-shadow: 0 50px 120px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.3); animation: guia-leitor-in .6s var(--g-ease) both;
+}
+@keyframes guia-leitor-in { from { opacity: 0; transform: scale(.55) translateY(30px); } to { opacity: 1; transform: none; } }
+.guia-roda-leitor .topo { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; }
+.guia-roda-leitor .tag { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+.guia-roda-leitor .tag i { width: 7px; height: 7px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 10px #e5484d; }
+.guia-roda-leitor .fechar {
+  display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,.1) !important; border: 1px solid rgba(255,255,255,.2) !important; color: #fff !important;
+}
+.guia-roda-leitor video { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 16px; background: #000; }
+.guia-roda-leitor .base { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 12px 6px 4px; }
+.guia-roda-leitor .base b { font-size: 18px; color: #fff; }
+.guia-roda-leitor .base span { font-size: 12px; color: rgba(255,255,255,.6); white-space: nowrap; }
 @media (max-width: 760px) {
-  .guia-roda { gap: 16px; }
-  .guia-roda-info { gap: 12px; }
-  .guia-roda-info .seta { width: 44px; height: 44px; }
-  .guia-roda-info p { font-size: 13px; }
+  .guia-roda { gap: 18px; }
+  .guia-roda-card { padding: 7px 7px 10px; border-radius: 18px; }
+  .guia-roda-card .leg b { font-size: 13px; }
+  .guia-roda-barra { flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .guia-roda-barra .mini { display: none; }
+  .guia-roda-barra .txt { flex-basis: 100%; order: -1; text-align: center; }
+  .guia-roda-leitor .caixa { padding: 8px; border-radius: 20px; }
+  .guia-roda-leitor .base { flex-direction: column; gap: 4px; }
+  .guia-roda-leitor .base b { font-size: 15px; }
+  .guia-roda-leitor .base span { white-space: normal; }
   .guia-cta-out { margin-left: 0; }
 }
 
