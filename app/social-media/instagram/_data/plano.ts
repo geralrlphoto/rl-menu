@@ -185,13 +185,13 @@ export const POSTS: Post[] = ([
       'Slide 7: «A ordem certa: data, convidados, espaço, foto e vídeo.»',
       'Slide 8: «Guarda e envia ao teu par.»',
     ],
-    visual: 'Já feito: 8 imagens 1080×1350 (abaixo, para descarregar). Publicar por esta ordem.',
-    ficheiros: Array.from({ length: 8 }, (_, i) => `/instagram/2026-11-19/${String(i + 1).padStart(2, '0')}.jpg`),
+    visual: 'Já feito (refeito a 6/12, sem noivos): capa e fecho contigo, meio em cartões escuros só de texto, estilo aprovado. 8 imagens 1080×1350 (abaixo, para descarregar). Publicar por esta ordem.',
+    ficheiros: Array.from({ length: 8 }, (_, i) => `/instagram/2026-12-06/${String(i + 1).padStart(2, '0')}.jpg`),
     legenda: 'Dezembro é o mês com mais pedidos de casamento. Se vais casar em 2027, guarda isto: são os erros que mais vejo nos primeiros meses de planeamento. Já tens data? Escreve DATA nos comentários e eu digo-te se ainda está livre.',
     cta: '«Escreve DATA nos comentários.» Responde a cada um por mensagem privada.',
     stories: 'Partilha o carrossel + caixa de pergunta: «Vais casar em 2027? Qual é a tua maior dúvida?» (fundo pronto abaixo).',
     storiesFicheiros: ['/instagram/stories/2026-11-19.jpg'],
-    nota: 'Estava para 19 nov e não saiu: passa a ser o primeiro domingo de conversão. Colab com a conta da empresa.' },
+    nota: 'Estava para 19 nov e não saiu: passa a ser o primeiro domingo de conversão. Só na conta pessoal, sem colab: carrossel de texto não entra na grelha da RL (decidido a 6/12).', conta: 'pessoal' },
 
   // ---------- semana 2 · 7 a 13 dez ----------
   { data: '2026-12-07', tipo: 'reel', serie: 'Telemóvel vs. Cinema', ep: 'ep. 01', apareces: 'voz off', duracao: '30 s', funil: 'alcance',
