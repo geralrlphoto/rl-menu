@@ -185,7 +185,7 @@ export const POSTS: Post[] = ([
       'Slide 7: «A ordem certa: data, convidados, espaço, foto e vídeo.»',
       'Slide 8: «Guarda e envia ao teu par.»',
     ],
-    visual: 'Já feito (refeito a 6/12, sem noivos): capa e fecho contigo, meio em cartões escuros só de texto, estilo aprovado. 8 imagens 1080×1350 (abaixo, para descarregar). Publicar por esta ordem.',
+    visual: 'Já feito (refeito a 6/12, sem noivos nem fotogramas teus): design tipográfico «cartões de frase», preto, letra grande em dois tons, só o vestido na capa. 8 imagens 1080×1350 (abaixo, para descarregar). Publicar por esta ordem.',
     ficheiros: Array.from({ length: 8 }, (_, i) => `/instagram/2026-12-06/${String(i + 1).padStart(2, '0')}.jpg`),
     legenda: 'Dezembro é o mês com mais pedidos de casamento. Se vais casar em 2027, guarda isto: são os erros que mais vejo nos primeiros meses de planeamento. Já tens data? Escreve DATA nos comentários e eu digo-te se ainda está livre.',
     cta: '«Escreve DATA nos comentários.» Responde a cada um por mensagem privada.',
