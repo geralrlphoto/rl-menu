@@ -273,6 +273,25 @@ export const POSTS: Post[] = ([
     stories: 'Caixa: «Foste pedida este ano? Conta como foi.»',
     nota: 'Já está feito: podes agendá-lo já. Colab com a conta da empresa.' },
 
+  { data: '2026-12-13', conta: 'pessoal', tipo: 'carrossel', serie: 'Para noivos', ep: '2028', apareces: 'não', duracao: '8 slides', pronto: true, funil: 'conversão',
+    titulo: 'Já estamos a fechar casamentos para 2028. Sabes porquê?',
+    gancho: 'Slide 1: «2028» grande + «Já estamos a fechar casamentos para 2028. Sabes porquê?»',
+    guiao: [
+      'Slide 2: «Os melhores fornecedores só fazem um casamento por dia.»',
+      'Slide 3: «Em 2028 há 22 sábados entre maio e setembro.»',
+      'Slide 4: «Quem reserva cedo escolhe. Quem deixa para depois aceita o que sobra.»',
+      'Slide 5: «Data flexível. Fornecedores fixos.»',
+      'Slide 6: O método em 4 passos: 2 ou 3 datas possíveis, lista dos fornecedores de sonho, perguntar a todos pelas mesmas datas, fechar a data onde estão os que mais querem.',
+      'Slide 7: «Reservar cedo não é pagar tudo já.»',
+      'Slide 8: «Casam em 2028? Escreve 2028 nos comentários.»',
+    ],
+    visual: 'Já feito: design tipográfico «cartões de frase» (preto, letra grande em dois tons). 8 imagens 1080×1350 (abaixo, para descarregar).',
+    ficheiros: Array.from({ length: 8 }, (_, i) => `/instagram/2028-reservas/${String(i + 1).padStart(2, '0')}.jpg`),
+    legenda: 'Já estamos a fechar casamentos para 2028. Não é pressa: os fornecedores de que mais gostam só fazem um casamento por dia, e em 2028 há 22 sábados entre maio e setembro. Se querem mesmo aquelas pessoas no vosso dia, comecem pelas datas delas. Casam em 2028? Escreve 2028 nos comentários e eu digo-te que datas ainda temos.',
+    cta: '«Escreve 2028 nos comentários.» Responder a cada um por mensagem privada.',
+    stories: 'Partilha + sondagem: «Já sabem o ano do vosso casamento? 2027 / 2028 / ainda não».',
+    nota: 'Extra no domingo de conversão, só na conta pessoal (carrossel de texto não entra na grelha da RL). O «Foste pedida?» continua no mesmo dia, em colab: publicar um de manhã e o outro à noite, ou passar este para outro dia.' },
+
   // ---------- semana 3 · 14 a 20 dez ----------
   { data: '2026-12-14', tipo: 'reel', serie: 'Reação', ep: '', apareces: 'a falar', duracao: '35 s', funil: 'alcance',
     titulo: 'Casamentos filmados para o TikTok?',
