@@ -282,7 +282,7 @@ export const POSTS: Post[] = ([
       'Slide 4: «Quem reserva cedo escolhe. Quem deixa para depois aceita o que sobra.»',
       'Slide 5: «Data flexível. Fornecedores fixos.»',
       'Slide 6: O método em 4 passos: 2 ou 3 datas possíveis, lista dos fornecedores de sonho, perguntar a todos pelas mesmas datas, fechar a data onde estão os que mais querem.',
-      'Slide 7: «Reservar cedo não é pagar tudo já.»',
+      'Slide 7: «Reservar cedo não é pagar tudo já. É estratégia.» + «É garantir hoje as pessoas que querem no vosso dia, enquanto ainda podem escolher.»',
       'Slide 8: «Casam em 2028? Escreve 2028 nos comentários.»',
     ],
     visual: 'Já feito: design tipográfico «cartões de frase» (preto, letra grande em dois tons). 8 imagens 1080×1350 (abaixo, para descarregar).',
