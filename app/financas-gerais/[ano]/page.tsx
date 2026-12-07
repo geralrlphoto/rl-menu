@@ -861,7 +861,7 @@ export default function FinancasAnoPage({ params }: Props) {
     <main className="fin-rl min-h-screen overflow-x-clip font-cond bg-[#070707]">
       <CapaFinancas
         ano={anoNum}
-        anos={[2025, 2026, 2027]}
+        anos={[2025, 2026, 2027, 2028]}
         totalReceitas={totalReceitas}
         totalDespesas={totalDespesas}
         resumo12={resumo12}

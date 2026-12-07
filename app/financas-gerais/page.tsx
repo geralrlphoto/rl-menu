@@ -4,7 +4,7 @@
 import Link from 'next/link'
 import './[ano]/fin-rl.css'
 
-const ANOS = [2025, 2026, 2027]
+const ANOS = [2025, 2026, 2027, 2028]
 
 export default function FinancasGeraisPage() {
   const anoAtual = new Date().getFullYear()
@@ -61,7 +61,7 @@ export default function FinancasGeraisPage() {
         <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Anos</p>
         <h2 className="font-semibold text-white text-[28px] leading-tight mt-1 mb-5">Escolhe o ano</h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {ANOS.map((ano, i) => {
             const atual = ano === anoAtual
             const st = estado(ano)
