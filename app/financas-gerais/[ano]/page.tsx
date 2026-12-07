@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useState, useEffect, use } from 'react'
 import { ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, ReferenceLine, LineChart, Legend } from 'recharts'
 import { supabase } from '@/lib/supabaseAdmin'
+import { CapaFinancas, TabsFinancas, PainelResumo } from './FinancasRL'
+import './fin-rl.css'
 import CustoProdutora, { DEFAULT_FIXOS, pickFixos, type FixosCfg, type CasamentoVideo } from './CustoProdutora'
 
 // ─── DADOS BASE 2025 ───────────────────────────────────────────────────────────
@@ -462,6 +464,7 @@ export default function FinancasAnoPage({ params }: Props) {
 
   const [tab, setTab]                   = useState<'resumo' | 'receitas' | 'despesas' | 'comparação' | 'estratégia' | 'crescimento'>('resumo')
   const [dbEntries, setDbEntries]       = useState<DbEntry[]>([])
+  const [carregado, setCarregado]       = useState(false)
   const [eventReceitas, setEventReceitas]   = useState<ReceitaRow[]>([])
   const [eventDespesas, setEventDespesas]   = useState<DespesaRow[]>([])
   // Casamentos do ano (dia + valor do vídeo) para a previsão do bloco Custo da Produtora
@@ -569,6 +572,7 @@ export default function FinancasAnoPage({ params }: Props) {
     fetch(`/api/financas-gerais?ano=${anoNum}`)
       .then(r => r.json())
       .then(d => setDbEntries(d.entries ?? []))
+      .finally(() => setCarregado(true))
 
     // Para 2026+ as receitas vêm dos eventos (mesma fonte que /eventos-2026)
     // e o que é pago à equipa de cada evento entra como despesa
@@ -736,6 +740,15 @@ export default function FinancasAnoPage({ params }: Props) {
     }))
     .filter(r => r.receitas > 0 || r.despesas > 0)
 
+  // Os 12 meses (com zeros), para o painel Resumo e a capa
+  const resumo12 = ORDEM_MESES.map(mes => resumo.find(r => r.mes === mes) ?? { mes, receitas: 0, despesas: 0 })
+
+  // Do Resumo para o mês no separador Receitas
+  function irParaMes(mes: string) {
+    setTab('receitas')
+    setTimeout(() => document.getElementById(`rec-${mes}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+  }
+
   const receitasPorMes = groupByMes(allReceitas)
   const despesasPorMes = groupByMes(allDespesas)
 
@@ -845,156 +858,66 @@ export default function FinancasAnoPage({ params }: Props) {
   }
 
   return (
-    <main className="min-h-screen px-4 py-12 max-w-5xl mx-auto">
-      <Link href="/financas-gerais" className="inline-flex items-center gap-2 text-xs tracking-widest text-white/40 hover:text-gold transition-colors mb-10">
-        ‹ FINANÇAS GERAIS
-      </Link>
+    <main className="fin-rl min-h-screen overflow-x-clip font-cond bg-[#070707]">
+      <CapaFinancas
+        ano={anoNum}
+        anos={[2025, 2026, 2027]}
+        totalReceitas={totalReceitas}
+        totalDespesas={totalDespesas}
+        resumo12={resumo12}
+        projSaldo={projSaldo}
+        podeProjetar={podeProjetar && mesesFuturos > 0}
+        carregado={carregado}
+        onAdd={tipo => openModal(tipo)}
+      />
 
-      <header className="mb-10">
-        <p className="text-xs tracking-[0.4em] text-white/30 uppercase mb-1">RL PHOTO.VIDEO</p>
-        <h1 className="text-2xl font-light tracking-widest text-gold uppercase">Finanças {ano}</h1>
-        <div className="mt-3 h-px w-16 bg-gold/40" />
-      </header>
+      <TabsFinancas
+        ativo={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'resumo', label: 'Resumo' },
+          { id: 'receitas', label: 'Receitas', n: allReceitas.length },
+          { id: 'despesas', label: 'Despesas', n: allDespesas.length },
+          ...(anoNum >= 2026 ? [{ id: 'comparação' as const, label: `${anoNum - 1} vs ${anoNum}` }] : []),
+          { id: 'estratégia', label: 'Estratégia' },
+          { id: 'crescimento', label: 'Crescimento' },
+        ]}
+      />
 
-      {/* Cards resumo */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
-          <p className="text-[10px] tracking-[0.3em] text-white/30 uppercase mb-2">Total Receitas</p>
-          <p className="text-3xl font-light text-green-400">{fmt(totalReceitas)} <span className="text-green-400/40 text-lg">€</span></p>
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
-          <p className="text-[10px] tracking-[0.3em] text-white/30 uppercase mb-2">Total Despesas</p>
-          <p className="text-3xl font-light text-red-400">{fmt(totalDespesas)} <span className="text-red-400/40 text-lg">€</span></p>
-        </div>
-        <div className={`rounded-2xl border p-6 ${saldo >= 0 ? 'border-gold/30 bg-gold/5' : 'border-red-500/30 bg-red-500/5'}`}>
-          <p className="text-[10px] tracking-[0.3em] text-white/30 uppercase mb-2">Saldo</p>
-          <p className={`text-3xl font-light ${saldo >= 0 ? 'text-gold' : 'text-red-400'}`}>{fmt(saldo)} <span className="text-lg opacity-50">€</span></p>
-          <p className={`text-[10px] tracking-widest uppercase mt-1 ${saldo >= 0 ? 'text-gold/40' : 'text-red-400/40'}`}>{saldo >= 0 ? 'Saldo Positivo' : 'Saldo Negativo'}</p>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex items-center justify-between mb-8 border-b border-white/[0.06]">
-        <div className="flex gap-1 flex-wrap">
-          {(['resumo', 'receitas', 'despesas'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)}
-              className={`px-4 py-2.5 text-xs tracking-[0.25em] uppercase transition-colors ${tab === t ? 'text-gold border-b-2 border-gold -mb-px' : 'text-white/30 hover:text-white/60'}`}>
-              {t === 'resumo' ? 'Resumo' : t === 'receitas' ? `Receitas (${allReceitas.length})` : `Despesas (${allDespesas.length})`}
-            </button>
-          ))}
-          {anoNum >= 2026 && (
-            <button onClick={() => setTab('comparação')}
-              className={`px-4 py-2.5 text-xs tracking-[0.25em] uppercase transition-colors ${tab === 'comparação' ? 'text-gold border-b-2 border-gold -mb-px' : 'text-white/30 hover:text-white/60'}`}>
-              {anoNum - 1} vs {anoNum}
-            </button>
-          )}
-          <button onClick={() => setTab('estratégia')}
-            className={`px-4 py-2.5 text-xs tracking-[0.25em] uppercase transition-colors ${tab === 'estratégia' ? 'text-gold border-b-2 border-gold -mb-px' : 'text-white/30 hover:text-white/60'}`}>
-            Estratégia
-          </button>
-          <button onClick={() => setTab('crescimento')}
-            className={`px-4 py-2.5 text-xs tracking-[0.25em] uppercase transition-colors ${tab === 'crescimento' ? 'text-gold border-b-2 border-gold -mb-px' : 'text-white/30 hover:text-white/60'}`}>
-            Crescimento
-          </button>
-        </div>
-
-        {/* Botão Adicionar */}
-        {(tab === 'receitas' || tab === 'despesas') && (
-          <button
-            onClick={() => openModal(tab === 'receitas' ? 'receita' : 'despesa')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs tracking-widest uppercase transition-all border ${
-              tab === 'receitas'
-                ? 'border-green-500/30 bg-green-500/10 text-green-400 hover:bg-green-500/20'
-                : 'border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20'
-            }`}
-          >
-            <span className="text-base leading-none">+</span>
-            {tab === 'receitas' ? 'Receita' : 'Despesa'}
-          </button>
-        )}
-      </div>
+      <div id="fin-conteudo" className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 pb-20">
 
       {/* ── RESUMO ── */}
       {tab === 'resumo' && (
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-white/[0.06] overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-white/[0.06]">
-                  <th className="text-left px-5 py-3 text-[10px] tracking-[0.3em] text-white/30 uppercase font-normal">Mês</th>
-                  <th className="text-right px-5 py-3 text-[10px] tracking-[0.3em] text-green-400/60 uppercase font-normal">Receitas</th>
-                  <th className="text-right px-5 py-3 text-[10px] tracking-[0.3em] text-red-400/60 uppercase font-normal">Despesas</th>
-                  <th className="text-right px-5 py-3 text-[10px] tracking-[0.3em] text-white/30 uppercase font-normal">Saldo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {resumo.map((r, i) => {
-                  const s = r.receitas - r.despesas
-                  return (
-                    <tr key={r.mes} className={`border-b border-white/[0.04] ${i % 2 === 0 ? 'bg-white/[0.01]' : ''}`}>
-                      <td className="px-5 py-3 text-white/70">{r.mes}</td>
-                      <td className="px-5 py-3 text-right text-green-400/80 font-mono">{fmt(r.receitas)} €</td>
-                      <td className="px-5 py-3 text-right text-red-400/80 font-mono">{fmt(r.despesas)} €</td>
-                      <td className={`px-5 py-3 text-right font-mono font-semibold ${s >= 0 ? 'text-gold' : 'text-red-400'}`}>
-                        {s >= 0 ? '+' : ''}{fmt(s)} €
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-white/[0.1] bg-white/[0.03]">
-                  <td className="px-5 py-3 text-[10px] tracking-[0.3em] text-white/40 uppercase font-semibold">Total</td>
-                  <td className="px-5 py-3 text-right text-green-400 font-mono font-bold">{fmt(totalReceitas)} €</td>
-                  <td className="px-5 py-3 text-right text-red-400 font-mono font-bold">{fmt(totalDespesas)} €</td>
-                  <td className={`px-5 py-3 text-right font-mono font-bold ${saldo >= 0 ? 'text-gold' : 'text-red-400'}`}>{saldo >= 0 ? '+' : ''}{fmt(saldo)} €</td>
-                </tr>
-              </tfoot>
-            </table>
+        <PainelResumo
+          ano={anoNum}
+          resumo12={resumo12}
+          receitas={allReceitas}
+          despesas={allDespesas}
+          metaMensal={metaMensal}
+          metaAnual={metaAnualSim}
+          mesAtualIdx={mesAtualIdx}
+          anoAtual={anoAtual}
+          proj={podeProjetar && mesesFuturos > 0 ? { receitas: projReceitas, despesas: projDespesas, saldo: projSaldo, avgRec: avgRecMes, avgDesp: avgDespMes, mesesFuturos, mesesDecorridos } : null}
+          onMes={irParaMes}
+          onAdd={(tipo, mes) => openModal(tipo, mes)}
+        />
+      )}
+
+      <div className="fin-antigo">
+      {/* Barra do separador: adicionar */}
+      {(tab === 'receitas' || tab === 'despesas') && (
+        <div className="flex items-end justify-between gap-4 flex-wrap mb-6">
+          <div>
+            <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">{tab === 'receitas' ? 'Entradas' : 'Saídas'}</p>
+            <h2 className="font-semibold text-white text-[28px] leading-tight mt-1">{tab === 'receitas' ? `Receitas de ${ano}` : `Despesas de ${ano}`}</h2>
           </div>
-
-          {/* ── Previsão de Fecho de Ano ── */}
-          {podeProjetar && mesesFuturos > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-white/[0.06]" />
-                <p className="text-[10px] tracking-[0.4em] text-white/20 uppercase">Previsão de Fecho de Ano</p>
-                <div className="h-px flex-1 bg-white/[0.06]" />
-              </div>
-              <p className="text-[10px] text-white/20 text-center">
-                Baseado na média dos últimos {mesesDecorridos} {mesesDecorridos === 1 ? 'mês' : 'meses'} · {mesesFuturos} {mesesFuturos === 1 ? 'mês restante' : 'meses restantes'} a projetar
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-2xl border border-green-500/20 bg-green-500/5 p-5">
-                  <p className="text-[9px] tracking-[0.3em] text-green-400/50 uppercase mb-1">Receitas Previstas</p>
-                  <p className="text-2xl font-light text-green-400">{fmt(projReceitas)}</p>
-                  <p className="text-[9px] text-green-400/30 mt-1">€ no final do ano</p>
-                  <p className="text-[9px] text-white/20 mt-2">média {fmt(avgRecMes)} €/mês</p>
-                </div>
-                <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
-                  <p className="text-[9px] tracking-[0.3em] text-red-400/50 uppercase mb-1">Despesas Previstas</p>
-                  <p className="text-2xl font-light text-red-400">{fmt(projDespesas)}</p>
-                  <p className="text-[9px] text-red-400/30 mt-1">€ no final do ano</p>
-                  <p className="text-[9px] text-white/20 mt-2">média {fmt(avgDespMes)} €/mês</p>
-                </div>
-                <div className={`rounded-2xl border p-5 ${projSaldo >= 0 ? 'border-gold/30 bg-gold/5' : 'border-red-500/30 bg-red-500/5'}`}>
-                  <p className="text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Saldo Previsto</p>
-                  <p className={`text-2xl font-light ${projSaldo >= 0 ? 'text-gold' : 'text-red-400'}`}>{projSaldo >= 0 ? '+' : ''}{fmt(projSaldo)}</p>
-                  <p className={`text-[9px] mt-1 ${projSaldo >= 0 ? 'text-gold/30' : 'text-red-400/30'}`}>€ no final do ano</p>
-                  <p className="text-[9px] text-white/20 mt-2 italic">estimativa linear</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Badge ano completo */}
-          {anoNum < anoAtual && (
-            <div className="flex items-center justify-center gap-2 py-3">
-              <span className="text-[10px] tracking-[0.3em] text-gold/40 uppercase px-4 py-1.5 border border-gold/20 rounded-full">
-                ✓ Ano Completo
-              </span>
-            </div>
-          )}
+          <button
+            onClick={() => openModal(tab === 'receitas' ? 'receita' : 'despesa')}
+            className="inline-flex items-center gap-2.5 border border-[#C9A84C]/70 bg-[#C9A84C]/15 hover:bg-[#C9A84C]/30 px-6 py-3 text-[14px] font-semibold tracking-[0.18em] uppercase text-white transition-all shadow-[0_0_34px_-12px_rgba(201,168,76,0.7)]"
+          >
+            {tab === 'receitas' ? 'Nova receita' : 'Nova despesa'}
+            <svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" strokeWidth="2.4" strokeLinecap="round" className="w-4 h-4" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+          </button>
         </div>
       )}
 
@@ -1067,7 +990,7 @@ export default function FinancasAnoPage({ params }: Props) {
                   {resumo.map((r, i) => (
                     <Cell
                       key={i}
-                      fill={metaMensal > 0 && r.receitas >= metaMensal ? 'rgba(74,222,128,0.85)' : 'rgba(74,222,128,0.55)'}
+                      fill={metaMensal > 0 && r.receitas >= metaMensal ? 'rgba(184,150,62,1)' : 'rgba(184,150,62,0.7)'}
                     />
                   ))}
                 </Bar>
@@ -1126,7 +1049,7 @@ export default function FinancasAnoPage({ params }: Props) {
           {receitasPorMes.map(({ mes, items }) => {
             const subtotal = items.reduce((s, r) => s + r.valor, 0)
             return (
-              <div key={mes} className="rounded-2xl border border-white/[0.06] overflow-hidden">
+              <div key={mes} id={`rec-${mes}`} className="scroll-mt-24 rounded-2xl border border-white/[0.06] overflow-hidden">
                 <div className="flex items-center justify-between px-5 py-3 bg-white/[0.03] border-b border-white/[0.06]">
                   <span className="text-xs tracking-[0.35em] text-white/60 uppercase font-medium">{mes}</span>
                   <div className="flex items-center gap-3">
@@ -1383,7 +1306,7 @@ export default function FinancasAnoPage({ params }: Props) {
                             className="h-full rounded-full"
                             style={{
                               width: `${(d.valor / maxValor) * 100}%`,
-                              background: `rgba(248,113,113,${0.75 - i * 0.06})`,
+                              background: `rgba(201,91,110,${0.9 - i * 0.06})`,
                             }}
                           />
                         </div>
@@ -1420,9 +1343,9 @@ export default function FinancasAnoPage({ params }: Props) {
                     const { receitas, despesas, saldo } = props.payload
                     return [
                       <span key="tip">
-                        <span style={{ color: '#4ade80' }}>Rec: {receitas.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span><br/>
-                        <span style={{ color: '#f87171' }}>Desp: {despesas.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span><br/>
-                        <span style={{ color: saldo >= 0 ? '#c9a84c' : '#f87171', fontWeight: 700 }}>Saldo: {saldo >= 0 ? '+' : ''}{saldo.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span>
+                        <span style={{ color: '#B8963E' }}>Rec: {receitas.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span><br/>
+                        <span style={{ color: '#e88a98' }}>Desp: {despesas.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span><br/>
+                        <span style={{ color: saldo >= 0 ? '#c9a84c' : '#e88a98', fontWeight: 700 }}>Saldo: {saldo >= 0 ? '+' : ''}{saldo.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span>
                       </span>,
                       ''
                     ]
@@ -1430,7 +1353,7 @@ export default function FinancasAnoPage({ params }: Props) {
                 />
                 <Bar dataKey="saldo" radius={[4,4,4,4]}>
                   {resumo.map((r, i) => (
-                    <Cell key={i} fill={r.receitas - r.despesas >= 0 ? 'rgba(74,222,128,0.65)' : 'rgba(248,113,113,0.65)'} />
+                    <Cell key={i} fill={r.receitas - r.despesas >= 0 ? 'rgba(184,150,62,0.85)' : 'rgba(201,91,110,0.85)'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -3390,9 +3313,12 @@ export default function FinancasAnoPage({ params }: Props) {
         )
       })()}
 
+      </div>
+      </div>
+
       {/* ── MODAL CUSTO FIXO ── */}
       {cfModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+        <div className="fin-modal fixed inset-0 z-50 flex items-center justify-center px-4">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setCfModalOpen(false)} />
           <div className="relative w-full max-w-sm bg-[#111] border border-orange-500/20 rounded-2xl p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-6">
@@ -3444,7 +3370,7 @@ export default function FinancasAnoPage({ params }: Props) {
 
       {/* ── MODAL ── */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+        <div className="fin-modal fixed inset-0 z-50 flex items-center justify-center px-4">
           {/* Overlay */}
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setModalOpen(false)} />
 
