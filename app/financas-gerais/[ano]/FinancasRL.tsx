@@ -244,8 +244,8 @@ const cartao = 'rounded-[22px] border border-[#C9A84C]/[0.14] bg-[#111111]/90'
 export function PainelResumo({ ano, resumo12, receitas, despesas, metaMensal, metaAnual, mesAtualIdx, anoAtual, proj, onMes, onAdd }: {
   ano: number
   resumo12: MesResumo[]
-  receitas: { tipo: string; valor: number; _eventoId?: string }[]
-  despesas: { item: string; valor: number }[]
+  receitas: { tipo: string; valor: number; mes: string; data?: string; info?: string; _eventoId?: string }[]
+  despesas: { item: string; valor: number; mes: string; data?: string; notas?: string; _eventoId?: string }[]
   metaMensal: number
   metaAnual: number
   mesAtualIdx: number
@@ -255,6 +255,15 @@ export function PainelResumo({ ano, resumo12, receitas, despesas, metaMensal, me
   onAdd: (tipo: 'receita' | 'despesa', mes?: string) => void
 }) {
   const [verTabela, setVerTabela] = useState(false)
+  // Mês aberto no painel (só esse mês, por cima do Resumo)
+  const [mesAberto, setMesAberto] = useState<string | null>(null)
+  useEffect(() => {
+    if (!mesAberto) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMesAberto(null) }
+    window.addEventListener('keydown', esc)
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', esc); document.body.style.overflow = '' }
+  }, [mesAberto])
   const totalRec = resumo12.reduce((s, m) => s + m.receitas, 0)
   const totalDesp = resumo12.reduce((s, m) => s + m.despesas, 0)
   const saldo = totalRec - totalDesp
@@ -305,7 +314,7 @@ export function PainelResumo({ ano, resumo12, receitas, despesas, metaMensal, me
 
       {/* ── 12 meses ── */}
       <section className="fin-sobe">
-        <TituloSecao etiqueta="Mês a mês" titulo="Os 12 meses de relance" sub="Toca num mês para ver as receitas desse mês."
+        <TituloSecao etiqueta="Mês a mês" titulo="Os 12 meses de relance" sub="Toca num mês para ver o que entrou e saiu nesse mês."
           direita={<div className="flex items-center gap-4 text-[12px] text-white/50">
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px]" style={{ background: COR_REC }} />Receitas</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-[3px]" style={{ background: COR_DESP }} />Despesas</span>
@@ -317,7 +326,7 @@ export function PainelResumo({ ano, resumo12, receitas, despesas, metaMensal, me
             const vazio = !m.receitas && !m.despesas
             const bateuMeta = metaMensal > 0 && m.receitas >= metaMensal
             return (
-              <button key={m.mes} onClick={() => (vazio ? onAdd('receita', m.mes) : onMes(m.mes))}
+              <button key={m.mes} onClick={() => (vazio ? onAdd('receita', m.mes) : setMesAberto(m.mes))}
                 className={`group relative text-left rounded-[18px] border p-4 transition-all duration-300 hover:-translate-y-1 overflow-hidden ${
                   e === 'agora' ? 'border-[#C9A84C]/70 bg-[#C9A84C]/[0.08] shadow-[0_0_34px_-16px_rgba(201,168,76,0.9)]'
                   : vazio ? 'border-dashed border-white/[0.08] bg-transparent hover:border-[#C9A84C]/35'
@@ -489,7 +498,7 @@ export function PainelResumo({ ano, resumo12, receitas, despesas, metaMensal, me
                 {comDados.map(r => {
                   const s = r.receitas - r.despesas
                   return (
-                    <tr key={r.mes} onClick={() => onMes(r.mes)} className="border-b border-white/[0.04] hover:bg-[#C9A84C]/[0.05] cursor-pointer transition-colors">
+                    <tr key={r.mes} onClick={() => setMesAberto(r.mes)} className="border-b border-white/[0.04] hover:bg-[#C9A84C]/[0.05] cursor-pointer transition-colors">
                       <td className="px-5 py-3 text-white/80">{r.mes}</td>
                       <td className="px-5 py-3 text-right text-white/80">{eur(r.receitas, 2)}</td>
                       <td className="px-5 py-3 text-right text-white/80">{eur(r.despesas, 2)}</td>
@@ -510,6 +519,87 @@ export function PainelResumo({ ano, resumo12, receitas, despesas, metaMensal, me
           </div>
         )}
       </section>
+
+      {/* ── Painel do mês ── */}
+      {mesAberto && (() => {
+        const rec = receitas.filter(r => r.mes === mesAberto).sort((a, b) => b.valor - a.valor)
+        const desp = despesas.filter(d => d.mes === mesAberto).sort((a, b) => b.valor - a.valor)
+        const tr = rec.reduce((s, r) => s + r.valor, 0)
+        const td = desp.reduce((s, d) => s + d.valor, 0)
+        const sm = tr - td
+        const idx = MESES.indexOf(mesAberto)
+        const vizinho = (d: number) => {
+          for (let i = idx + d; i >= 0 && i < 12; i += d) {
+            const m = resumo12[i]; if (m && (m.receitas || m.despesas)) return MESES[i]
+          }
+          return null
+        }
+        const ant = vizinho(-1), seg = vizinho(1)
+        const Linha = ({ titulo, sub, valor, cor, eventoId }: { titulo: string; sub?: string; valor: number; cor: string; eventoId?: string }) => {
+          const corpo = (
+            <>
+              <span className="w-1 self-stretch rounded-full shrink-0" style={{ background: cor }} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] text-white truncate">{titulo}</span>
+                {sub && <span className="block text-[12px] text-white/40 truncate">{sub}</span>}
+              </span>
+              <span className="shrink-0 text-[14px] font-semibold text-white tabular-nums">{eur(valor, 2)}</span>
+              {eventoId && <span className="shrink-0 text-white/25 group-hover:text-[#C9A84C]">→</span>}
+            </>
+          )
+          const cls = 'group flex items-center gap-3 px-3 py-2.5 rounded-[12px] hover:bg-white/[0.03] transition-colors'
+          return eventoId
+            ? <Link href={`/eventos-2026/${eventoId}?ano=${ano}`} className={cls}>{corpo}</Link>
+            : <div className={cls}>{corpo}</div>
+        }
+        return (
+          <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:px-4" style={{ margin: 0 }} role="dialog" aria-modal="true" aria-label={`${mesAberto} ${ano}`}>
+            <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setMesAberto(null)} />
+            <div className="fin-sobe relative w-full sm:max-w-3xl max-h-[92vh] flex flex-col rounded-t-[22px] sm:rounded-[22px] border border-[#C9A84C]/30 bg-[#0d0d0d] shadow-[0_0_60px_-20px_rgba(201,168,76,0.5)] font-cond">
+              {/* Topo */}
+              <div className="px-5 sm:px-7 pt-5 pb-4 border-b border-white/[0.07]">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <button disabled={!ant} onClick={() => ant && setMesAberto(ant)} className="w-8 h-8 rounded-full border border-white/10 text-white/60 hover:text-[#C9A84C] hover:border-[#C9A84C]/40 disabled:opacity-25 transition-colors" aria-label="Mês anterior">‹</button>
+                    <button disabled={!seg} onClick={() => seg && setMesAberto(seg)} className="w-8 h-8 rounded-full border border-white/10 text-white/60 hover:text-[#C9A84C] hover:border-[#C9A84C]/40 disabled:opacity-25 transition-colors" aria-label="Mês seguinte">›</button>
+                  </div>
+                  <button onClick={() => setMesAberto(null)} className="w-9 h-9 rounded-full text-white/50 hover:text-white hover:bg-white/[0.06] text-2xl leading-none" aria-label="Fechar">×</button>
+                </div>
+                <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C] mt-3">{ano}</p>
+                <h3 className="font-bold uppercase text-white text-[40px] sm:text-[52px] leading-none">{mesAberto}</h3>
+                <div className="grid grid-cols-3 gap-3 mt-4">
+                  {[
+                    { l: 'Receitas', v: tr, cor: COR_REC },
+                    { l: 'Despesas', v: td, cor: COR_DESP },
+                    { l: 'Saldo', v: sm },
+                  ].map(x => (
+                    <div key={x.l} className="rounded-[14px] border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-[11px] text-white/45">{x.cor && <span className="w-2 h-2 rounded-[2px]" style={{ background: x.cor }} />}{x.l}</p>
+                      <p className={`font-semibold text-[17px] sm:text-[20px] tabular-nums mt-0.5 ${x.l === 'Saldo' ? (sm >= 0 ? 'text-[#C9A84C]' : 'text-[#e88a98]') : 'text-white'}`}>{x.l === 'Saldo' && sm > 0 ? '+' : ''}{eur(x.v)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {/* Listas */}
+              <div className="overflow-y-auto px-3 sm:px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-5">
+                {[
+                  { t: 'Receitas', n: rec.length, tipo: 'receita' as const, linhas: rec.map((r, i) => <Linha key={i} titulo={r.info || r.tipo} sub={[r.tipo, r.data].filter(Boolean).join(' · ')} valor={r.valor} cor={COR_REC} eventoId={r._eventoId} />) },
+                  { t: 'Despesas', n: desp.length, tipo: 'despesa' as const, linhas: desp.map((d, i) => <Linha key={i} titulo={d.item} sub={[d.notas, d.data].filter(Boolean).join(' · ')} valor={d.valor} cor={COR_DESP} eventoId={d._eventoId} />) },
+                ].map(c => (
+                  <div key={c.t}>
+                    <div className="flex items-center justify-between px-3 mb-1">
+                      <p className="text-[12px] font-semibold tracking-[0.18em] uppercase text-white/70">{c.t} <span className="text-white/30">{c.n}</span></p>
+                      <button onClick={() => { const m = mesAberto; setMesAberto(null); onAdd(c.tipo, m) }}
+                        className="text-[12px] tracking-[0.12em] uppercase text-[#C9A84C] hover:text-white transition-colors">+ Adicionar</button>
+                    </div>
+                    {c.linhas.length ? c.linhas : <p className="px-3 py-2 text-[13px] text-white/30">Nada neste mês.</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }
