@@ -31,4 +31,5 @@ export const CAPAS: Record<string, string> = {
   ...Object.fromEntries(REELS_FIXOS.map(r => [r.vimeo, r.capa])),
   '1246741648': '/reels/prewedding.jpg', // Pre wedding
   '1246761907': '/reels/bts-adraga.jpg', // Bts adraga
+  '1253251562': '/reels/casamentos-2028.jpg', // Casamentos 2028
 }
