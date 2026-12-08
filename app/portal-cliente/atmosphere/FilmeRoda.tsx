@@ -641,6 +641,7 @@ body.fr-modal .rl-barra, body.fr-modal .guia-fab { opacity: 0; pointer-events: n
   .fr-sobre .corpo > div { font-size: 15.5px; }
   .fr-fim { padding: 80px 20px 40px; }
   .fr-num { font-size: 84px; }
+  .fr-num.fr-num-txt { font-size: 52px; }
   .fr-chip { font-size: 10px; padding: 7px 11px; }
 }
 @media (max-width: 640px) {
