@@ -14,6 +14,7 @@ export type Pag = {
   valor_liquidado: number | null
   data_pagamento: string | null
   confirmado?: boolean
+  created_at?: string | null
 }
 
 const ADJ = 400
@@ -34,6 +35,8 @@ export type Estado = ReturnType<typeof calcular>
 const FASES_ORDEM = ['ADJUDICAÇÃO', 'REFORÇO', 'FINAL']
 
 function calcular(pagamentos: Pag[], total: number, dataEvento: string) {
+  // Sem data de pagamento (registos antigos): usa a data em que foi registado
+  pagamentos = pagamentos.map(p => ({ ...p, data_pagamento: p.data_pagamento || (p.created_at ? p.created_at.slice(0, 10) : null) }))
   const porData = (a: Pag, b: Pag) => String(a.data_pagamento).localeCompare(String(b.data_pagamento))
   // Só os confirmados contam como pagos; os por confirmar aparecem à parte
   const confirmados = pagamentos.filter(p => p.confirmado !== false).sort(porData)

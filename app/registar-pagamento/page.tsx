@@ -66,7 +66,7 @@ function RegistarPagamentoInner() {
 
   // Estado dos pagamentos (só para os próprios noivos ou admin; o total vem do portal em ?total=)
   const totalParam = Number(params.get('total') ?? '') > 0 ? Number(params.get('total')) : 0
-  const { estado, adicionarLocal } = useEstadoPagamentos(refParam, totalParam, dataParam)
+  const { estado, adicionarLocal, carregado } = useEstadoPagamentos(refParam, totalParam, dataParam)
   const [novoId, setNovoId] = useState<string | undefined>()
   const temEstado = !!estado && totalParam > 0
   // Sem ?fase/?valor no link: começa já com o próximo pagamento em falta
@@ -187,6 +187,16 @@ function RegistarPagamentoInner() {
       <span className="absolute -top-3 right-[118px] translate-x-1/2 w-6 h-6 rounded-full bg-[#0b0a08]" />
       <span className="absolute -bottom-3 right-[118px] translate-x-1/2 w-6 h-6 rounded-full bg-[#0b0a08]" />
     </div>
+  )
+
+  /* ─────────── A carregar o estado (evita mostrar o formulário simples e depois saltar) ─────────── */
+  if (totalParam > 0 && refParam && !carregado) return (
+    <main className="rp min-h-screen bg-[#0b0a08] text-white grid place-items-center">
+      <div className="flex flex-col items-center gap-4 rp-entra">
+        <span className="w-9 h-9 rounded-full border-2 border-[#d8be93]/25 border-t-[#d8be93] animate-spin" />
+        <p className="text-[11px] tracking-[0.3em] uppercase text-white/45">A carregar os pagamentos</p>
+      </div>
+    </main>
   )
 
   /* ─────────── Sucesso com a grelha atualizada ─────────── */

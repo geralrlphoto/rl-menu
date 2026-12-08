@@ -27,7 +27,7 @@ export async function GET(req: Request) {
 
   const { data, error } = await db()
     .from('pagamentos_noivos')
-    .select('id, nome_noivos, referencia, data_casamento, data_pagamento, fase_pagamento, metodo_pagamento, valor_liquidado, atualizado, confirmado')
+    .select('id, nome_noivos, referencia, data_casamento, data_pagamento, fase_pagamento, metodo_pagamento, valor_liquidado, atualizado, confirmado, created_at')
     .in('referencia', variants)
     .order('created_at', { ascending: true })
 
@@ -49,6 +49,7 @@ export async function GET(req: Request) {
     valor_liquidado:  row.valor_liquidado,
     atualizado:       row.atualizado,
     confirmado:       row.confirmado ?? false,
+    created_at:       row.created_at,
   }))
 
   return NextResponse.json({ payments })
