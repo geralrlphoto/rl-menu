@@ -86,7 +86,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
   const pctPrazo = filmeEntregue ? 100 : casamento ? Math.round(Math.min(dias, uteisEntre(dia(casamento), hoje)) / dias * 100) : 0
   const faltaDias = previsto ? Math.max(0, Math.ceil((previsto.getTime() - hoje.getTime()) / 864e5)) : 0
 
-  // Capas: og:image do Vimeo/YouTube; sem ela, a imagem do cartão no Notion ou a foto do casal
+  // Capas: og:image do Vimeo/YouTube; sem ela, a foto do casal (as imagens de modelo do Notion não se usam)
   const [capas, setCapas] = useState<Record<string, string>>({})
   const chave = videos.map(v => v.url ?? '').join('|')
   useEffect(() => {
@@ -97,7 +97,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
     return () => { vivo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave])
-  const capaDe = (v: VideoRL) => (v.url && capas[v.url]) || v.capa || heroUrl || null
+  const capaDe = (v: VideoRL) => (v.url && capas[v.url]) || heroUrl || null
 
   // Testemunho (nota + palavras), o mesmo que a "nota ao filme"
   const [teste, setTeste] = useState<{ nota: number; comentario: string } | null>(null)
@@ -474,7 +474,7 @@ const CSS = `
   box-shadow: 0 40px 80px -20px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.1); backface-visibility: hidden; will-change: transform, opacity; user-select: none; outline: none; }
 .fr-card img, .fr-sem-capa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .fr-sem-capa { background: radial-gradient(circle at 50% 40%, rgba(216,190,147,.18), #111 70%); }
-.fr-card.espera img { filter: grayscale(1) brightness(.4) contrast(1.1); }
+.fr-card.espera img { filter: grayscale(1) brightness(.5) contrast(1.05); }
 .fr-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,.75)); }
 .fr-tag { position: absolute; z-index: 2; left: calc(var(--cw, 196px) * .07); bottom: calc(var(--cw, 196px) * .07); right: calc(var(--cw, 196px) * .07); display: flex; justify-content: space-between; align-items: end; gap: 6px; }
 .fr-tag b { font-weight: 500; font-size: clamp(10px, calc(var(--cw, 196px) * .087), 17px); line-height: 1.15; letter-spacing: -.01em; color: #fff; }
