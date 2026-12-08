@@ -134,6 +134,25 @@ export function FotosRoda(props: {
     return () => { vivo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chaveCapas])
+  // ── Amostra de cada galeria (3 fotos que vão trocando + número de fotos), como no protótipo ──
+  const fonteDe = (g: Galeria) => ehGaleriaWfolio(g.url) ? g.url! : g.key === 'convidados' && g.url ? (ehGaleriaWfolio(urlDe('galerias')) ? urlDe('galerias') : props.exemplo ? EXEMPLO.galerias : null) : null
+  const [amostras, setAmostras] = useState<Record<string, { n: number; fotos: string[] }>>({})
+  const chaveAmostras = galerias.map(g => `${g.key}:${fonteDe(g) ?? ''}`).join('|')
+  useEffect(() => {
+    let vivo = true
+    for (const g of galerias) {
+      const u = fonteDe(g)
+      if (!u) continue
+      fetch(`/api/fotos-selecao-amostra?url=${encodeURIComponent(u)}`).then(r => r.json()).then(d => {
+        if (vivo && d?.ok && d.fotos?.length) setAmostras(a => ({ ...a, [g.key]: { n: d.n, fotos: d.fotos } }))
+      }).catch(() => {})
+    }
+    return () => { vivo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveAmostras])
+  const [tic, setTic] = useState(0)
+  useEffect(() => { const t = setInterval(() => setTic(k => k + 1), 2600); return () => clearInterval(t) }, [])
+
   const capaDe = (g: Galeria) => capas[g.key] ?? (g.key === 'convidados' ? capas.galerias : undefined) ?? (g.key === 'album' ? capas.selecao : undefined) ?? props.heroUrl ?? null
 
   // ── Estado de cada galeria (mesmas regras do FotografiasView) ──
@@ -346,9 +365,11 @@ export function FotosRoda(props: {
                         className={`fr-card fo-card${x.url ? '' : ' espera'}${e.tom === 'agora' ? ' agora' : ''}${i === ativo ? ' ativo' : ''}`}
                         onClick={() => escolher(i)} onKeyDown={ev => { if (ev.key === 'Enter') escolher(i) }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {capa ? <img src={capa} alt="" draggable={false} referrerPolicy="no-referrer" /> : <div className="fr-sem-capa" />}
+                        {amostras[x.key]
+                          ? <div className="fo-pilha">{amostras[x.key].fotos.map((f, k, l) => <img key={f} src={f} alt="" draggable={false} referrerPolicy="no-referrer" className={!x.url || k === (tic + i) % l.length ? 'on' : ''} />)}</div>
+                          : capa ? <img src={capa} alt="" draggable={false} referrerPolicy="no-referrer" /> : <div className="fr-sem-capa" />}
                         {!x.url && <div className="fr-cadeado">{cadeado}</div>}
-                        <div className="fr-tag"><b>{x.nome}</b><span className="fr-bolinha" /></div>
+                        <div className="fr-tag"><b>{x.nome}{x.url && amostras[x.key]?.n ? <small>{amostras[x.key].n} fotos</small> : null}</b><span className="fr-bolinha" /></div>
                       </div>
                     )
                   })}
@@ -504,6 +525,9 @@ const CSS_FOTOS = `
 .fo .fo-pista { position: relative; height: 100%; margin: 0 auto; perspective: 900px; perspective-origin: 50% 48%; }
 .fo .fo-card .fr-tag b { font-size: clamp(14px, calc(var(--cw, 180px) * .105), 19px); }
 .fo .fo-card .fr-tag { left: 10%; right: 10%; bottom: 8%; }
+.fo .fo-pilha img { opacity: 0; transition: opacity 1.2s; }
+.fo .fo-pilha img.on { opacity: 1; }
+.fo .fo-card .fr-tag small { display: block; margin-top: 4px; font: 500 clamp(9px, calc(var(--cw, 180px) * .058), 11px) 'Geist Mono', ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); }
 .fo .fo-card.agora .fr-bolinha { background: var(--fr-ouro); box-shadow: 0 0 10px var(--fr-ouro); animation: fr-pulsar 2s infinite; }
 .fo .fr-estado.fo-agora { color: var(--fr-ouro); border-color: rgba(216,190,147,.45); background: rgba(216,190,147,.08); }
 .fo .fo-vidro { background: rgba(0,0,0,.45) !important; backdrop-filter: blur(8px); }
