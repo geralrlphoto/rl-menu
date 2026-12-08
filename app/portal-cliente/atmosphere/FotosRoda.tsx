@@ -12,6 +12,7 @@ import { CSS_RODA } from './FilmeRoda'
 import { ComoEscolherButton, type FotografiasCard } from './FotografiasView'
 import { SelecaoGaleria, type EstadoSelecao } from './SelecaoGaleria'
 import { ehGaleriaWfolio } from '@/lib/wfolioGaleria'
+import { linkPublico } from '@/lib/site-url'
 
 const PASSO = 20
 const dia = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00Z')
@@ -305,7 +306,7 @@ export function FotosRoda(props: {
   // Partilhar uma galeria (ou a página dos convidados)
   const [copiado, setCopiado] = useState<string | null>(null)
   async function partilhar(x: Galeria) {
-    const url = x.url!.startsWith('/') ? window.location.origin + x.url : x.url!
+    const url = x.url!.startsWith('/') ? linkPublico(x.url!) : x.url!   // sempre portal.rlphotovideo.pt, mesmo aberto pela Vercel
     const texto = x.key === 'convidados'
       ? `Olá! Já podem ver e adquirir as fotografias do nosso ${evento} aqui: ${url}`
       : `Olá! Já podem ver as fotografias do nosso ${evento} aqui: ${url}`
