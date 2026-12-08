@@ -535,7 +535,8 @@ export const CSS_RODA = `
 @keyframes fr-barra { from { width: 0 } }
 .fr-mini { display: grid; grid-template-columns: auto auto 1fr; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); }
 .fr-mini div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.fr-mini div + div { padding-left: 12px; border-left: 1px solid rgba(255,255,255,.1); }
+.fr-mini div + div { padding-left: 14px; border-left: 1px solid rgba(255,255,255,.1); }
+.fr-mini div:not(:last-child) { padding-right: 14px; }
 .fr-mini b { font-weight: 400; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; color: #fff; overflow: hidden; text-overflow: ellipsis; }
 .fr-mini div > span { font-size: 11.5px; color: var(--fr-t); }
 .fr-sub { margin: 10px 4px 0; color: rgba(255,255,255,.45) !important; }
