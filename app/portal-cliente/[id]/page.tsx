@@ -15,6 +15,7 @@ import '../atmosphere/atmosphere.css'
 import { PortalShell, SidebarCouple, SidebarNav, SidebarMiniCountdown, CaixaBloqueio, useTemaRL, type SidebarNavItem } from '../atmosphere/PortalShell'
 import { PagamentosRL } from '../atmosphere/PagamentosRL'
 import { FilmeRL, type VideoRL } from '../atmosphere/FilmeRL'
+import { FilmeRoda } from '../atmosphere/FilmeRoda'
 import { BriefingTopoRL } from '../atmosphere/BriefingTopoRL'
 import { SatisfacaoRL } from '../atmosphere/SatisfacaoRL'
 import { CronogramaRL, type EtapaRL } from '../atmosphere/CronogramaRL'
@@ -678,6 +679,9 @@ export function FilmeAcoes({ settings }: { settings?: any }) {
 }
 
 const PORTAL_PAGE_ID = '311220116d8a80d29468e817ae7bb79f'
+
+// O Nosso Filme em roda (FilmeRoda): em teste só nestes portais
+const FILME_RODA_REFS = ['CAS_148_26_RL']
 
 // Sub-paginas onde o texto introdutorio aparece dentro de um dropdown.
 // Em teste apenas nesta pagina; para alargar a todos os portais, trocar a
@@ -2598,6 +2602,27 @@ function PortalSubPageContent() {
     // Texto introdutório (parágrafos antes do primeiro cartão de vídeo), dentro do dropdown
     const _primeiroCard = blocks.findIndex(b => findCalloutCards([b]).length > 0)
     const _intro = blocks.filter((b, k) => (_primeiroCard === -1 || k < _primeiroCard) && b.type === 'paragraph' && plainText(b.paragraph?.rich_text ?? []).trim())
+    // Versão nova em roda: em teste só nestes portais
+    const _refFilme = String(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '').toUpperCase()
+    if (FILME_RODA_REFS.includes(_refFilme)) {
+      return (
+        <PortalShell sidebar={_atmSidebar} headerRight={<NoivosNotificationsBell notifs={portalSettingsObj?.noivos_notifications ?? []} refKey={portalRef || refParam || 'portal'} />}>
+          <FilmeRoda
+            title={title}
+            heroUrl={dpEffectivePhoto || _atmEffectiveHeader}
+            backHref={_atmBackHref}
+            videos={_videos}
+            dataCasamento={String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10) || null}
+            proposta={eventoData?.proposta ?? propostaData?.nome ?? null}
+            intro={_intro.length > 0 ? <NotionBlocks blocks={_intro} hiddenNav={settings.hiddenNav} /> : undefined}
+            paginaConvidados={portalRowId ? `https://portal.rlphotovideo.pt/convidados/${portalRowId}/filme` : null}
+            estreia={portalSettingsObj?.wedding_film_estreia ?? null}
+            referencia={portalSettingsObj?.referencia ?? refParam ?? portalRef ?? null}
+            downloadUrl={portalSettingsObj?.downloadUrl || portalSettingsObj?.galerias_url || null}
+          />
+        </PortalShell>
+      )
+    }
     return (
       <PortalShell sidebar={_atmSidebar} headerRight={<NoivosNotificationsBell notifs={portalSettingsObj?.noivos_notifications ?? []} refKey={portalRef || refParam || 'portal'} />}>
         <FilmeRL
