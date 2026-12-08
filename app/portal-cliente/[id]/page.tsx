@@ -681,11 +681,13 @@ export function FilmeAcoes({ settings }: { settings?: any }) {
 
 const PORTAL_PAGE_ID = '311220116d8a80d29468e817ae7bb79f'
 
-// O Nosso Filme em roda (FilmeRoda): em teste só nestes portais
+// O Nosso Filme em roda (FilmeRoda): ligado em todos os portais do tema RL desde 2026-12-08
+const FILME_RODA_TODOS = true
 const FILME_RODA_REFS = ['CAS_148_26_RL']
 // Portais de teste que mostram sempre os vídeos de exemplo (do CAS_064_27_RL)
 const FILME_EXEMPLO_REFS = ['CAS_148_26_RL']
-// Fotografias em roda (FotosRoda): em teste só nestes portais
+// Fotografias em roda (FotosRoda): ligado em todos os portais do tema RL desde 2026-12-08
+const FOTOS_RODA_TODOS = true
 const FOTOS_RODA_REFS = ['CAS_148_26_RL']
 // Portais de teste que mostram galerias de exemplo (de outros noivos) onde faltam links
 const FOTOS_EXEMPLO_REFS = ['CAS_148_26_RL']
@@ -2613,7 +2615,7 @@ function PortalSubPageContent() {
     const _intro = blocks.filter((b, k) => (_primeiroCard === -1 || k < _primeiroCard) && b.type === 'paragraph' && plainText(b.paragraph?.rich_text ?? []).trim())
     // Versão nova em roda: em teste só nestes portais
     const _refFilme = String(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '').toUpperCase()
-    if (FILME_RODA_REFS.includes(_refFilme)) {
+    if (FILME_RODA_TODOS || FILME_RODA_REFS.includes(_refFilme)) {
       return (
         <PortalShell sidebar={_atmSidebar} headerRight={<NoivosNotificationsBell notifs={portalSettingsObj?.noivos_notifications ?? []} refKey={portalRef || refParam || 'portal'} />}>
           <FilmeRoda
@@ -3251,7 +3253,7 @@ function PortalSubPageContent() {
 
     // Versão nova em roda: em teste só nestes portais
     const _refFotos = String(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '').toUpperCase()
-    if (temaRL && FOTOS_RODA_REFS.includes(_refFotos)) {
+    if (temaRL && (FOTOS_RODA_TODOS || FOTOS_RODA_REFS.includes(_refFotos))) {
       return (
         <PortalShell sidebar={_atmSidebar} headerRight={<NoivosNotificationsBell notifs={portalSettingsObj?.noivos_notifications ?? []} refKey={portalRef || refParam || 'portal'} />}>
           <FotosRoda
