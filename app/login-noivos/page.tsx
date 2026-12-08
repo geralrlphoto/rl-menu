@@ -6,8 +6,8 @@ import { RodaFotos, CSS_LOGIN } from './RodaFotos'
 
 /* RL PHOTO.VIDEO · Acesso ao Portal dos noivos
  *
- * Entrada: fotos do portfólio a girar numa roda (~2 s) que se desenrola numa parede
- * inclinada à esquerda (RodaFotos.tsx); à direita o formulário. Marfim e dourado.
+ * Entrada: parede inclinada de fotos do portfólio
+ * à esquerda (RodaFotos.tsx); à direita o formulário. Marfim e dourado.
  * Auth: POST /api/noivos-auth; recuperação: RecoverChatModal (/api/noivos-recover). */
 
 export default function NoivosLoginPage() {
@@ -113,7 +113,7 @@ function NoivosLoginInner() {
     setRecoverOpen(true)
   }
 
-  const [fase2, setFase2] = useState(false)
+  const [fase2, setFase2] = useState(true)
 
   return (
     <main className={`ln${fase2 ? ' fase2' : ''}`}>

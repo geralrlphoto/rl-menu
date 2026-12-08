@@ -1,28 +1,18 @@
 'use client'
 
-/* Intro do login dos noivos: fotos do portfólio a girar numa roda em leque (~2 s);
-   depois desenrolam-se numa parede inclinada que vai subindo devagar e desvanece
-   no topo. A mesma lista de transformações nos dois estados permite passar de um
-   ao outro com uma interpolação suave. */
+/* Login dos noivos: parede inclinada de fotos do portfólio que vai subindo devagar
+   e desvanece no topo. (A roda inicial saiu a 2026-12-08, a pedido do Rui.) */
 
 import { useEffect, useRef } from 'react'
 
 const FOTOS = Array.from({ length: 40 }, (_, i) => `/login-noivos/${String(i + 1).padStart(2, '0')}.jpg`)
 const COLS = 9, LINHAS = 8, N = COLS * LINHAS
 const CW = 150, CH = 200, GAP = 22
-export const INTRO = 2.0, PASSA = 1.6
 const ORDEM = Array.from({ length: N }, (_, i) => FOTOS[(i * 7 + Math.floor(i / COLS) * 3) % FOTOS.length])
 
 type P = { rx: number; rz: number; x: number; y: number; ry: number; tz: number; rr: number; s: number }
 const css = (p: P) => `rotateX(${p.rx}deg) rotateZ(${p.rz}deg) translate3d(${p.x}px, ${p.y}px, 0px) rotateY(${p.ry}deg) translateZ(${p.tz}px) rotateY(${p.rr}deg) scale(${p.s})`
-const mistura = (a: P, b: P, t: number): P => { const o = { ...a }; for (const k in a) (o as any)[k] = (a as any)[k] + ((b as any)[k] - (a as any)[k]) * t; return o }
-const suave = (t: number) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 
-function roda(i: number, giro: number, w: number): P {
-  const a = i / N * 360 + giro
-  // folhas em leque (como um ficheiro rotativo): o plano da foto contém o raio
-  return { rx: -16, rz: 0, x: 0, y: 0, ry: ((a % 360) + 540) % 360 - 180, tz: Math.min(w * .3, 360), rr: 90, s: w < 860 ? .78 : 1.35 }
-}
 function parede(i: number, deriva: number): P {
   const c = i % COLS, l = Math.floor(i / COLS)
   const W = COLS * (CW + GAP), H = LINHAS * (CH + GAP)
@@ -32,33 +22,19 @@ function parede(i: number, deriva: number): P {
   x = ((x + W / 2) % W + W) % W - W / 2
   return { rx: 46, rz: -32, x, y, ry: 0, tz: 0, rr: 0, s: 1 }
 }
-function giroEm(t: number) { const u = Math.min(t, INTRO + PASSA); return 70 * u + 450 * (1 - Math.exp(-u * 1.6)) / 1.6 }
 
 export function RodaFotos({ onFase2 }: { onFase2: () => void }) {
   const mundo = useRef<HTMLDivElement>(null)
-  const t0 = useRef(0)
-  const avisou = useRef(false)
   const cb = useRef(onFase2); cb.current = onFase2
 
   useEffect(() => {
     const els = Array.from(mundo.current?.children ?? []) as HTMLElement[]
-    const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches
-    t0.current = performance.now() - (reduzir ? (INTRO + PASSA) * 1000 : 0)
+    const t0 = performance.now()
+    cb.current()
     let raf = 0
     const quadro = (agora: number) => {
-      const t = (agora - t0.current) / 1000
-      const w = window.innerWidth
-      const deriva = Math.max(0, t - INTRO) * 22
-      const e = suave(Math.min(1, Math.max(0, (t - INTRO) / PASSA)))
-      if (t >= INTRO && !avisou.current) { avisou.current = true; cb.current() }
-      const vel = t < INTRO + PASSA ? 450 * Math.exp(-t * 1.6) + 70 : 0
-      const blur = Math.min(3, vel / 140) * (1 - e)
-      const giro = giroEm(t)
-      els.forEach((el, i) => {
-        const b = parede(i, deriva)
-        el.style.transform = css(e >= 1 ? b : mistura(roda(i, giro, w), b, e))
-        el.style.filter = blur > .15 ? `blur(${blur.toFixed(2)}px)` : ''
-      })
+      const deriva = (agora - t0) / 1000 * 22
+      els.forEach((el, i) => { el.style.transform = css(parede(i, deriva)) })
       raf = requestAnimationFrame(quadro)
     }
     raf = requestAnimationFrame(quadro)
@@ -66,18 +42,15 @@ export function RodaFotos({ onFase2 }: { onFase2: () => void }) {
   }, [])
 
   return (
-    <>
-      <div className="ln-palco">
-        <div className="ln-cena">
-          <div className="ln-mundo" ref={mundo}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {ORDEM.map((src, i) => <div key={i} className="ln-foto"><img src={src} alt="" draggable={false} /></div>)}
-          </div>
+    <div className="ln-palco">
+      <div className="ln-cena">
+        <div className="ln-mundo" ref={mundo}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {ORDEM.map((src, i) => <div key={i} className="ln-foto" style={{ transform: css(parede(i, 0)) }}><img src={src} alt="" draggable={false} /></div>)}
         </div>
-        <div className="ln-vinheta" />
       </div>
-      <button type="button" className="ln-saltar" onClick={() => { t0.current = performance.now() - (INTRO + PASSA) * 1000 }}>Saltar →</button>
-    </>
+      <div className="ln-vinheta" />
+    </div>
   )
 }
 
