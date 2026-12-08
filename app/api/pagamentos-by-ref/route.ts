@@ -33,8 +33,11 @@ export async function GET(req: Request) {
 
   if (error) return NextResponse.json({ payments: [] })
 
-  // Os noivos só veem (e o portal só conta) os pagamentos já confirmados por nós
-  const visiveis = ehAdmin(req) ? (data ?? []) : (data ?? []).filter(row => row.confirmado)
+  // Os noivos só veem (e o portal só conta) os pagamentos já confirmados por nós.
+  // ?pendentes=1 (página Registar Pagamento): também os por confirmar, marcados
+  // com confirmado=false, para não os voltarem a registar a pensar que falhou.
+  const comPendentes = searchParams.get('pendentes') === '1'
+  const visiveis = ehAdmin(req) || comPendentes ? (data ?? []) : (data ?? []).filter(row => row.confirmado)
   const payments = visiveis.map(row => ({
     id:               row.id,
     nome_noivos:      row.nome_noivos,

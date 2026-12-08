@@ -1,0 +1,59 @@
+/* Registar Pagamento: letras e animações (dourado suave dos noivos #d8be93) */
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&display=swap');
+
+.rp { font-family: 'Hanken Grotesk', sans-serif; }
+.rp-serif { font-family: 'Hanken Grotesk', sans-serif; font-weight: 300; letter-spacing: -0.035em; }
+.rp-serif em { font-style: normal; font-weight: 500; }
+
+@keyframes rp-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes rp-desliza { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes rp-desliza-volta { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes rp-abana { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes rp-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes rp-roda { to { transform: rotate(360deg); } }
+@keyframes rp-traco { to { stroke-dashoffset: 0; } }
+
+.rp-entra { animation: rp-entra 0.6s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
+.rp-desliza { animation: rp-desliza 0.45s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
+.rp-desliza-volta { animation: rp-desliza-volta 0.45s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
+.rp-abana { animation: rp-abana 0.4s ease-in-out; }
+.rp-flutua { animation: rp-flutua 2.6s ease-in-out infinite; }
+.rp-roda { animation: rp-roda 0.8s linear infinite; }
+
+/* Visto do sucesso: o círculo e o visto desenham-se */
+.rp-check-c { stroke-dasharray: 151; stroke-dashoffset: 151; animation: rp-traco 0.7s ease-out forwards; }
+.rp-check-v { stroke-dasharray: 40; stroke-dashoffset: 40; animation: rp-traco 0.4s 0.6s ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-entra, .rp-desliza, .rp-desliza-volta, .rp-abana, .rp-flutua { animation: none !important; }
+  .rp-check-c, .rp-check-v { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ── Grelha (bento) do estado dos pagamentos ── */
+.rp-bento {
+  background: radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,0.035), transparent 60%), #090908;
+  box-shadow: 0 40px 80px -40px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.rp-cartao-bento {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.05'/></svg>"),
+    linear-gradient(180deg, #171716 0%, #0f0f0e 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -28px rgba(0,0,0,0.9);
+}
+.rp-tracejado { background: repeating-linear-gradient(135deg, #2b2b2a 0 3px, #4a4a48 3px 5px); }
+@keyframes rp-cresce-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rp-cresce-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.fin-barra-rp { transform-origin: left; animation: rp-cresce-x 0.8s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
+.rp-sobe-barra { transform-origin: bottom; animation: rp-cresce-y 0.8s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
+@media (prefers-reduced-motion: reduce) { .fin-barra-rp, .rp-sobe-barra { animation: none !important; } }
+
+/* Pagamentos por confirmar: dourado tracejado */
+.rp-pendente {
+  background: repeating-linear-gradient(135deg, rgba(216,190,147,.55) 0 3px, rgba(216,190,147,.18) 3px 7px);
+  box-shadow: inset 0 0 0 1px rgba(216,190,147,.55);
+}
+@keyframes rp-pulso { 0%,100% { opacity: 1 } 50% { opacity: .72 } }
+.rp-pulso { animation: rp-pulso 2.2s ease-in-out infinite; }
+@keyframes rp-novo { from { background: rgba(216,190,147,.22) } to { background: rgba(216,190,147,.06) } }
+.rp-novo { animation: rp-novo 2.4s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .rp-pulso, .rp-novo { animation: none; } }

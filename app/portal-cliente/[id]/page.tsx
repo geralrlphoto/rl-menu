@@ -1598,6 +1598,8 @@ function PortalSubPageContent() {
     }
   }, [portalRef, refParam, searchParams])
   const [portalTotal, setPortalTotal] = useState(0)
+  // Sufixo &total= para os links do Registar Pagamento (proposta aceite → ficha do evento)
+  const totalRegistoQS = (() => { const t = portalTotal > 0 ? portalTotal : (eventoData ? (eventoData.valor_foto ?? 0) + (eventoData.valor_video ?? 0) : 0); return t > 0 ? `&total=${t}` : '' })
   const [portalFoto, setPortalFoto] = useState<number | null>(null)
   const [portalVideo, setPortalVideo] = useState<number | null>(null)
   const [portalExtras, setPortalExtras] = useState<number | null>(null)
@@ -2669,7 +2671,7 @@ function PortalSubPageContent() {
           backHref={_atmBackHref}
           total={_total || 0}
           pagamentos={pagamentos as any}
-          registarUrl={`/registar-pagamento?ref=${encodeURIComponent(_ref)}&noivos=${encodeURIComponent(_nomes)}&data=${encodeURIComponent(String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10))}`}
+          registarUrl={`/registar-pagamento?ref=${encodeURIComponent(_ref)}&noivos=${encodeURIComponent(_nomes)}&data=${encodeURIComponent(String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10))}${_total > 0 ? `&total=${_total}` : ''}`}
           ibanNode={<SolicitarIbanBtn pronto={Object.keys(portalSettingsObj ?? {}).length > 0} referencia={_ref} nomeNoivos={_nomes} />}
           comoPagar={(() => {
             // Um dropdown por título da página (ex.: Controlo de Pagamentos, Formas de Pagamento)
@@ -4703,7 +4705,7 @@ function PortalSubPageContent() {
                         'BLOG':                     { icon: '✍️', label: 'Ver Blog',             url: guiaLinks.blogUrl },
                         'FOTOS CONVIDADOS':          { icon: '📷', label: 'Solicitar Fotos',      url: guiaLinks.fotosConvidadosUrl },
                         'DADOS PARA CONTRATO - CPS': { icon: '📋', label: 'Preencher Dados',      url: withRef(guiaLinks.dadosContratoUrl) },
-                        'PAGAMENTOS/REGISTO':        { icon: '💳', label: 'Registar Pagamento',   url: `/registar-pagamento?ref=${encodeURIComponent(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '')}&noivos=${encodeURIComponent(nomeNoivos(eventoData?.cliente, portalSettingsObj?.noiva || eventoData?.nome_noiva, portalSettingsObj?.noivo || eventoData?.nome_noivo))}&data=${encodeURIComponent(String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10))}` },
+                        'PAGAMENTOS/REGISTO':        { icon: '💳', label: 'Registar Pagamento',   url: `/registar-pagamento?ref=${encodeURIComponent(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '')}&noivos=${encodeURIComponent(nomeNoivos(eventoData?.cliente, portalSettingsObj?.noiva || eventoData?.nome_noiva, portalSettingsObj?.noivo || eventoData?.nome_noivo))}&data=${encodeURIComponent(String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10))}${totalRegistoQS()}` },
                       }
                       // find the column_list that contains the 4 section callouts
                       const colListIdx = blocks.findIndex(b =>
@@ -5213,7 +5215,7 @@ function PortalSubPageContent() {
                         <NotionBlocks blocks={beforeNumerario} hiddenNav={settings.hiddenNav} backUrl={fromId ? `/portal-cliente/${fromId}?title=${encodeURIComponent(fromTitle ?? '')}${refParam ? `&portalRef=${encodeURIComponent(refParam)}` : ''}` : refParam ? `/portal-cliente/ref/${encodeURIComponent(refParam)}` : undefined} />
                         {numerarioIdx !== -1 && (
                           <div className="my-5 flex flex-wrap gap-3">
-                            <a href={`/registar-pagamento?ref=${encodeURIComponent(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '')}&noivos=${encodeURIComponent(nomeNoivos(eventoData?.cliente, portalSettingsObj?.noiva || eventoData?.nome_noiva, portalSettingsObj?.noivo || eventoData?.nome_noivo))}&data=${encodeURIComponent(String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10))}`} target="_blank" rel="noopener noreferrer"
+                            <a href={`/registar-pagamento?ref=${encodeURIComponent(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '')}&noivos=${encodeURIComponent(nomeNoivos(eventoData?.cliente, portalSettingsObj?.noiva || eventoData?.nome_noiva, portalSettingsObj?.noivo || eventoData?.nome_noivo))}&data=${encodeURIComponent(String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10))}${totalRegistoQS()}`} target="_blank" rel="noopener noreferrer"
                               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gold text-black font-semibold text-sm tracking-wide hover:bg-gold/80 transition-all">
                               Registar Pagamento
                             </a>
