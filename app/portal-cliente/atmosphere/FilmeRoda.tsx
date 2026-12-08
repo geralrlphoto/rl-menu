@@ -27,6 +27,9 @@ const quandoEstreia = (iso: string) => {
   return `${s.charAt(0).toUpperCase() + s.slice(1)} às ${h}`
 }
 
+/** Títulos do Notion vêm em maiúsculas: mostrar "Wedding Film", "Pré-Wedding", "Teaser/Trailer" */
+const nomeDe = (t: string) => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s/-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase()) : t
+
 type Tipo = 'sde' | 'pre' | 'teaser' | 'filme' | 'outro'
 const tipoDe = (v: VideoRL): Tipo => {
   const u = v.titulo.toUpperCase()
@@ -192,9 +195,9 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
   if (tem('pre')) etapas.push({ t: 'Pré-wedding', d: 'Antes do dia', feita: !!tem('pre')!.url })
   if (casamento) etapas.push({ t: batizado ? 'Batizado' : 'Casamento', d: dataPt(dia(casamento)), feita: dia(casamento) <= hoje })
   if (tem('sde')) etapas.push({ t: 'Same Day Edit', d: 'No próprio dia', feita: !!tem('sde')!.url })
-  if (tem('teaser')) etapas.push({ t: tem('teaser')!.titulo, d: 'Primeira peça', feita: !!tem('teaser')!.url })
+  if (tem('teaser')) etapas.push({ t: nomeDe(tem('teaser')!.titulo), d: 'Primeira peça', feita: !!tem('teaser')!.url })
   if (principal) etapas.push({
-    t: principal.titulo, feita: filmeEntregue, agora: !filmeEntregue,
+    t: nomeDe(principal.titulo), feita: filmeEntregue, agora: !filmeEntregue,
     d: filmeEntregue ? 'Entregue' : emEstreia && estreia ? `Estreia · ${quandoEstreia(estreia)}` : previsto ? `Em edição · até ${dataPt(previsto, false)}` : 'Em edição',
   })
 
@@ -209,7 +212,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
           </div>
           <div className="fr-topo">
             <a className="fr-voltar" href={backHref}>← Voltar</a>
-            <span className="fr-chip fr-mono"><span className="fr-ponto" />{filmeEntregue ? `${principal?.titulo ?? 'Filme'} entregue` : `${prontos} de ${N} ${N === 1 ? 'vídeo pronto' : 'vídeos prontos'}`}</span>
+            <span className="fr-chip fr-mono"><span className="fr-ponto" />{filmeEntregue ? `${principal ? nomeDe(principal.titulo) : 'Filme'} entregue` : `${prontos} de ${N} ${N === 1 ? 'vídeo pronto' : 'vídeos prontos'}`}</span>
           </div>
 
           <div className="fr-grid">
@@ -230,7 +233,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
                       {capaDe(x) ? <img src={capaDe(x)!} alt="" draggable={false} /> : <div className="fr-sem-capa" />}
                       {!x.url && <div className="fr-cadeado"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.3"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></div>}
                       {i === ativo && x.url && <div className="fr-play">▶</div>}
-                      <div className="fr-tag"><b>{x.titulo.replace(/\//g, '/​')}</b><span className="fr-bolinha" /></div>
+                      <div className="fr-tag"><b>{nomeDe(x.titulo).replace(/\//g, '/​')}</b><span className="fr-bolinha" /></div>
                     </div>
                   ))}
                 </div>
@@ -245,7 +248,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
 
             <aside className="fr-lado">
               <div className="fr-cartao fr-grande" style={{ animationDelay: '.15s' }}>
-                <div className="fr-mono fr-rot fr-topo-c"><span className="fr-ponto" />{principal?.titulo ?? (batizado ? 'O filme' : 'Wedding Film')}</div>
+                <div className="fr-mono fr-rot fr-topo-c"><span className="fr-ponto" />{principal ? nomeDe(principal.titulo) : (batizado ? 'O filme' : 'Wedding Film')}</div>
                 {filmeEntregue
                   ? <div className="fr-num fr-num-txt">Entregue</div>
                   : emEstreia && estreia
@@ -292,7 +295,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
             <div className="fr-rodape">
               <div>
                 <div className="fr-mono fr-rot">{ROTULO[tipoDe(aVer.v)]}</div>
-                <div className="nome">{aVer.v.titulo}</div>
+                <div className="nome">{nomeDe(aVer.v.titulo)}</div>
                 {(() => { const d = download(aVer.v, hoje); return <div className="fr-nota" style={{ color: d.cor }}>{d.txt}</div> })()}
               </div>
               <div className="fr-rod-bt">
@@ -352,7 +355,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
     return (
       <div className="fr-ficha">
         <div className="cima">
-          <div><div className="fr-linha"><span className="fr-mono fr-rot">{ROTULO[t]}</span>{estado}</div><div className="nome">{v.titulo}</div></div>
+          <div><div className="fr-linha"><span className="fr-mono fr-rot">{ROTULO[t]}</span>{estado}</div><div className="nome">{nomeDe(v.titulo)}</div></div>
           <div className="botoes">{botoes}</div>
         </div>
         <div className="dados">
@@ -399,7 +402,7 @@ function Testemunho({ v, referencia, antes, onGravado, onFechar }: { v: VideoRL;
   return (
     <div className="fr-caixa-t">
       <button className="fr-fechar" aria-label="Fechar" onClick={onFechar}>×</button>
-      <div className="fr-mono fr-rot">Testemunho · {v.titulo}</div>
+      <div className="fr-mono fr-rot">Testemunho · {nomeDe(v.titulo)}</div>
       <h3>O que sentiram ao ver o <em>vosso</em> {filme ? 'filme' : 'vídeo'}?</h3>
       <p className="sub">É opcional e leva um minuto. Umas palavras vossas ajudam-nos mais do que imaginam.</p>
       <div className="fr-estrelas" onMouseLeave={() => setSobre(0)}>
@@ -457,7 +460,7 @@ const CSS = `
 .fr-card.espera img { filter: grayscale(1) brightness(.5) contrast(1.05); }
 .fr-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,.75)); }
 .fr-tag { position: absolute; z-index: 2; left: calc(var(--cw, 196px) * .07); bottom: calc(var(--cw, 196px) * .07); right: calc(var(--cw, 196px) * .07); display: flex; justify-content: space-between; align-items: end; gap: 6px; }
-.fr-tag b { font-weight: 500; font-size: clamp(10px, calc(var(--cw, 196px) * .087), 17px); line-height: 1.15; letter-spacing: -.01em; color: #fff; min-width: 0; overflow-wrap: anywhere; }
+.fr-tag b { font-weight: 500; font-size: clamp(10px, calc(var(--cw, 196px) * .087), 17px); line-height: 1.15; letter-spacing: -.01em; color: #fff; min-width: 0; overflow-wrap: break-word; }
 .fr-bolinha { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fr-verde); box-shadow: 0 0 10px var(--fr-verde); }
 .fr-card.espera .fr-bolinha { background: rgba(255,255,255,.3); box-shadow: none; }
 .fr-cadeado { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; opacity: .55; }
