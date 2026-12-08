@@ -197,53 +197,75 @@ export function FotosRoda(props: {
     return () => { vivo = false }
   }, [g.key, selecaoInterna, props.portalRef, fotosSel])
 
-  // ── Arco 3D ──
+  // ── Arco 3D: cartões com tamanho mínimo; se não couberem, o arco desliza para o lado ──
   const palco = useRef<HTMLDivElement>(null)
+  const pista = useRef<HTMLDivElement>(null)
   const cards = useRef<(HTMLDivElement | null)[]>([])
   const ativoRef = useRef(ativo); ativoRef.current = ativo
-  useEffect(() => {
+  const geo = useRef({ R: 300, W: 0 })
+  const [rola, setRola] = useState(false)
+  // põe o cartão i no meio da faixa visível
+  const centrar = (i: number, suave = true) => {
     const el = palco.current; if (!el) return
-    let folga = 22
+    const a = (i - (N - 1) / 2) * PASSO * Math.PI / 180
+    const x = geo.current.W / 2 + Math.sin(a) * geo.current.R
+    el.scrollTo({ left: x - el.clientWidth / 2, behavior: suave ? 'smooth' : 'auto' })
+  }
+  useEffect(() => {
+    const el = palco.current, pi = pista.current; if (!el || !pi) return
+    const FOLGA = 18
     const medir = () => {
-      const w = el.clientWidth - 20
-      let cw = Math.min(180, (w - (N - 1) * 22) / N)
-      if (w < 560) cw = Math.min(110, w / (N - .9))
-      folga = Math.min(22, (w - N * cw) / (N - 1))
+      const w = el.clientWidth
+      const cw = w < 560 ? 128 : Math.max(150, Math.min(184, (w - 40 - (N - 1) * FOLGA) / N))
+      const R = (cw + FOLGA) / (2 * Math.sin(PASSO * Math.PI / 360))
+      const meio = R * Math.sin(((N - 1) / 2) * PASSO * Math.PI / 180) + cw / 2
+      const W = Math.max(w, Math.ceil(2 * meio + 70))
+      geo.current = { R, W }
       el.style.setProperty('--cw', cw + 'px')
+      pi.style.width = W + 'px'
+      setRola(W > w + 2)
     }
-    medir(); const ro = new ResizeObserver(medir); ro.observe(el)
+    medir(); centrar(ativoRef.current, false)
+    const ro = new ResizeObserver(() => { medir(); centrar(ativoRef.current, false) }); ro.observe(el)
     const destaque = galerias.map(() => 0)
     let ultimo = performance.now(), raf = 0
     const desenhar = (agora: number) => {
       const dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora
-      const c0 = cards.current[0]
-      const R = c0 ? (c0.offsetWidth + folga) / (2 * Math.sin(PASSO * Math.PI / 360)) : 300
+      const R = geo.current.R
+      // a câmara acompanha o deslizar: o cartão do meio do ecrã é visto de frente
+      pi.style.perspectiveOrigin = `${el.scrollLeft + el.clientWidth / 2}px 48%`
       cards.current.forEach((c, i) => {
         if (!c) return
         destaque[i] += ((i === ativoRef.current ? 1 : 0) - destaque[i]) * Math.min(1, dt * 8)
         const p = destaque[i], a = (i - (N - 1) / 2) * PASSO, rad = a * Math.PI / 180
-        c.style.transform = `translate3d(${Math.sin(rad) * R}px, ${(1 - Math.cos(rad)) * 46 - p * 20}px, ${-Math.cos(rad) * R + R * .5 + p * 70}px) rotateY(${-a * (1 - p * .6)}deg)`
-        c.style.opacity = String(.62 + .38 * p)
+        c.style.transform = `translate3d(${Math.sin(rad) * R}px, ${(1 - Math.cos(rad)) * 46 - p * 20}px, ${-Math.cos(rad) * R + R * .5 + p * 60}px) rotateY(${-a * (1 - p * .6)}deg)`
+        c.style.opacity = String(.66 + .34 * p)
         c.style.zIndex = String(Math.round(p * 10))
       })
       raf = requestAnimationFrame(desenhar)
     }
     raf = requestAnimationFrame(desenhar)
-    return () => { cancelAnimationFrame(raf); ro.disconnect() }
+    // rato: arrastar para o lado (no telemóvel já desliza com o dedo)
+    let arr: { x: number; l: number; mexeu: boolean } | null = null
+    const down = (e: PointerEvent) => { if (e.pointerType === 'mouse') arr = { x: e.clientX, l: el.scrollLeft, mexeu: false } }
+    const move = (e: PointerEvent) => { if (!arr) return; const d = e.clientX - arr.x; if (Math.abs(d) > 5) arr.mexeu = true; if (arr.mexeu) el.scrollLeft = arr.l - d }
+    const up = () => { if (arr?.mexeu) { const bloq = (ev: Event) => { ev.stopPropagation(); ev.preventDefault() }; el.addEventListener('click', bloq, { capture: true, once: true }); setTimeout(() => el.removeEventListener('click', bloq, { capture: true }), 50) } arr = null }
+    el.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [N])
 
   const info = useRef<HTMLDivElement>(null)
   const escolher = (i: number) => {
-    setAtivo(i)
+    setAtivo(i); centrar(i)
     requestAnimationFrame(() => { const e = info.current; if (!e) return; const r = e.getBoundingClientRect(); if (r.top > window.innerHeight * .8) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) })
   }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement
       if (galeriaAberta || alvo?.closest?.('input, textarea, [contenteditable], [role="dialog"]')) return
-      if (e.key === 'ArrowRight') setAtivo(a => Math.min(N - 1, a + 1))
-      if (e.key === 'ArrowLeft') setAtivo(a => Math.max(0, a - 1))
+      if (e.key === 'ArrowRight') { const n = Math.min(N - 1, ativoRef.current + 1); setAtivo(n); centrar(n) }
+      if (e.key === 'ArrowLeft') { const n = Math.max(0, ativoRef.current - 1); setAtivo(n); centrar(n) }
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [N, galeriaAberta])
@@ -306,7 +328,8 @@ export function FotosRoda(props: {
                 <p>Cada galeria abre aqui assim que fica pronta, e recebem também um aviso por email e no sino do portal.</p>
               </div>
 
-              <div className="fr-palco fo-palco" ref={palco}>
+              <div className={`fr-palco fo-palco${rola ? ' rola' : ''}`} ref={palco}>
+                <div className="fo-pista" ref={pista}>
                 <div className="fr-anel">
                   {galerias.map((x, i) => {
                     const e = estadoDe(x)
@@ -323,12 +346,13 @@ export function FotosRoda(props: {
                     )
                   })}
                 </div>
+                </div>
               </div>
 
               <div className="fr-info" ref={info}>
                 <div key={g.key} className="fr-troca" style={{ width: '100%' }}>{ficha(g)}</div>
-                <div className="fr-pontos">{galerias.map((x, k) => <button key={k} type="button" aria-label={x.nome} className={k === ativo ? 'on' : ''} onClick={() => setAtivo(k)} />)}</div>
-                <div className="fr-mono fr-dica">Toquem numa galeria para ver os detalhes</div>
+                <div className="fr-pontos">{galerias.map((x, k) => <button key={k} type="button" aria-label={x.nome} className={k === ativo ? 'on' : ''} onClick={() => escolher(k)} />)}</div>
+                <div className="fr-mono fr-dica">{rola ? 'Deslizem para o lado e toquem numa galeria' : 'Toquem numa galeria para ver os detalhes'}</div>
               </div>
             </div>
 
@@ -460,7 +484,12 @@ export function FotosRoda(props: {
 }
 
 const CSS_FOTOS = `
-.fo .fo-palco { height: calc(var(--cw, 180px) * 1.46 + 70px); }
+.fo .fo-palco { height: calc(var(--cw, 180px) * 1.46 + 76px); perspective: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.fo .fo-palco::-webkit-scrollbar { display: none; }
+.fo .fo-palco.rola { cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.fo .fo-pista { position: relative; height: 100%; margin: 0 auto; perspective: 900px; perspective-origin: 50% 48%; }
+.fo .fo-card .fr-tag b { font-size: clamp(14px, calc(var(--cw, 180px) * .105), 19px); }
+.fo .fo-card .fr-tag { left: 10%; right: 10%; bottom: 8%; }
 .fo .fo-card.agora .fr-bolinha { background: var(--fr-ouro); box-shadow: 0 0 10px var(--fr-ouro); animation: fr-pulsar 2s infinite; }
 .fo .fr-estado.fo-agora { color: var(--fr-ouro); border-color: rgba(216,190,147,.45); background: rgba(216,190,147,.08); }
 .fo .fo-vidro { background: rgba(0,0,0,.45) !important; backdrop-filter: blur(8px); }
