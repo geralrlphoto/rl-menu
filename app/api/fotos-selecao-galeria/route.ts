@@ -69,7 +69,16 @@ export async function GET(req: Request) {
   const album = partilhado && !ehAdmin(req) && !album0.enviada ? { ...album0, enviada: partilhado } : album0
   // tem álbum nos serviços contratados (ficha)? Sem álbum, o portal não mostra o Álbum nem a pergunta
   const temAlbum = await temAlbumPortal(db(), portal.referencia).catch(() => false)
-  if (searchParams.get('estado')) return NextResponse.json({ ok: true, wfolio: ehGaleriaWfolio(url), estado, album, temAlbum })
+  if (searchParams.get('estado')) {
+    // para a ficha do Álbum no portal: quem faz, o que já personalizaram e se a RL já o partilhou
+    const cfg = portal.settings?.album_config
+    const albumFeito = {
+      escolha: portal.settings?.album_escolha?.quem ?? null,
+      personalizado: cfg ? { atualizado: cfg.atualizado ?? null, enviado: cfg.enviado ?? null } : null,
+      partilhado,
+    }
+    return NextResponse.json({ ok: true, wfolio: ehGaleriaWfolio(url), estado, album, temAlbum, albumFeito })
+  }
 
   if (!ehGaleriaWfolio(url)) return NextResponse.json({ ok: false, error: 'sem_galeria', estado, album, temAlbum })
   try {

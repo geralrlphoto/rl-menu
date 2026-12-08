@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBatizado, useTemaRL } from './PortalShell'
 import { CSS_RODA } from './FilmeRoda'
-import { MaquetePanel, ComoEscolherButton, type FotografiasCard } from './FotografiasView'
+import { ComoEscolherButton, type FotografiasCard } from './FotografiasView'
 import { SelecaoGaleria, type EstadoSelecao } from './SelecaoGaleria'
 import { ehGaleriaWfolio } from '@/lib/wfolioGaleria'
 
@@ -26,7 +26,6 @@ const EXEMPLO = {
   prewedding: 'https://geral-rlphoto.wfolio.pro/disk/filipa-jo-o-t06gm4',
   galerias: 'https://geral-rlphoto.wfolio.pro/disk/maria-ruben-jzzfkx',
   editadas: 'https://geral-rlphoto.wfolio.pro/disk/soraia-filipe-kl9h6b',
-  maquete: 'https://geral-rlphoto.wfolio.pro/disk/in-s-jo-o-9pfs4w',
 }
 function comExemplo(cards: FotografiasCard[]): FotografiasCard[] {
   const out = cards.map(c => {
@@ -76,7 +75,7 @@ export function FotosRoda(props: {
   /** Portal de teste: preenche as galerias em falta com as de outros noivos */
   exemplo?: boolean
 }) {
-  if (props.exemplo) props = { ...props, cards: comExemplo(props.cards), convidadosUrl: props.convidadosUrl || (props.convidadosUrl === '' ? EXEMPLO.galerias : props.convidadosUrl), maqueteUrl: props.maqueteUrl || EXEMPLO.maquete }
+  if (props.exemplo) props = { ...props, cards: comExemplo(props.cards), convidadosUrl: props.convidadosUrl || (props.convidadosUrl === '' ? EXEMPLO.galerias : props.convidadosUrl) }
   const temaRL = useTemaRL()
   const batizado = useBatizado()
   const evento = batizado ? 'batizado' : 'casamento'
@@ -99,7 +98,8 @@ export function FotosRoda(props: {
     : { key: 'galerias', nome: 'Galeria Online', rotulo: 'Para todos', sobre: 'A vista completa do dia, para partilharem com família e amigos', url: urlDe('galerias') })
   galerias.push({ key: 'selecao', nome: 'Galeria para Seleção', rotulo: 'A vossa escolha', sobre: 'Escolham as preferidas. É dessa escolha que nasce o vosso álbum.', url: urlSelecao })
   galerias.push({ key: 'editadas', nome: 'Fotos Editadas', rotulo: 'Edição', sobre: 'A seleção final, tratada uma a uma e pronta para imprimir', url: urlEditadas, footnote: props.cards.find(c => c.key === 'editadas')?.footnote })
-  galerias.push({ key: 'album', nome: 'Álbum', rotulo: 'Atelier', sobre: 'A maqueta é montada a partir da vossa seleção e aprovada aqui no portal', url: props.maqueteUrl || null })
+  // o Álbum "abre" com a Galeria para Seleção (é a partir dela que se escolhem as fotos do álbum)
+  galerias.push({ key: 'album', nome: 'Álbum', rotulo: 'Atelier', sobre: '12 folhas (24 páginas) incluídas. Personalizam vocês a capa e as páginas, ou deixam connosco.', url: urlSelecao ? '#album' : null })
   const N = galerias.length
 
   // ── Seleção dentro do portal (Wfolio) ──
@@ -107,11 +107,13 @@ export function FotosRoda(props: {
   const [galeriaAberta, setGaleriaAberta] = useState<false | true | 'album'>(false)
   const [estadoSel, setEstadoSel] = useState<EstadoSelecao | null>(null)
   const [temAlbum, setTemAlbum] = useState(false)
+  // Álbum: personalizam os noivos (capa + folhas) ou deixam à RL; quando a RL o partilha, os noivos só o veem
+  const [albumFeito, setAlbumFeito] = useState<{ escolha: 'noivos' | 'rl' | null; personalizado: { atualizado: string | null; enviado: string | null } | null; partilhado: string | null } | null>(null)
   useEffect(() => {
     if (!selecaoInterna) return
     let vivo = true
     fetch(`/api/fotos-selecao-galeria?ref=${encodeURIComponent(props.portalRef)}&estado=1`)
-      .then(r => r.json()).then(d => { if (vivo && d?.estado) setEstadoSel(d.estado); if (vivo) setTemAlbum(d?.temAlbum === true) }).catch(() => {})
+      .then(r => r.json()).then(d => { if (vivo && d?.estado) setEstadoSel(d.estado); if (vivo) setTemAlbum(d?.temAlbum === true); if (vivo && d?.albumFeito) setAlbumFeito(d.albumFeito) }).catch(() => {})
     return () => { vivo = false }
   }, [selecaoInterna, props.portalRef])
   useEffect(() => {
@@ -135,7 +137,7 @@ export function FotosRoda(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chaveCapas])
   // ── Amostra de cada galeria (3 fotos que vão trocando + número de fotos), como no protótipo ──
-  const fonteDe = (g: Galeria) => ehGaleriaWfolio(g.url) ? g.url! : g.key === 'convidados' && g.url ? (ehGaleriaWfolio(urlDe('galerias')) ? urlDe('galerias') : props.exemplo ? EXEMPLO.galerias : null) : null
+  const fonteDe = (g: Galeria) => g.key === 'album' ? (ehGaleriaWfolio(urlSelecao) ? urlSelecao : null) : ehGaleriaWfolio(g.url) ? g.url! : g.key === 'convidados' && g.url ? (ehGaleriaWfolio(urlDe('galerias')) ? urlDe('galerias') : props.exemplo ? EXEMPLO.galerias : null) : null
   const [amostras, setAmostras] = useState<Record<string, { n: number; fotos: string[] }>>({})
   const chaveAmostras = galerias.map(g => `${g.key}:${fonteDe(g) ?? ''}`).join('|')
   useEffect(() => {
@@ -166,7 +168,16 @@ export function FotosRoda(props: {
       if (ok) return { estado: 'Por escolher', nota: 'Escolham as fotografias e enviem a seleção', tom: 'agora' }
       return { estado: 'A aguardar', nota: casamento ? `Prevista até ${dataPt(somaUteis(casamento, 30))}` : `Até 30 dias úteis depois do ${evento}`, tom: 'esp' }
     }
-    if (g.key === 'album') return ok ? { estado: 'Maqueta pronta', nota: 'Para reverem e aprovarem', tom: 'agora' } : { estado: 'A aguardar', nota: 'Começa depois da vossa seleção', tom: 'esp' }
+    if (g.key === 'album') {
+      const pz = albumFeito?.personalizado
+      if (albumFeito && !temAlbum && !props.exemplo) return { estado: 'Não incluído', nota: 'O álbum não faz parte do vosso pacote. Falem connosco se o quiserem acrescentar.', tom: 'esp' }
+      if (albumFeito?.partilhado) return { estado: 'Álbum pronto', nota: 'Já o podem ver e folhear aqui no portal', tom: 'agora' }
+      if (pz?.enviado) return { estado: 'Álbum enviado', nota: `Recebido a ${dataPt(new Date(pz.enviado), false)} · em produção`, tom: 'info' }
+      if (albumFeito?.escolha === 'rl') return { estado: 'Feito por nós', nota: 'Avisamos quando estiver pronto para o verem', tom: 'info' }
+      if (!ok) return { estado: 'A aguardar', nota: 'Abre com a Galeria para Seleção', tom: 'esp' }
+      if (pz?.atualizado) return { estado: 'Em personalização', nota: 'Continuem quando quiserem: fica tudo guardado', tom: 'agora' }
+      return { estado: 'Por fazer', nota: 'Personalizem a capa e montem as páginas, ou deixem connosco', tom: 'agora' }
+    }
     if (ok) {
       if (g.key === 'editadas' && g.footnote) return { estado: 'Disponível', nota: g.footnote, tom: /expirado/i.test(g.footnote) ? 'alerta' : 'ok' }
       return { estado: 'Disponível', tom: 'ok' }
@@ -183,7 +194,9 @@ export function FotosRoda(props: {
       case 'galerias': case 'convidados': return <>7 dias úteis<small>{casamento ? `Depois do ${evento} · até ${dataPt(somaUteis(casamento, 7), false)}` : `Depois do ${evento}`}</small></>
       case 'selecao': return enviada ? <>Enviada<small>A {dataPt(new Date(enviada))}</small></> : <>30 dias úteis<small>{casamento ? `Depois do ${evento} · até ${dataPt(somaUteis(casamento, 30), false)}` : `Depois do ${evento}`}</small></>
       case 'editadas': return <>30 dias úteis<small>{enviada ? `Depois da seleção · até ${dataPt(somaUteis(enviada.slice(0, 10), 30), false)}` : 'Depois de nos enviarem a seleção'}</small></>
-      case 'album': return <>Maqueta em 30 dias úteis<small>Entrega 30 dias úteis depois de aprovarem</small></>
+      case 'album': return albumFeito?.partilhado
+        ? <>Pronto<small>A {dataPt(new Date(albumFeito.partilhado))}</small></>
+        : <>30 dias úteis<small>{albumFeito?.escolha === 'rl' ? 'Para o montarmos, depois da vossa seleção' : 'Depois de nos enviarem o álbum'}</small></>
     }
     return null
   }
@@ -313,8 +326,9 @@ export function FotosRoda(props: {
   const selFeita = !!urlEditadas || !!enviada || /envia|edi|entreg/i.test(props.estadoEdicao ?? '')
   etapas.push({ t: 'Seleção', d: selFeita ? 'Enviada' : gSel.url ? (nSel > 0 ? `${nSel} escolhidas · falta enviar` : 'Por escolher') : 'Em breve', feita: selFeita, agora: !selFeita && !!gSel.url })
   etapas.push({ t: 'Fotos Editadas', d: urlEditadas ? 'Entregues' : selFeita ? 'Em edição · 30 dias úteis' : '30 dias úteis depois da seleção', feita: !!urlEditadas, agora: selFeita && !urlEditadas })
-  etapas.push({ t: 'Maqueta do álbum', d: props.maqueteUrl ? 'Para aprovarem' : 'Para aprovarem aqui no portal', feita: false, agora: !!props.maqueteUrl })
-  etapas.push({ t: 'Álbum', d: 'Entrega calculada após aprovação', feita: false })
+  const eAlb = estadoDe(galerias.find(x => x.key === 'album')!)
+  const albFeito = !!albumFeito?.partilhado || !!albumFeito?.personalizado?.enviado || albumFeito?.escolha === 'rl'
+  etapas.push({ t: 'Álbum', d: eAlb.estado === 'A aguardar' ? 'Personalizam vocês ou deixam connosco' : eAlb.estado, feita: albFeito, agora: eAlb.tom === 'agora' })
 
   let grande: ReactNode
   if (urlEditadas) grande = <><div className="fr-num fr-num-txt">Entregues</div><div className="fr-rod">As vossas fotografias editadas já estão prontas.</div></>
@@ -414,19 +428,22 @@ export function FotosRoda(props: {
           </div>
         </section>
 
-        {/* Álbum: prazos e maqueta (aprovação), como na página de hoje */}
+        {/* Álbum: os dois caminhos (personalizam os noivos ou faz a RL) e os prazos */}
         <section className="fo-album" id="album-maqueta">
           <div className="fr-mono fr-rot">Atelier</div>
           <h2>O vosso <em>álbum</em></h2>
-          <p>A partir da vossa seleção, o atelier monta uma maqueta dedicada ao vosso {evento}: escolha de duplas, ordem da história, equilíbrio de tons. Recebem aqui o aviso para a reverem e podem aprovar ou pedir alterações.</p>
+          <p>O álbum nasce da vossa seleção e inclui 12 folhas (24 páginas). Podem fazê-lo vocês aqui no portal ou deixá-lo connosco.</p>
+          <div className="fo-caminhos">
+            <div><b>Personalizam vocês</b><span>No separador Álbum da Galeria para Seleção escolhem as fotografias, a capa (revestimento, stamping ou impressão UV) e montam as folhas. Fica tudo guardado; quando estiver pronto, carregam em Enviar.</span></div>
+            <div><b>Deixam connosco</b><span>Ao enviar a seleção, digam que preferem que seja a RL Photo.Video a fazer. Montamos o álbum e, quando estiver pronto, aparece aqui para o verem.</span></div>
+          </div>
           {casamento && (
             <ul className="fo-prazos">
               <li><b>Fotos para o álbum</b><span>Enviem-nas até {dataPt(dia(`${casamento.slice(0, 4)}-10-15`))} para manter o valor apresentado na reunião.</span></li>
-              <li><b>Maqueta</b><span>Pronta 30 dias úteis depois de recebermos as fotografias.</span></li>
-              <li><b>Entrega</b><span>30 dias úteis depois de aprovarem a maqueta. O álbum é impresso depois do pagamento total.</span></li>
+              <li><b>Folhas extra</b><span>Cada folha além das 12 incluídas custa 15 €.</span></li>
+              <li><b>Revisão</b><span>Depois de concluído, têm direito a uma revisão. O álbum é impresso depois do pagamento total.</span></li>
             </ul>
           )}
-          <div className="fo-maquete"><MaquetePanel portalRef={props.portalRef} maqueteUrl={props.maqueteUrl ?? null} /></div>
         </section>
       </div>
 
@@ -485,15 +502,30 @@ export function FotosRoda(props: {
       <ComoEscolherButton className="fr-btn vidro peq" enviarUrl={props.enviarFotosUrl} onAbrirGaleria={selecaoInterna ? () => setGaleriaAberta(true) : undefined}><span>Como escolher</span></ComoEscolherButton>
       {selecaoInterna && temAlbum && <button className="fr-btn vidro peq" onClick={() => setGaleriaAberta('album')}><span>Álbum</span></button>}
     </>
-    else if (x.key === 'album') botoes = <>
-      <a className="fr-btn peq" href={x.url!} target="_blank" rel="noopener noreferrer"><span>Ver a maqueta</span><span>↗</span></a>
-      <button className="fr-btn vidro peq" onClick={() => document.getElementById('album-maqueta')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><span>Aprovar ou pedir alterações</span></button>
-    </>
+    else if (x.key === 'album') {
+      const verAlbum = `/portal-cliente/personalizar-album/index.html?ref=${encodeURIComponent(props.portalRef)}`
+      const comoFunciona = <button className="fr-btn vidro peq" onClick={() => document.getElementById('album-maqueta')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><span>Como funciona</span></button>
+      botoes = albumFeito?.partilhado ? <>
+          <a className="fr-btn peq" href={verAlbum} target="_blank" rel="noopener noreferrer"><span>Ver o álbum</span><span>↗</span></a>
+          <a className="fr-btn vidro peq" href={`/portal-cliente/album-alteracao?ref=${encodeURIComponent(props.portalRef)}`}><span>Pedir alterações</span></a>
+        </>
+        : albumFeito?.personalizado?.enviado ? <>
+          <a className="fr-btn peq" href={verAlbum} target="_blank" rel="noopener noreferrer"><span>Ver o vosso álbum</span><span>↗</span></a>
+          {comoFunciona}
+        </>
+        : albumFeito?.escolha === 'rl' ? comoFunciona
+        : <>
+          {selecaoInterna && temAlbum
+            ? <button className="fr-btn peq" onClick={() => setGaleriaAberta('album')}><span>{albumFeito?.personalizado?.atualizado ? 'Continuar o álbum' : 'Personalizar o álbum'}</span><span>→</span></button>
+            : <a className="fr-btn peq" href={verAlbum} target="_blank" rel="noopener noreferrer"><span>Personalizar o álbum</span><span>↗</span></a>}
+          {comoFunciona}
+        </>
+    }
     else botoes = <>
       <a className="fr-btn peq" href={x.url!} target="_blank" rel="noopener noreferrer"><span>{x.key === 'convidados' ? 'Ver página dos convidados' : 'Abrir galeria'}</span><span>↗</span></a>
       <button className="fr-btn vidro peq" onClick={() => partilhar(x)}><span>{copiado === x.key ? 'Copiado ✓' : 'Partilhar'}</span><span>↗</span></button>
     </>
-    if (!aberta && x.key === 'album') botoes = <button className="fr-btn vidro peq" onClick={() => document.getElementById('album-maqueta')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><span>Ver prazos do álbum</span></button>
+    if (!aberta && x.key === 'album') botoes = <button className="fr-btn vidro peq" onClick={() => document.getElementById('album-maqueta')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><span>Como funciona</span></button>
 
     return (
       <div className="fr-ficha fo-ficha">
@@ -554,7 +586,11 @@ const CSS_FOTOS = `
 .fo .fo-prazos li { border-radius: 20px; padding: 16px 18px; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.11); display: flex; flex-direction: column; gap: 6px; }
 .fo .fo-prazos b { font-weight: 500; color: var(--fr-ouro); font-size: 14px; }
 .fo .fo-prazos span { color: var(--fr-t); font-size: 14px; line-height: 1.5; }
-.fo .fo-maquete { margin-top: 26px; }
+.fo .fo-caminhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; max-width: 900px; }
+.fo .fo-caminhos > div { padding: 18px 20px; border-radius: 18px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); }
+.fo .fo-caminhos b { display: block; font-weight: 500; font-size: 17px; color: #fff; margin-bottom: 8px; }
+.fo .fo-caminhos span { color: var(--fr-t); font-size: 14.5px; line-height: 1.55; }
+@media (max-width: 640px) { .fo .fo-caminhos { grid-template-columns: minmax(0, 1fr); } }
 @container frc (max-width: 900px) {
   .fo .fr-lado .fr-grande { grid-row: span 3; }
   .fo .fo-prazos { grid-template-columns: minmax(0, 1fr); }
