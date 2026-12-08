@@ -687,6 +687,8 @@ const FILME_RODA_REFS = ['CAS_148_26_RL']
 const FILME_EXEMPLO_REFS = ['CAS_148_26_RL']
 // Fotografias em roda (FotosRoda): em teste só nestes portais
 const FOTOS_RODA_REFS = ['CAS_148_26_RL']
+// Portais de teste que mostram galerias de exemplo (de outros noivos) onde faltam links
+const FOTOS_EXEMPLO_REFS = ['CAS_148_26_RL']
 
 // Sub-paginas onde o texto introdutorio aparece dentro de um dropdown.
 // Em teste apenas nesta pagina; para alargar a todos os portais, trocar a
@@ -3264,6 +3266,7 @@ function PortalSubPageContent() {
             dataCasamento={String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10) || null}
             estadoEdicao={eventoData?.fotos_edicao_estado ?? null}
             proposta={eventoData?.proposta ?? propostaData?.nome ?? null}
+            exemplo={FOTOS_EXEMPLO_REFS.includes(_refFotos)}
           />
         </PortalShell>
       )

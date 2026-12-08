@@ -19,6 +19,25 @@ const hojeLx = () => new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Euro
 function somaUteis(iso: string, n: number) { const d = dia(iso); let k = 0; while (k < n) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) k++ } return d }
 const dataPt = (d: Date, ano = true) => d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', ...(ano ? { year: 'numeric' } : {}), timeZone: 'UTC' })
 
+/* Portais de teste (exemplo): galerias de outros noivos, só neste ecrã e sem gravar nada.
+   A Galeria para Seleção continua a ser a do próprio portal (a escolha é dele). */
+const EXEMPLO = {
+  sneakpeek: 'https://geral-rlphoto.wfolio.pro/disk/seakpeek-m5hq6b',
+  prewedding: 'https://geral-rlphoto.wfolio.pro/disk/maria-ruben-kk8v56',
+  galerias: 'https://geral-rlphoto.wfolio.pro/disk/maria-ruben-jzzfkx',
+  editadas: 'https://geral-rlphoto.wfolio.pro/disk/ruben-maria-1tszl5',
+  maquete: 'https://geral-rlphoto.wfolio.pro/disk/ngela-tkm7zf',
+}
+function comExemplo(cards: FotografiasCard[]): FotografiasCard[] {
+  const out = cards.map(c => {
+    const u = EXEMPLO[c.key as keyof typeof EXEMPLO]
+    if (!u || c.url) return c
+    return { ...c, url: u, footnote: c.key === 'editadas' ? 'Faltam 25 dias para download' : c.footnote }
+  })
+  if (!out.some(c => c.key === 'sneakpeek')) out.unshift({ key: 'sneakpeek', title: 'SNEAK PEEK', heading: 'Sneak Peek', mark: 'S', url: EXEMPLO.sneakpeek })
+  return out
+}
+
 type Galeria = {
   key: string
   nome: string
@@ -54,7 +73,10 @@ export function FotosRoda(props: {
   dataCasamento?: string | null
   estadoEdicao?: string | null
   proposta?: string | null
+  /** Portal de teste: preenche as galerias em falta com as de outros noivos */
+  exemplo?: boolean
 }) {
+  if (props.exemplo) props = { ...props, cards: comExemplo(props.cards), convidadosUrl: props.convidadosUrl || (props.convidadosUrl === '' ? EXEMPLO.galerias : props.convidadosUrl), maqueteUrl: props.maqueteUrl || EXEMPLO.maquete }
   const temaRL = useTemaRL()
   const batizado = useBatizado()
   const evento = batizado ? 'batizado' : 'casamento'
@@ -265,6 +287,7 @@ export function FotosRoda(props: {
     <div className="fr fo">
       <style>{CSS_RODA + CSS_FOTOS}</style>
       <div className="fr-c">
+        {props.exemplo && <div className="fr-demo fr-mono">Pré-visualização · galerias de exemplo de outros noivos, só neste ecrã</div>}
         <section className="fr-hero">
           <div className="fr-amb" aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
