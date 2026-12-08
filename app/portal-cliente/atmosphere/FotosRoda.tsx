@@ -81,7 +81,8 @@ export function FotosRoda(props: {
   // Sneak Peek, Pré-wedding e Álbum só aparecem a quem os contratou (ficha do cliente).
   // Uma galeria já entregue no portal aparece sempre; as de exemplo só se o serviço existir.
   const servicos = props.servicosFoto
-  const contratou = (re: RegExp) => servicos == null || servicos.some(x => re.test(String(x)))
+  // no portal de teste (exemplo) mostra-se tudo, para se poder ver cada galeria
+  const contratou = (re: RegExp) => !!props.exemplo || servicos == null || servicos.some(x => re.test(String(x)))
   const urlReal = (k: string) => !!props.cards.find(c => c.key === k)?.url
   const temSneak = contratou(/sneak\s*pe[ae]k/i), temPre = contratou(/pr[ée][\s-]?wedding/i), temAlb = contratou(/[áa]lbum/i)
   const sneakReal = urlReal('sneakpeek'), preReal = urlReal('prewedding')
