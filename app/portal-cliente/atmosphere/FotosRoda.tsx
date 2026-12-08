@@ -441,23 +441,6 @@ export function FotosRoda(props: {
         </section>
 
         {/* Álbum: os dois caminhos (personalizam os noivos ou faz a RL) e os prazos */}
-        {/* só quando o Álbum está escolhido no arco */}
-        {gAlb && g.key === 'album' && <section key="album" className="fo-album fr-troca" id="album-maqueta">
-          <div className="fr-mono fr-rot">Atelier</div>
-          <h2>O vosso <em>álbum</em></h2>
-          <p>O álbum nasce da vossa seleção e inclui 12 folhas (24 páginas). Podem fazê-lo vocês aqui no portal ou deixá-lo connosco.</p>
-          <div className="fo-caminhos">
-            <div><b>Personalizam vocês</b><span>No separador Álbum da Galeria para Seleção escolhem as fotografias, a capa (revestimento, stamping ou impressão UV) e montam as folhas. Fica tudo guardado; quando estiver pronto, carregam em Enviar.</span></div>
-            <div><b>Deixam connosco</b><span>Ao enviar a seleção, digam que preferem que seja a RL Photo.Video a fazer. Montamos o álbum e, quando estiver pronto, aparece aqui para o verem.</span></div>
-          </div>
-          {casamento && (
-            <ul className="fo-prazos">
-              <li><b>Fotos para o álbum</b><span>Enviem-nas até {dataPt(dia(`${casamento.slice(0, 4)}-10-15`))} para manter o valor apresentado na reunião.</span></li>
-              <li><b>Folhas extra</b><span>Cada folha além das 12 incluídas custa 15 €.</span></li>
-              <li><b>Revisão</b><span>Depois de concluído, têm direito a uma revisão. O álbum é impresso depois do pagamento total.</span></li>
-            </ul>
-          )}
-        </section>}
       </div>
 
       {galeriaAberta && selecaoInterna && (
@@ -552,6 +535,21 @@ export function FotosRoda(props: {
           <div><div className="k">Prazo</div><div className="val">{prazoDe(x)}</div></div>
           <div><div className="k">Sobre</div><div className="val fo-sobre"><small>{x.sobre}</small></div></div>
         </div>
+        {x.key === 'album' && (
+          <div className="fo-alb-info" id="album-maqueta">
+            <div className="fr-mono fr-rot">Como funciona</div>
+            <p>O álbum nasce da vossa seleção e inclui 12 folhas (24 páginas). Podem fazê-lo vocês aqui no portal ou deixá-lo connosco.</p>
+            <div className="fo-caminhos">
+              <div><b>Personalizam vocês</b><span>No separador Álbum da Galeria para Seleção escolhem as fotografias, a capa (revestimento, stamping ou impressão UV) e montam as folhas. Fica tudo guardado; quando estiver pronto, carregam em Enviar.</span></div>
+              <div><b>Deixam connosco</b><span>Ao enviar a seleção, digam que preferem que seja a RL Photo.Video a fazer. Montamos o álbum e, quando estiver pronto, aparece aqui para o verem.</span></div>
+            </div>
+            <ul className="fo-prazos">
+              {casamento && <li><b>Fotos para o álbum</b><span>Enviem-nas até {dataPt(dia(`${casamento.slice(0, 4)}-10-15`))} para manter o valor apresentado na reunião.</span></li>}
+              <li><b>Folhas extra</b><span>Cada folha além das 12 incluídas custa 15 €.</span></li>
+              <li><b>Revisão</b><span>Depois de concluído, têm direito a uma revisão. O álbum é impresso depois do pagamento total.</span></li>
+            </ul>
+          </div>
+        )}
       </div>
     )
   }
@@ -592,9 +590,10 @@ const CSS_FOTOS = `
 .fo .fo-mosaico .coracao { position: absolute; z-index: 2; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(216,190,147,.95); color: #0a0a0a; font-size: 12px; font-weight: 600; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
 .fo .fo-visor-rod { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 40px 18px 14px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.7)); display: flex; justify-content: space-between; align-items: end; gap: 12px; font-size: 13px; color: rgba(255,255,255,.85); }
 .fo .fo-acao { width: 100%; justify-content: center; margin-top: 16px; }
-.fo .fo-album { padding: 20px 4px 10px; }
-.fo .fo-album h2 { font-weight: 300; font-size: clamp(34px, 4vw, 56px); letter-spacing: -.035em; line-height: 1; margin: 12px 0 0; color: #fff; font-family: 'Geist', system-ui, sans-serif; }
-.fo .fo-album > p { margin: 16px 0 0; color: var(--fr-t); font-size: 16px; line-height: 1.6; max-width: 62ch; }
+.fo .fo-alb-info { margin-top: 22px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.08); scroll-margin-top: 90px; }
+.fo .fo-alb-info > p { margin: 10px 0 0; color: var(--fr-t); font-size: 15px; line-height: 1.6; max-width: 62ch; }
+.fo .fo-alb-info .fo-caminhos { margin-top: 16px; max-width: none; }
+.fo .fo-alb-info .fo-prazos { margin-top: 10px; }
 .fo .fo-prazos { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .fo .fo-prazos li { border-radius: 20px; padding: 16px 18px; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.11); display: flex; flex-direction: column; gap: 6px; }
 .fo .fo-prazos b { font-weight: 500; color: var(--fr-ouro); font-size: 14px; }
