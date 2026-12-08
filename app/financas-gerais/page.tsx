@@ -16,6 +16,9 @@ const FOTO_ANO: Record<number, string> = {
   2028: unsplash('1790104295998-41817d771966'), // moedas
 }
 
+// Foto da capa: calculadora em cima de dinheiro (Unsplash)
+const CAPA = 'https://images.unsplash.com/photo-1730789701634-5386e7271462?w=1800&q=70&auto=format&fit=crop'
+
 export default function FinancasGeraisPage() {
   const anoAtual = new Date().getFullYear()
   const estado = (a: number) => (a < anoAtual ? 'Ano fechado' : a === anoAtual ? 'Em curso' : 'Por vir')
@@ -27,7 +30,7 @@ export default function FinancasGeraisPage() {
       <section className="relative min-h-[560px] lg:min-h-[72vh] flex flex-col overflow-hidden">
         <div className="absolute inset-y-0 right-0 w-full lg:w-[64%]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/boas-vindas-camera.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-[center_45%] grayscale opacity-35 lg:opacity-50 fin-zoom" />
+          <img src={CAPA} alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35 lg:opacity-50 fin-zoom" />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
         </div>
