@@ -343,7 +343,7 @@ export default async function SecaoPage({ params }: Props) {
       <section className="relative min-h-[460px] lg:min-h-[62vh] flex flex-col overflow-hidden">
         <div className="absolute inset-y-0 right-0 w-full lg:w-[62%]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/eventos-hero-2027.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35 lg:opacity-50" />
+          <img src={fotosPaineis ? 'https://images.unsplash.com/photo-1621280336935-ed7cae618aac?w=1800&q=70&auto=format&fit=crop' : '/eventos-hero-2027.webp'} alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35 lg:opacity-50" />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
         </div>
