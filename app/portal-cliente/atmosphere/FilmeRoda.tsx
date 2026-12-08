@@ -438,7 +438,7 @@ const CSS = `
 .fr em { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: var(--fr-ouro); }
 .fr .fr-mono { font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
 .fr .fr-rot { color: var(--fr-ouro); }
-.fr-c { container-type: inline-size; }
+.fr-c { container: frc / inline-size; }
 
 /* topo */
 .fr-hero { position: relative; overflow: hidden; border-radius: 28px; padding: 64px 0 36px; margin-bottom: 40px; }
@@ -521,11 +521,13 @@ const CSS = `
 .fr-lado { display: flex; flex-direction: column; gap: 10px; }
 .fr-cartao { border-radius: 24px; background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.13); backdrop-filter: blur(24px) saturate(1.3); box-shadow: 0 20px 50px -25px rgba(0,0,0,.8); animation: fr-entrar .9s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes fr-entrar { from { opacity: 0; transform: translateX(34px); } }
-.fr-grande { padding: 22px 22px 18px; }
+.fr-grande { padding: 22px 22px 18px; container-type: inline-size; }
 .fr-topo-c { display: flex; align-items: center; gap: 8px; }
 .fr-num { font-size: 92px; font-weight: 300; letter-spacing: -.055em; line-height: .9; margin-top: 18px; font-variant-numeric: tabular-nums; color: #fff; }
 .fr-num small { font-size: 26px; letter-spacing: -.01em; color: var(--fr-t); margin-left: 8px; }
 .fr-num-txt { font-size: 56px; letter-spacing: -.04em; }
+/* a palavra (Entregue / Estreia / Em breve) encolhe com o cartão: nunca sai fora */
+.fr-num.fr-num-txt { font-size: min(56px, 17cqi); }
 .fr-rod { margin-top: 10px; color: var(--fr-t); font-size: 14px; line-height: 1.45; }
 .fr-rod b { color: var(--fr-ouro); font-weight: 500; }
 .fr-barra { margin-top: 16px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
@@ -614,14 +616,14 @@ body.fr-modal { overflow: hidden; }
 body.fr-modal .rl-barra, body.fr-modal .guia-fab { opacity: 0; pointer-events: none; }
 
 /* coluna estreita (tablet/telemóvel): medido pela largura da página, não do ecrã */
-@container (max-width: 900px) {
+@container frc (max-width: 900px) {
   .fr-grid { grid-template-columns: minmax(0, 1fr); }
   .fr-lado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 26px; }
   .fr-lado .fr-grande { grid-row: span 2; }
   .fr-sub { display: none; }
   .fr-card { border-radius: 12px; }
 }
-@container (max-width: 640px) {
+@container frc (max-width: 640px) {
   .fr-lado { grid-template-columns: minmax(0, 1fr); }
   .fr-ficha { padding: 12px 12px 16px; border-radius: 22px; }
   .fr-ficha .cima, .fr-ficha .dados { margin-left: 6px; margin-right: 6px; }
@@ -641,7 +643,7 @@ body.fr-modal .rl-barra, body.fr-modal .guia-fab { opacity: 0; pointer-events: n
   .fr-sobre .corpo > div { font-size: 15.5px; }
   .fr-fim { padding: 80px 20px 40px; }
   .fr-num { font-size: 84px; }
-  .fr-num.fr-num-txt { font-size: 52px; }
+  .fr-num.fr-num-txt { font-size: min(52px, 17cqi); }
   .fr-chip { font-size: 10px; padding: 7px 11px; }
 }
 @media (max-width: 640px) {
