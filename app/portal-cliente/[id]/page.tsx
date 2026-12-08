@@ -3253,6 +3253,8 @@ function PortalSubPageContent() {
       return (
         <PortalShell sidebar={_atmSidebar} headerRight={<NoivosNotificationsBell notifs={portalSettingsObj?.noivos_notifications ?? []} refKey={portalRef || refParam || 'portal'} />}>
           <FotosRoda
+            key={eventoData ? 'ficha' : 'sem-ficha'}
+            servicosFoto={eventoData ? (eventoData.servico_foto ?? []) : null}
             title={title}
             heroUrl={_atmEffectiveHeader || portalHeroImageUrl || null}
             backHref={_atmBackHref}

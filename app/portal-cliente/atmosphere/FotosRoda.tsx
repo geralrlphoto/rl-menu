@@ -75,7 +75,16 @@ export function FotosRoda(props: {
   proposta?: string | null
   /** Portal de teste: preenche as galerias em falta com as de outros noivos */
   exemplo?: boolean
+  /** Serviços de fotografia da ficha (eventos_2026.servico_foto); null = ainda sem ficha */
+  servicosFoto?: string[] | null
 }) {
+  // Sneak Peek, Pré-wedding e Álbum só aparecem a quem os contratou (ficha do cliente).
+  // Uma galeria já entregue no portal aparece sempre; as de exemplo só se o serviço existir.
+  const servicos = props.servicosFoto
+  const contratou = (re: RegExp) => servicos == null || servicos.some(x => re.test(String(x)))
+  const urlReal = (k: string) => !!props.cards.find(c => c.key === k)?.url
+  const temSneak = contratou(/sneak\s*pe[ae]k/i), temPre = contratou(/pr[ée][\s-]?wedding/i), temAlb = contratou(/[áa]lbum/i)
+  const sneakReal = urlReal('sneakpeek'), preReal = urlReal('prewedding')
   if (props.exemplo) props = { ...props, cards: comExemplo(props.cards), convidadosUrl: props.convidadosUrl || (props.convidadosUrl === '' ? EXEMPLO.galerias : props.convidadosUrl) }
   const temaRL = useTemaRL()
   const batizado = useBatizado()
@@ -92,15 +101,15 @@ export function FotosRoda(props: {
   // ── Galerias, por ordem do percurso ──
   const galerias: Galeria[] = []
   const sneak = props.cards.find(c => c.key === 'sneakpeek')
-  if (sneak?.url) galerias.push({ key: 'sneakpeek', nome: 'Sneak Peek', rotulo: 'Primeiras fotos', sobre: 'As primeiras fotografias do vosso dia', url: sneak.url })
-  galerias.push({ key: 'prewedding', nome: 'Pré-wedding', rotulo: 'Antes do dia', sobre: 'A sessão que fizemos antes do grande dia', url: urlDe('prewedding') })
+  if (sneakReal || temSneak) galerias.push({ key: 'sneakpeek', nome: 'Sneak Peek', rotulo: 'Primeiras fotos', sobre: 'As primeiras fotografias do vosso dia', url: sneak?.url || null })
+  if (preReal || temPre) galerias.push({ key: 'prewedding', nome: 'Pré-wedding', rotulo: 'Antes do dia', sobre: 'A sessão que fizemos antes do grande dia', url: urlDe('prewedding') })
   galerias.push(props.convidadosUrl != null
     ? { key: 'convidados', nome: 'Fotos para Convidados', rotulo: 'Para todos', sobre: `Vocês e os convidados podem adquirir fotografias do ${evento}. Digital em 15 dias úteis, papel em 30 por carta registada.`, url: urlConvidados }
     : { key: 'galerias', nome: 'Galeria Online', rotulo: 'Para todos', sobre: 'A vista completa do dia, para partilharem com família e amigos', url: urlDe('galerias') })
-  galerias.push({ key: 'selecao', nome: 'Galeria para Seleção', rotulo: 'A vossa escolha', sobre: 'Escolham as preferidas. É dessa escolha que nasce o vosso álbum.', url: urlSelecao })
+  galerias.push({ key: 'selecao', nome: 'Galeria para Seleção', rotulo: 'A vossa escolha', sobre: temAlb ? 'Escolham as preferidas. É dessa escolha que nasce o vosso álbum.' : 'Escolham as preferidas. São essas que editamos uma a uma.', url: urlSelecao })
   galerias.push({ key: 'editadas', nome: 'Fotos Editadas', rotulo: 'Edição', sobre: 'A seleção final, tratada uma a uma e pronta para imprimir', url: urlEditadas, footnote: props.cards.find(c => c.key === 'editadas')?.footnote })
   // o Álbum "abre" com a Galeria para Seleção (é a partir dela que se escolhem as fotos do álbum)
-  galerias.push({ key: 'album', nome: 'Álbum', rotulo: 'Atelier', sobre: '12 folhas (24 páginas) incluídas. Personalizam vocês a capa e as páginas, ou deixam connosco.', url: urlSelecao ? '#album' : null })
+  if (temAlb) galerias.push({ key: 'album', nome: 'Álbum', rotulo: 'Atelier', sobre: '12 folhas (24 páginas) incluídas. Personalizam vocês a capa e as páginas, ou deixam connosco.', url: urlSelecao ? '#album' : null })
   const N = galerias.length
 
   // ── Seleção dentro do portal (Wfolio) ──
@@ -171,7 +180,6 @@ export function FotosRoda(props: {
     }
     if (g.key === 'album') {
       const pz = albumFeito?.personalizado
-      if (albumFeito && !temAlbum && !props.exemplo) return { estado: 'Não incluído', nota: 'O álbum não faz parte do vosso pacote. Falem connosco se o quiserem acrescentar.', tom: 'esp' }
       if (albumFeito?.partilhado) return { estado: 'Álbum pronto', nota: 'Já o podem ver e folhear aqui no portal', tom: 'agora' }
       if (pz?.enviado) return { estado: 'Álbum enviado', nota: `Recebido a ${dataPt(new Date(pz.enviado), false)} · em produção`, tom: 'info' }
       if (albumFeito?.escolha === 'rl') return { estado: 'Feito por nós', nota: 'Avisamos quando estiver pronto para o verem', tom: 'info' }
@@ -186,6 +194,7 @@ export function FotosRoda(props: {
     if (g.key === 'galerias' || g.key === 'convidados') return { estado: 'A aguardar', nota: casamento ? `Prevista até ${dataPt(somaUteis(casamento, 7))}` : `Até 7 dias úteis depois do ${evento}`, tom: 'esp' }
     if (g.key === 'editadas') return { estado: 'A aguardar', nota: enviada ? `Prevista até ${dataPt(somaUteis(enviada.slice(0, 10), 30))}` : '30 dias úteis depois de nos enviarem a seleção', tom: enviada ? 'info' : 'esp' }
     if (g.key === 'prewedding') return { estado: 'A aguardar', nota: 'Depois da sessão pré-wedding', tom: 'esp' }
+    if (g.key === 'sneakpeek') return { estado: 'A aguardar', nota: `Logo a seguir ao ${evento}`, tom: 'esp' }
     return { estado: 'A aguardar', tom: 'esp' }
   }
   const prazoDe = (g: Galeria): ReactNode => {
@@ -319,17 +328,18 @@ export function FotosRoda(props: {
   const prevSel = casamento ? somaUteis(casamento, 30) : null
   const faltaSel = prevSel ? Math.max(0, Math.ceil((prevSel.getTime() - hoje.getTime()) / 864e5)) : 0
   const etapas: { t: string; d: string; feita: boolean; agora?: boolean }[] = []
-  const gPre = galerias.find(x => x.key === 'prewedding')!
-  if (gPre.url) etapas.push({ t: 'Pré-wedding', d: 'Antes do dia', feita: true })
+  const gPre = galerias.find(x => x.key === 'prewedding')
+  if (gPre?.url) etapas.push({ t: 'Pré-wedding', d: 'Antes do dia', feita: true })
   if (casamento) etapas.push({ t: batizado ? 'Batizado' : 'Casamento', d: dataPt(dia(casamento)), feita: dia(casamento) <= hoje })
   const gConv = galerias.find(x => x.key === 'convidados' || x.key === 'galerias')!
   etapas.push({ t: gConv.nome, d: gConv.url ? 'Galeria online' : estadoDe(gConv).nota ?? 'Em breve', feita: !!gConv.url })
   const selFeita = !!urlEditadas || !!enviada || /envia|edi|entreg/i.test(props.estadoEdicao ?? '')
   etapas.push({ t: 'Seleção', d: selFeita ? 'Enviada' : gSel.url ? (nSel > 0 ? `${nSel} escolhidas · falta enviar` : 'Por escolher') : 'Em breve', feita: selFeita, agora: !selFeita && !!gSel.url })
   etapas.push({ t: 'Fotos Editadas', d: urlEditadas ? 'Entregues' : selFeita ? 'Em edição · 30 dias úteis' : '30 dias úteis depois da seleção', feita: !!urlEditadas, agora: selFeita && !urlEditadas })
-  const eAlb = estadoDe(galerias.find(x => x.key === 'album')!)
+  const gAlb = galerias.find(x => x.key === 'album')
+  const eAlb = gAlb ? estadoDe(gAlb) : null
   const albFeito = !!albumFeito?.partilhado || !!albumFeito?.personalizado?.enviado || albumFeito?.escolha === 'rl'
-  etapas.push({ t: 'Álbum', d: eAlb.estado === 'A aguardar' ? 'Personalizam vocês ou deixam connosco' : eAlb.estado, feita: albFeito, agora: eAlb.tom === 'agora' })
+  if (eAlb) etapas.push({ t: 'Álbum', d: eAlb.estado === 'A aguardar' ? 'Personalizam vocês ou deixam connosco' : eAlb.estado, feita: albFeito, agora: eAlb.tom === 'agora' })
 
   let grande: ReactNode
   if (urlEditadas) grande = <><div className="fr-num fr-num-txt">Entregues</div><div className="fr-rod">As vossas fotografias editadas já estão prontas.</div></>
@@ -430,7 +440,7 @@ export function FotosRoda(props: {
         </section>
 
         {/* Álbum: os dois caminhos (personalizam os noivos ou faz a RL) e os prazos */}
-        <section className="fo-album" id="album-maqueta">
+        {gAlb && <section className="fo-album" id="album-maqueta">
           <div className="fr-mono fr-rot">Atelier</div>
           <h2>O vosso <em>álbum</em></h2>
           <p>O álbum nasce da vossa seleção e inclui 12 folhas (24 páginas). Podem fazê-lo vocês aqui no portal ou deixá-lo connosco.</p>
@@ -445,7 +455,7 @@ export function FotosRoda(props: {
               <li><b>Revisão</b><span>Depois de concluído, têm direito a uma revisão. O álbum é impresso depois do pagamento total.</span></li>
             </ul>
           )}
-        </section>
+        </section>}
       </div>
 
       {galeriaAberta && selecaoInterna && (
