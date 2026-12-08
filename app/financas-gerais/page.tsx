@@ -3,8 +3,18 @@
 // Finanças Gerais: escolha do ano, com o layout do admin (/crm, /photo)
 import Link from 'next/link'
 import './[ano]/fin-rl.css'
+import CartaoVira, { CSS_CARTAO_VIRA } from '@/app/components/CartaoVira'
 
 const ANOS = [2025, 2026, 2027, 2028]
+
+// Foto de cada ano (Unsplash, ligadas pelo link), com o tom azul-petróleo dos cards
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?w=900&q=70&auto=format&fit=crop`
+const FOTO_ANO: Record<number, string> = {
+  2025: unsplash('1642043175009-5997b3a078d8'), // calculadora e papéis
+  2026: unsplash('1791288382317-235ad88a81f9'), // cartões
+  2027: unsplash('1785223929725-6b17c55eb498'), // ecrã com números
+  2028: unsplash('1790104295998-41817d771966'), // moedas
+}
 
 export default function FinancasGeraisPage() {
   const anoAtual = new Date().getFullYear()
@@ -61,31 +71,17 @@ export default function FinancasGeraisPage() {
         <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Anos</p>
         <h2 className="font-semibold text-white text-[28px] leading-tight mt-1 mb-5">Escolhe o ano</h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <style>{CSS_CARTAO_VIRA}</style>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 auto-rows-fr">
           {ANOS.map((ano, i) => {
-            const atual = ano === anoAtual
             const st = estado(ano)
             return (
-              <Link key={ano} href={`/financas-gerais/${ano}`}
-                className={`group fin-sobe relative overflow-hidden rounded-[22px] border p-6 sm:p-7 min-h-[230px] flex flex-col transition-all duration-300 hover:-translate-y-1 ${atual
-                  ? 'border-[#C9A84C]/60 bg-[#C9A84C]/[0.07] shadow-[0_0_40px_-18px_rgba(201,168,76,0.9)]'
-                  : 'border-[#C9A84C]/[0.14] bg-[#111111]/90 hover:border-[#C9A84C]/45 hover:shadow-[0_0_30px_-16px_rgba(201,168,76,0.6)]'}`}
-                style={{ animationDelay: `${120 + i * 90}ms`, borderLeft: `2px solid rgba(201,168,76,${atual ? 0.9 : 0.35})` }}>
-                <span className="fin-brilho" />
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] tracking-[0.15em] text-[#C9A84C]/60">{String(i + 1).padStart(2, '0')}</span>
-                  <span className={`inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.15em] uppercase rounded-full px-2.5 py-1 ${atual ? 'bg-[#C9A84C] text-black' : 'border border-white/10 text-white/45'}`}>
-                    {atual && <span className="w-1.5 h-1.5 rounded-full bg-black/70" />}{st}
-                  </span>
-                </div>
-                <p className={`mt-auto font-bold leading-none text-[72px] sm:text-[84px] transition-colors ${atual ? 'text-white' : 'text-transparent [-webkit-text-stroke:1.5px_rgba(201,168,76,0.75)] group-hover:text-white group-hover:[-webkit-text-stroke:0]'}`}>
-                  {ano}
-                </p>
-                <div className="flex items-center justify-between mt-5 pt-4 border-t border-white/[0.07]">
-                  <span className="text-[13px] font-semibold tracking-[0.18em] uppercase text-white/55 group-hover:text-white transition-colors">Ver finanças</span>
-                  <span className="w-9 h-9 rounded-full flex items-center justify-center text-[#C9A84C] bg-[#C9A84C]/10 transition-all group-hover:bg-[#C9A84C] group-hover:text-black group-hover:translate-x-0.5">→</span>
-                </div>
-              </Link>
+              <CartaoVira key={ano} href={`/financas-gerais/${ano}`} foto={FOTO_ANO[ano]}
+                titulo="Finanças" titulo2={String(ano)}
+                sub="Receitas, despesas, saldo, estratégia e crescimento."
+                nota={String(i + 1).padStart(2, '0')} notaSub={st}
+                botao={`Abrir ${ano}`} destaque={ano === anoAtual}
+                caixas={[{ k: 'Ano', v: String(ano) }, { k: 'Estado', v: st }]} />
             )
           })}
         </div>
