@@ -230,7 +230,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
                       {capaDe(x) ? <img src={capaDe(x)!} alt="" draggable={false} /> : <div className="fr-sem-capa" />}
                       {!x.url && <div className="fr-cadeado"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.3"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></div>}
                       {i === ativo && x.url && <div className="fr-play">▶</div>}
-                      <div className="fr-tag"><b>{x.titulo}</b><span className="fr-bolinha" /></div>
+                      <div className="fr-tag"><b>{x.titulo.replace(/\//g, '/​')}</b><span className="fr-bolinha" /></div>
                     </div>
                   ))}
                 </div>
@@ -477,7 +477,7 @@ const CSS = `
 .fr-card.espera img { filter: grayscale(1) brightness(.5) contrast(1.05); }
 .fr-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,.75)); }
 .fr-tag { position: absolute; z-index: 2; left: calc(var(--cw, 196px) * .07); bottom: calc(var(--cw, 196px) * .07); right: calc(var(--cw, 196px) * .07); display: flex; justify-content: space-between; align-items: end; gap: 6px; }
-.fr-tag b { font-weight: 500; font-size: clamp(10px, calc(var(--cw, 196px) * .087), 17px); line-height: 1.15; letter-spacing: -.01em; color: #fff; }
+.fr-tag b { font-weight: 500; font-size: clamp(10px, calc(var(--cw, 196px) * .087), 17px); line-height: 1.15; letter-spacing: -.01em; color: #fff; min-width: 0; overflow-wrap: anywhere; }
 .fr-bolinha { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fr-verde); box-shadow: 0 0 10px var(--fr-verde); }
 .fr-card.espera .fr-bolinha { background: rgba(255,255,255,.3); box-shadow: none; }
 .fr-cadeado { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; opacity: .55; }
