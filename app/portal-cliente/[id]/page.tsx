@@ -682,6 +682,8 @@ const PORTAL_PAGE_ID = '311220116d8a80d29468e817ae7bb79f'
 
 // O Nosso Filme em roda (FilmeRoda): em teste só nestes portais
 const FILME_RODA_REFS = ['CAS_148_26_RL']
+// Portais de teste que mostram sempre os vídeos de exemplo (do CAS_064_27_RL)
+const FILME_EXEMPLO_REFS = ['CAS_148_26_RL']
 
 // Sub-paginas onde o texto introdutorio aparece dentro de um dropdown.
 // Em teste apenas nesta pagina; para alargar a todos os portais, trocar a
@@ -2619,6 +2621,7 @@ function PortalSubPageContent() {
             estreia={portalSettingsObj?.wedding_film_estreia ?? null}
             referencia={portalSettingsObj?.referencia ?? refParam ?? portalRef ?? null}
             downloadUrl={portalSettingsObj?.downloadUrl || portalSettingsObj?.galerias_url || null}
+            exemplo={FILME_EXEMPLO_REFS.includes(_refFilme)}
           />
         </PortalShell>
       )

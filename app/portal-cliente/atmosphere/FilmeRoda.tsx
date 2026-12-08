@@ -69,7 +69,7 @@ function Conta({ ate, atraso = 400 }: { ate: number; atraso?: number }) {
   return <>{n}</>
 }
 
-export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataCasamento, proposta, paginaConvidados, estreia, referencia, downloadUrl }: {
+export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataCasamento, proposta, paginaConvidados, estreia, referencia, downloadUrl, exemplo }: {
   title: string
   heroUrl?: string | null
   backHref: string
@@ -82,6 +82,8 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
   referencia?: string | null
   /** Pasta de download (portal_settings.downloadUrl / galerias_url); sem ela usa o link do vídeo */
   downloadUrl?: string | null
+  /** Mostrar sempre os vídeos de exemplo (portal de teste), sem o aviso */
+  exemplo?: boolean
 }) {
   const batizado = useBatizado()
   const evento = batizado ? 'batizado' : 'casamento'
@@ -90,13 +92,14 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
   // Estreia marcada: o filme principal fica escondido até à hora
   const [demo, setDemo] = useState(false)
   useEffect(() => { setDemo(/[?&]demo=1(&|$)/.test(window.location.search)) }, [])
+  const comExemplos = demo || Boolean(exemplo)
   const estreiaMs = estreia && !isNaN(Date.parse(estreia)) ? Date.parse(estreia) : null
   const emEstreia = estreiaMs !== null && estreiaMs > Date.now()
   const videos = useMemo(() => {
-    const base = demo ? comDemo(videosTodos) : videosTodos
-    const vs = emEstreia && !demo ? base.map(v => v.principal ? { ...v, url: null } : v) : base
+    const base = comExemplos ? comDemo(videosTodos) : videosTodos
+    const vs = emEstreia && !comExemplos ? base.map(v => v.principal ? { ...v, url: null } : v) : base
     return [...vs].sort((a, b) => ORDEM.indexOf(tipoDe(a)) - ORDEM.indexOf(tipoDe(b)))
-  }, [videosTodos, emEstreia, demo])
+  }, [videosTodos, emEstreia, comExemplos])
   const N = videos.length
 
   const casamento = isoOk(dataCasamento) ? dataCasamento!.slice(0, 10) : null
