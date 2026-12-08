@@ -328,6 +328,13 @@ export function FotosRoda(props: {
                 <p>Cada galeria abre aqui assim que fica pronta, e recebem também um aviso por email e no sino do portal.</p>
               </div>
 
+              <div className="fo-palco-caixa">
+              <button type="button" className="fo-seta esq" aria-label="Galeria anterior" disabled={ativo === 0} onClick={() => escolher(Math.max(0, ativo - 1))}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+              </button>
+              <button type="button" className="fo-seta dir" aria-label="Galeria seguinte" disabled={ativo === N - 1} onClick={() => escolher(Math.min(N - 1, ativo + 1))}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+              </button>
               <div className={`fr-palco fo-palco${rola ? ' rola' : ''}`} ref={palco}>
                 <div className="fo-pista" ref={pista}>
                 <div className="fr-anel">
@@ -347,6 +354,7 @@ export function FotosRoda(props: {
                   })}
                 </div>
                 </div>
+              </div>
               </div>
 
               <div className="fr-info" ref={info}>
@@ -487,6 +495,12 @@ const CSS_FOTOS = `
 .fo .fo-palco { height: calc(var(--cw, 180px) * 1.46 + 76px); perspective: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .fo .fo-palco::-webkit-scrollbar { display: none; }
 .fo .fo-palco.rola { cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.fo .fo-palco-caixa { position: relative; }
+.fo .fo-seta { position: absolute; z-index: 20; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.22); background: rgba(12,12,12,.6); backdrop-filter: blur(12px); color: #fff !important; box-shadow: 0 10px 30px -10px rgba(0,0,0,.8); transition: background .3s, color .3s, opacity .3s, transform .3s; }
+.fo .fo-seta.esq { left: 2px; } .fo .fo-seta.dir { right: 2px; }
+.fo .fo-seta:hover { background: var(--fr-ouro); color: #0a0a0a !important; transform: scale(1.06); }
+.fo .fo-seta[disabled] { opacity: .25; pointer-events: none; }
+@container frc (max-width: 640px) { .fo .fo-seta { width: 40px; height: 40px; margin-top: -20px; } }
 .fo .fo-pista { position: relative; height: 100%; margin: 0 auto; perspective: 900px; perspective-origin: 50% 48%; }
 .fo .fo-card .fr-tag b { font-size: clamp(14px, calc(var(--cw, 180px) * .105), 19px); }
 .fo .fo-card .fr-tag { left: 10%; right: 10%; bottom: 8%; }
