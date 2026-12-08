@@ -81,10 +81,10 @@ export function FotosRoda(props: {
   // Sneak Peek, Pré-wedding e Álbum só aparecem a quem os contratou (ficha do cliente).
   // Uma galeria já entregue no portal aparece sempre; as de exemplo só se o serviço existir.
   const servicos = props.servicosFoto
-  // no portal de teste (exemplo) mostra-se tudo, para se poder ver cada galeria
-  const contratou = (re: RegExp) => !!props.exemplo || servicos == null || servicos.some(x => re.test(String(x)))
-  const urlReal = (k: string) => !!props.cards.find(c => c.key === k)?.url
-  const temSneak = contratou(/sneak\s*pe[ae]k/i), temPre = contratou(/pr[ée][\s-]?wedding/i), temAlb = contratou(/[áa]lbum/i)
+  // no portal de teste (exemplo) mostra-se o Pré-wedding e o Álbum mesmo sem o serviço; o Sneak Peek segue a ficha
+  const contratou = (re: RegExp, teste = true) => (teste && !!props.exemplo) || servicos == null || servicos.some(x => re.test(String(x)))
+  const urlReal = (k: string) => { const u = props.cards.find(c => c.key === k)?.url; return !!u && u !== EXEMPLO[k as keyof typeof EXEMPLO] }
+  const temSneak = contratou(/sneak\s*pe[ae]k/i, false), temPre = contratou(/pr[ée][\s-]?wedding/i), temAlb = contratou(/[áa]lbum/i)
   const sneakReal = urlReal('sneakpeek'), preReal = urlReal('prewedding')
   if (props.exemplo) props = { ...props, cards: comExemplo(props.cards), convidadosUrl: props.convidadosUrl || (props.convidadosUrl === '' ? EXEMPLO.galerias : props.convidadosUrl) }
   const temaRL = useTemaRL()
