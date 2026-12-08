@@ -109,7 +109,7 @@ function fmtPt(iso?: string | null): string {
   return `${m[3]} ${MESES[Number(m[2]) - 1]} ${m[1]}`
 }
 
-function MaquetePanel({ portalRef, maqueteUrl }: { portalRef: string; maqueteUrl?: string | null }) {
+export function MaquetePanel({ portalRef, maqueteUrl }: { portalRef: string; maqueteUrl?: string | null }) {
   const [album, setAlbum]   = useState<AlbumState>(null)
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -417,7 +417,7 @@ function ShareGalleryButton({ url, storageKey }: { url: string; storageKey: stri
    como preparar a selecção num Word, pasta a pasta, antes de a
    enviarem pelo formulário.
    ─────────────────────────────────────────────────────────────── */
-function ComoEscolherButton({ enviarUrl, onAbrirGaleria }: { enviarUrl: string; onAbrirGaleria?: () => void }) {
+export function ComoEscolherButton({ enviarUrl, onAbrirGaleria, className, children }: { enviarUrl: string; onAbrirGaleria?: () => void; className?: string; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   // Galeria dentro do portal: a escolha e o envio fazem-se lá, sem Word nem formulário
   const interna = !!onAbrirGaleria
@@ -436,11 +436,13 @@ function ComoEscolherButton({ enviarUrl, onAbrirGaleria }: { enviarUrl: string; 
 
   return (
     <>
-      <button type="button" className="fp-btn ghost" onClick={() => setOpen(true)}>
+      <button type="button" className={className ?? 'fp-btn ghost'} onClick={() => setOpen(true)}>
+        {children ?? <>
         Como fazer a escolha
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" /><path d="M12 17h.01" />
         </svg>
+        </>}
       </button>
 
       {open && createPortal(

@@ -1,0 +1,482 @@
+'use client'
+
+/* "Fotografias" em roda (versão nova, em teste num portal): as galerias num arco 3D
+   parado, a ficha da galeria escolhida (capa ou mosaico da seleção, estado, prazo e
+   ações) e, à direita, o ponto de situação das fotografias. Mesmo aspeto do FilmeRoda
+   (usa o CSS_RODA dele) e os mesmos dados do FotografiasView: capas por /api/link-preview,
+   seleção por /api/fotos-selecao-galeria, galeria de seleção e maqueta do álbum. */
+
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useBatizado, useTemaRL } from './PortalShell'
+import { CSS_RODA } from './FilmeRoda'
+import { MaquetePanel, ComoEscolherButton, type FotografiasCard } from './FotografiasView'
+import { SelecaoGaleria, type EstadoSelecao } from './SelecaoGaleria'
+import { ehGaleriaWfolio } from '@/lib/wfolioGaleria'
+
+const PASSO = 20
+const dia = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00Z')
+const hojeLx = () => new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date()) + 'T12:00:00Z')
+function somaUteis(iso: string, n: number) { const d = dia(iso); let k = 0; while (k < n) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) k++ } return d }
+const dataPt = (d: Date, ano = true) => d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', ...(ano ? { year: 'numeric' } : {}), timeZone: 'UTC' })
+
+type Galeria = {
+  key: string
+  nome: string
+  rotulo: string
+  sobre: string
+  url: string | null
+  footnote?: string | null
+}
+type Estado = { estado: string; nota?: string; tom: 'ok' | 'agora' | 'info' | 'esp' | 'alerta' }
+type FotoW = { n: string; t: string; g: string }
+
+function Conta({ ate, atraso = 400 }: { ate: number; atraso?: number }) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    let raf = 0; const t0 = performance.now() + atraso
+    const f = (t: number) => { const p = Math.max(0, Math.min(1, (t - t0) / 1600)); setN(Math.round(ate * (1 - Math.pow(1 - p, 4)))); if (p < 1) raf = requestAnimationFrame(f) }
+    raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf)
+  }, [ate, atraso])
+  return <>{n}</>
+}
+
+const cadeado = <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.3"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+
+export function FotosRoda(props: {
+  title: string
+  heroUrl?: string | null
+  backHref: string
+  cards: FotografiasCard[]
+  convidadosUrl?: string | null
+  enviarFotosUrl: string
+  portalRef: string
+  maqueteUrl?: string | null
+  dataCasamento?: string | null
+  estadoEdicao?: string | null
+  proposta?: string | null
+}) {
+  const temaRL = useTemaRL()
+  const batizado = useBatizado()
+  const evento = batizado ? 'batizado' : 'casamento'
+  const casamento = /^\d{4}-\d{2}-\d{2}/.test(props.dataCasamento ?? '') ? props.dataCasamento!.slice(0, 10) : null
+  const hoje = hojeLx()
+  const pacote = props.proposta ? String(props.proposta).replace(/^proposta\s*/i, 'Proposta ').trim() : null
+
+  const urlDe = (k: string) => { const u = props.cards.find(c => c.key === k)?.url; return u && u.length > 0 ? u : null }
+  const urlSelecao = urlDe('selecao')
+  const urlEditadas = urlDe('editadas')
+  const urlConvidados = props.convidadosUrl ? props.convidadosUrl : null
+
+  // ── Galerias, por ordem do percurso ──
+  const galerias: Galeria[] = []
+  const sneak = props.cards.find(c => c.key === 'sneakpeek')
+  if (sneak?.url) galerias.push({ key: 'sneakpeek', nome: 'Sneak Peek', rotulo: 'Primeiras fotos', sobre: 'As primeiras fotografias do vosso dia', url: sneak.url })
+  galerias.push({ key: 'prewedding', nome: 'Pré-wedding', rotulo: 'Antes do dia', sobre: 'A sessão que fizemos antes do grande dia', url: urlDe('prewedding') })
+  galerias.push(props.convidadosUrl != null
+    ? { key: 'convidados', nome: 'Fotos para Convidados', rotulo: 'Para todos', sobre: `Vocês e os convidados podem adquirir fotografias do ${evento}. Digital em 15 dias úteis, papel em 30 por carta registada.`, url: urlConvidados }
+    : { key: 'galerias', nome: 'Galeria Online', rotulo: 'Para todos', sobre: 'A vista completa do dia, para partilharem com família e amigos', url: urlDe('galerias') })
+  galerias.push({ key: 'selecao', nome: 'Galeria para Seleção', rotulo: 'A vossa escolha', sobre: 'Escolham as preferidas. É dessa escolha que nasce o vosso álbum.', url: urlSelecao })
+  galerias.push({ key: 'editadas', nome: 'Fotos Editadas', rotulo: 'Edição', sobre: 'A seleção final, tratada uma a uma e pronta para imprimir', url: urlEditadas, footnote: props.cards.find(c => c.key === 'editadas')?.footnote })
+  galerias.push({ key: 'album', nome: 'Álbum', rotulo: 'Atelier', sobre: 'A maqueta é montada a partir da vossa seleção e aprovada aqui no portal', url: props.maqueteUrl || null })
+  const N = galerias.length
+
+  // ── Seleção dentro do portal (Wfolio) ──
+  const selecaoInterna = ehGaleriaWfolio(urlSelecao) && !!props.portalRef
+  const [galeriaAberta, setGaleriaAberta] = useState<false | true | 'album'>(false)
+  const [estadoSel, setEstadoSel] = useState<EstadoSelecao | null>(null)
+  const [temAlbum, setTemAlbum] = useState(false)
+  useEffect(() => {
+    if (!selecaoInterna) return
+    let vivo = true
+    fetch(`/api/fotos-selecao-galeria?ref=${encodeURIComponent(props.portalRef)}&estado=1`)
+      .then(r => r.json()).then(d => { if (vivo && d?.estado) setEstadoSel(d.estado); if (vivo) setTemAlbum(d?.temAlbum === true) }).catch(() => {})
+    return () => { vivo = false }
+  }, [selecaoInterna, props.portalRef])
+  useEffect(() => {
+    if (selecaoInterna && window.location.hash === '#selecao') setGaleriaAberta(true)
+    if (selecaoInterna && window.location.hash === '#album') setGaleriaAberta('album')
+  }, [selecaoInterna])
+  const nSel = estadoSel?.sel.length ?? 0
+  const enviada = estadoSel?.enviada ?? null
+
+  // ── Capas (og:image do Wfolio); convidados usam a da Galeria Online ──
+  const [capas, setCapas] = useState<Record<string, string>>({})
+  const chaveCapas = props.cards.map(c => `${c.key}:${c.url ?? ''}`).join('|')
+  useEffect(() => {
+    const alvos = props.cards.filter(c => c.url)
+    if (!alvos.length) return
+    let vivo = true
+    Promise.all(alvos.map(async c => {
+      try { const d = await fetch(`/api/link-preview?url=${encodeURIComponent(c.url!)}`).then(r => r.json()); return d?.image ? [c.key, String(d.image).replace(/&amp;/g, '&')] as const : null } catch { return null }
+    })).then(rows => { if (!vivo) return; const n: Record<string, string> = {}; for (const r of rows) if (r) n[r[0]] = r[1]; setCapas(n) })
+    return () => { vivo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveCapas])
+  const capaDe = (g: Galeria) => capas[g.key] ?? (g.key === 'convidados' ? capas.galerias : undefined) ?? (g.key === 'album' ? capas.selecao : undefined) ?? props.heroUrl ?? null
+
+  // ── Estado de cada galeria (mesmas regras do FotografiasView) ──
+  const estadoDe = (g: Galeria): Estado => {
+    const ok = !!g.url
+    if (g.key === 'selecao') {
+      if (urlEditadas) return { estado: 'Concluída', tom: 'ok' }
+      if (ok && enviada) return { estado: 'Seleção enviada', nota: `${nSel} fotografias · recebida a ${dataPt(new Date(enviada), false)}`, tom: 'info' }
+      if (ok && nSel > 0) return { estado: 'Em seleção', nota: `${nSel} ${nSel === 1 ? 'fotografia escolhida' : 'fotografias escolhidas'} · falta enviar`, tom: 'agora' }
+      if (ok && /envia|edi|entreg/i.test(props.estadoEdicao ?? '')) return { estado: 'Seleção recebida', nota: 'Em edição', tom: 'info' }
+      if (ok) return { estado: 'Por escolher', nota: 'Escolham as fotografias e enviem a seleção', tom: 'agora' }
+      return { estado: 'A aguardar', nota: casamento ? `Prevista até ${dataPt(somaUteis(casamento, 30))}` : `Até 30 dias úteis depois do ${evento}`, tom: 'esp' }
+    }
+    if (g.key === 'album') return ok ? { estado: 'Maqueta pronta', nota: 'Para reverem e aprovarem', tom: 'agora' } : { estado: 'A aguardar', nota: 'Começa depois da vossa seleção', tom: 'esp' }
+    if (ok) {
+      if (g.key === 'editadas' && g.footnote) return { estado: 'Disponível', nota: g.footnote, tom: /expirado/i.test(g.footnote) ? 'alerta' : 'ok' }
+      return { estado: 'Disponível', tom: 'ok' }
+    }
+    if (g.key === 'galerias' || g.key === 'convidados') return { estado: 'A aguardar', nota: casamento ? `Prevista até ${dataPt(somaUteis(casamento, 7))}` : `Até 7 dias úteis depois do ${evento}`, tom: 'esp' }
+    if (g.key === 'editadas') return { estado: 'A aguardar', nota: enviada ? `Prevista até ${dataPt(somaUteis(enviada.slice(0, 10), 30))}` : '30 dias úteis depois de nos enviarem a seleção', tom: enviada ? 'info' : 'esp' }
+    if (g.key === 'prewedding') return { estado: 'A aguardar', nota: 'Depois da sessão pré-wedding', tom: 'esp' }
+    return { estado: 'A aguardar', tom: 'esp' }
+  }
+  const prazoDe = (g: Galeria): ReactNode => {
+    switch (g.key) {
+      case 'sneakpeek': return <>Logo a seguir ao {evento}<small>Uma pequena amostra</small></>
+      case 'prewedding': return <>Antes do {evento}<small>Depois da sessão pré-wedding</small></>
+      case 'galerias': case 'convidados': return <>7 dias úteis<small>{casamento ? `Depois do ${evento} · até ${dataPt(somaUteis(casamento, 7), false)}` : `Depois do ${evento}`}</small></>
+      case 'selecao': return enviada ? <>Enviada<small>A {dataPt(new Date(enviada))}</small></> : <>30 dias úteis<small>{casamento ? `Depois do ${evento} · até ${dataPt(somaUteis(casamento, 30), false)}` : `Depois do ${evento}`}</small></>
+      case 'editadas': return <>30 dias úteis<small>{enviada ? `Depois da seleção · até ${dataPt(somaUteis(enviada.slice(0, 10), 30), false)}` : 'Depois de nos enviarem a seleção'}</small></>
+      case 'album': return <>Maqueta em 30 dias úteis<small>Entrega 30 dias úteis depois de aprovarem</small></>
+    }
+    return null
+  }
+  const disponiveis = galerias.filter(g => g.key !== 'album' && g.url).length
+  const totalGal = galerias.filter(g => g.key !== 'album').length
+
+  // Galeria escolhida: a que está a decorrer (seleção/álbum), senão a última aberta
+  const [ativo, setAtivo] = useState(() => {
+    const k = galerias.findIndex(g => g.key === 'selecao' && g.url)
+    if (k >= 0) return k
+    const abertas = galerias.map((g, i) => g.url ? i : -1).filter(i => i >= 0)
+    return abertas.length ? abertas[abertas.length - 1] : 0
+  })
+  const g = galerias[Math.min(ativo, N - 1)]
+
+  // Fotografias escolhidas (mosaico da ficha da seleção): lê a galeria só quando é precisa
+  const [fotosSel, setFotosSel] = useState<FotoW[] | null>(null)
+  useEffect(() => {
+    if (g.key !== 'selecao' || !selecaoInterna || fotosSel) return
+    let vivo = true
+    fetch(`/api/fotos-selecao-galeria?ref=${encodeURIComponent(props.portalRef)}`).then(r => r.json()).then(d => {
+      if (!vivo || !d?.ok) return
+      const cdn = String(d.cdn ?? '')
+      const abs = (u: string) => u.startsWith('//') ? 'https:' + u : u.startsWith('http') ? u : cdn + u
+      const todas: FotoW[] = (d.pastas ?? []).flatMap((p: { fotos: FotoW[] }) => p.fotos ?? []).map((f: FotoW) => ({ n: f.n, t: abs(f.t), g: abs(f.g) }))
+      const sel: string[] = d.estado?.sel ?? []
+      const escolhidas = todas.filter(f => sel.includes(f.n))
+      setFotosSel((escolhidas.length >= 3 ? escolhidas : [...escolhidas, ...todas.filter(f => !sel.includes(f.n))]).slice(0, 5))
+    }).catch(() => {})
+    return () => { vivo = false }
+  }, [g.key, selecaoInterna, props.portalRef, fotosSel])
+
+  // ── Arco 3D ──
+  const palco = useRef<HTMLDivElement>(null)
+  const cards = useRef<(HTMLDivElement | null)[]>([])
+  const ativoRef = useRef(ativo); ativoRef.current = ativo
+  useEffect(() => {
+    const el = palco.current; if (!el) return
+    let folga = 22
+    const medir = () => {
+      const w = el.clientWidth - 20
+      let cw = Math.min(180, (w - (N - 1) * 22) / N)
+      if (w < 560) cw = Math.min(110, w / (N - .9))
+      folga = Math.min(22, (w - N * cw) / (N - 1))
+      el.style.setProperty('--cw', cw + 'px')
+    }
+    medir(); const ro = new ResizeObserver(medir); ro.observe(el)
+    const destaque = galerias.map(() => 0)
+    let ultimo = performance.now(), raf = 0
+    const desenhar = (agora: number) => {
+      const dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora
+      const c0 = cards.current[0]
+      const R = c0 ? (c0.offsetWidth + folga) / (2 * Math.sin(PASSO * Math.PI / 360)) : 300
+      cards.current.forEach((c, i) => {
+        if (!c) return
+        destaque[i] += ((i === ativoRef.current ? 1 : 0) - destaque[i]) * Math.min(1, dt * 8)
+        const p = destaque[i], a = (i - (N - 1) / 2) * PASSO, rad = a * Math.PI / 180
+        c.style.transform = `translate3d(${Math.sin(rad) * R}px, ${(1 - Math.cos(rad)) * 46 - p * 20}px, ${-Math.cos(rad) * R + R * .5 + p * 70}px) rotateY(${-a * (1 - p * .6)}deg)`
+        c.style.opacity = String(.62 + .38 * p)
+        c.style.zIndex = String(Math.round(p * 10))
+      })
+      raf = requestAnimationFrame(desenhar)
+    }
+    raf = requestAnimationFrame(desenhar)
+    return () => { cancelAnimationFrame(raf); ro.disconnect() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [N])
+
+  const info = useRef<HTMLDivElement>(null)
+  const escolher = (i: number) => {
+    setAtivo(i)
+    requestAnimationFrame(() => { const e = info.current; if (!e) return; const r = e.getBoundingClientRect(); if (r.top > window.innerHeight * .8) e.scrollIntoView({ behavior: 'smooth', block: 'start' }) })
+  }
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement
+      if (galeriaAberta || alvo?.closest?.('input, textarea, [contenteditable], [role="dialog"]')) return
+      if (e.key === 'ArrowRight') setAtivo(a => Math.min(N - 1, a + 1))
+      if (e.key === 'ArrowLeft') setAtivo(a => Math.max(0, a - 1))
+    }
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  }, [N, galeriaAberta])
+
+  // Partilhar uma galeria (ou a página dos convidados)
+  const [copiado, setCopiado] = useState<string | null>(null)
+  async function partilhar(x: Galeria) {
+    const url = x.url!.startsWith('/') ? window.location.origin + x.url : x.url!
+    const texto = x.key === 'convidados'
+      ? `Olá! Já podem ver e adquirir as fotografias do nosso ${evento} aqui: ${url}`
+      : `Olá! Já podem ver as fotografias do nosso ${evento} aqui: ${url}`
+    try { if (navigator.share) { await navigator.share({ title: x.nome, text: texto }); return } } catch { return }
+    try { await navigator.clipboard.writeText(texto); setCopiado(x.key); setTimeout(() => setCopiado(null), 3000) } catch {}
+  }
+
+  // ── Ponto de situação ──
+  const gSel = galerias.find(x => x.key === 'selecao')!
+  const prevSel = casamento ? somaUteis(casamento, 30) : null
+  const faltaSel = prevSel ? Math.max(0, Math.ceil((prevSel.getTime() - hoje.getTime()) / 864e5)) : 0
+  const etapas: { t: string; d: string; feita: boolean; agora?: boolean }[] = []
+  const gPre = galerias.find(x => x.key === 'prewedding')!
+  if (gPre.url) etapas.push({ t: 'Pré-wedding', d: 'Antes do dia', feita: true })
+  if (casamento) etapas.push({ t: batizado ? 'Batizado' : 'Casamento', d: dataPt(dia(casamento)), feita: dia(casamento) <= hoje })
+  const gConv = galerias.find(x => x.key === 'convidados' || x.key === 'galerias')!
+  etapas.push({ t: gConv.nome, d: gConv.url ? 'Galeria online' : estadoDe(gConv).nota ?? 'Em breve', feita: !!gConv.url })
+  const selFeita = !!urlEditadas || !!enviada || /envia|edi|entreg/i.test(props.estadoEdicao ?? '')
+  etapas.push({ t: 'Seleção', d: selFeita ? 'Enviada' : gSel.url ? (nSel > 0 ? `${nSel} escolhidas · falta enviar` : 'Por escolher') : 'Em breve', feita: selFeita, agora: !selFeita && !!gSel.url })
+  etapas.push({ t: 'Fotos Editadas', d: urlEditadas ? 'Entregues' : selFeita ? 'Em edição · 30 dias úteis' : '30 dias úteis depois da seleção', feita: !!urlEditadas, agora: selFeita && !urlEditadas })
+  etapas.push({ t: 'Maqueta do álbum', d: props.maqueteUrl ? 'Para aprovarem' : 'Para aprovarem aqui no portal', feita: false, agora: !!props.maqueteUrl })
+  etapas.push({ t: 'Álbum', d: 'Entrega calculada após aprovação', feita: false })
+
+  let grande: ReactNode
+  if (urlEditadas) grande = <><div className="fr-num fr-num-txt">Entregues</div><div className="fr-rod">As vossas fotografias editadas já estão prontas.</div></>
+  else if (selFeita) grande = <><div className="fr-num fr-num-txt">Em edição</div><div className="fr-rod">Recebemos a vossa seleção{enviada ? <> a <b>{dataPt(new Date(enviada), false)}</b></> : null}.<br />A edição demora 30 dias úteis.</div></>
+  else if (gSel.url) grande = <><div className="fr-num"><Conta ate={nSel} /><small>{nSel === 1 ? 'escolhida' : 'escolhidas'}</small></div><div className="fr-rod">{nSel > 0 ? <>fotografias na vossa seleção · <b>falta enviar</b></> : <>Abram a galeria e escolham as <b>preferidas</b>.</>}</div></>
+  else if (prevSel) grande = <><div className="fr-num"><Conta ate={faltaSel} /><small>{faltaSel === 1 ? 'dia' : 'dias'}</small></div><div className="fr-rod">até à galeria para seleção · <b>{dataPt(prevSel)}</b></div></>
+  else grande = <><div className="fr-num fr-num-txt">Em breve</div><div className="fr-rod">Avisamos por email e no sino do portal.</div></>
+  const pctTopo = Math.round(etapas.filter(e => e.feita).length / Math.max(1, etapas.length) * 100)
+
+  return (
+    <div className="fr fo">
+      <style>{CSS_RODA + CSS_FOTOS}</style>
+      <div className="fr-c">
+        <section className="fr-hero">
+          <div className="fr-amb" aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {capaDe(g) && <img key={capaDe(g)!} src={capaDe(g)!} alt="" referrerPolicy="no-referrer" />}
+          </div>
+          <div className="fr-topo">
+            <a className="fr-voltar" href={props.backHref}>← Voltar</a>
+            <span className="fr-chip fr-mono"><span className="fr-ponto" />{disponiveis} de {totalGal} {totalGal === 1 ? 'galeria aberta' : 'galerias abertas'}</span>
+          </div>
+
+          <div className="fr-grid">
+            <div className="fr-principal">
+              <div className="fr-titulo">
+                <div className="fr-mono fr-rot">{props.title ? props.title.charAt(0) + props.title.slice(1).toLowerCase() : 'Fotografias'}</div>
+                <h1><span className="l"><span>Cada momento,</span></span><span className="l"><span>guardado em <em>fotografias</em></span></span></h1>
+                <p>Cada galeria abre aqui assim que fica pronta, e recebem também um aviso por email e no sino do portal.</p>
+              </div>
+
+              <div className="fr-palco fo-palco" ref={palco}>
+                <div className="fr-anel">
+                  {galerias.map((x, i) => {
+                    const e = estadoDe(x)
+                    const capa = capaDe(x)
+                    return (
+                      <div key={x.key} ref={el => { cards.current[i] = el }} role="button" tabIndex={0} aria-label={x.nome}
+                        className={`fr-card fo-card${x.url ? '' : ' espera'}${e.tom === 'agora' ? ' agora' : ''}${i === ativo ? ' ativo' : ''}`}
+                        onClick={() => escolher(i)} onKeyDown={ev => { if (ev.key === 'Enter') escolher(i) }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {capa ? <img src={capa} alt="" draggable={false} referrerPolicy="no-referrer" /> : <div className="fr-sem-capa" />}
+                        {!x.url && <div className="fr-cadeado">{cadeado}</div>}
+                        <div className="fr-tag"><b>{x.nome}</b><span className="fr-bolinha" /></div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="fr-info" ref={info}>
+                <div key={g.key} className="fr-troca" style={{ width: '100%' }}>{ficha(g)}</div>
+                <div className="fr-pontos">{galerias.map((x, k) => <button key={k} type="button" aria-label={x.nome} className={k === ativo ? 'on' : ''} onClick={() => setAtivo(k)} />)}</div>
+                <div className="fr-mono fr-dica">Toquem numa galeria para ver os detalhes</div>
+              </div>
+            </div>
+
+            <aside className="fr-lado">
+              <div className="fr-cartao fr-grande" style={{ animationDelay: '.15s' }}>
+                <div className="fr-mono fr-rot fr-topo-c"><span className="fr-ponto" />{urlEditadas ? 'Fotos editadas' : 'A vossa seleção'}</div>
+                {grande}
+                <div className="fr-barra"><i style={{ ['--w' as string]: pctTopo + '%' }} /></div>
+                {gSel.url && !selFeita && (
+                  selecaoInterna
+                    ? <button type="button" className="fr-btn peq fo-acao" onClick={() => setGaleriaAberta(true)}><span>{nSel > 0 ? 'Continuar a escolher' : 'Começar a escolher'}</span><span>→</span></button>
+                    : <a className="fr-btn peq fo-acao" href={gSel.url} target="_blank" rel="noopener noreferrer"><span>Abrir a galeria</span><span>↗</span></a>
+                )}
+                <div className="fr-mini">
+                  <div><b><Conta ate={disponiveis} />/{totalGal}</b><span>Abertas</span></div>
+                  <div><b><Conta ate={30} /></b><span>Dias úteis</span></div>
+                  <div><b>{pacote ?? '—'}</b><span>Pacote</span></div>
+                </div>
+              </div>
+              <div className="fr-mono fr-rot fr-sub">O percurso</div>
+              <div className="fr-percurso">
+                {etapas.map((e, k) => (
+                  <div key={e.t + k} className={`fr-cartao fr-etapa ${e.feita ? 'feita' : e.agora ? 'agora' : 'futura'}`} style={{ animationDelay: `${.25 + k * .07}s` }}>
+                    <div><div className="d">{e.d}</div><div className="t">{e.t}</div></div>
+                    <span className="marca">{e.feita ? '✓' : ''}</span>
+                  </div>
+                ))}
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        {/* Álbum: prazos e maqueta (aprovação), como na página de hoje */}
+        <section className="fo-album" id="album-maqueta">
+          <div className="fr-mono fr-rot">Atelier</div>
+          <h2>O vosso <em>álbum</em></h2>
+          <p>A partir da vossa seleção, o atelier monta uma maqueta dedicada ao vosso {evento}: escolha de duplas, ordem da história, equilíbrio de tons. Recebem aqui o aviso para a reverem e podem aprovar ou pedir alterações.</p>
+          {casamento && (
+            <ul className="fo-prazos">
+              <li><b>Fotos para o álbum</b><span>Enviem-nas até {dataPt(dia(`${casamento.slice(0, 4)}-10-15`))} para manter o valor apresentado na reunião.</span></li>
+              <li><b>Maqueta</b><span>Pronta 30 dias úteis depois de recebermos as fotografias.</span></li>
+              <li><b>Entrega</b><span>30 dias úteis depois de aprovarem a maqueta. O álbum é impresso depois do pagamento total.</span></li>
+            </ul>
+          )}
+          <div className="fo-maquete"><MaquetePanel portalRef={props.portalRef} maqueteUrl={props.maqueteUrl ?? null} /></div>
+        </section>
+      </div>
+
+      {galeriaAberta && selecaoInterna && (
+        <SelecaoGaleria
+          portalRef={props.portalRef}
+          tipo={evento}
+          temaRL={temaRL}
+          inicio={galeriaAberta === 'album' ? 'album' : undefined}
+          onClose={() => {
+            setGaleriaAberta(false)
+            if (window.location.hash === '#selecao' || window.location.hash === '#album') history.replaceState(null, '', window.location.pathname + window.location.search)
+          }}
+          onEstado={e => { setEstadoSel(e); setFotosSel(null) }}
+        />
+      )}
+    </div>
+  )
+
+  // ── Ficha da galeria escolhida ──
+  function ficha(x: Galeria) {
+    const e = estadoDe(x)
+    const capa = capaDe(x)
+    const aberta = !!x.url
+    const estado = <span className={`fr-estado ${e.tom === 'ok' ? 'ok' : e.tom === 'esp' ? 'esp' : 'fo-agora'}`}>{e.tom === 'ok' ? '● ' : e.tom === 'agora' ? '● ' : ''}{e.estado}</span>
+
+    // visor: mosaico das escolhidas (seleção) ou a capa da galeria
+    const mosaico = x.key === 'selecao' && aberta && fotosSel && fotosSel.length >= 3
+    const visor = (
+      <div className={`fo-visor${aberta ? '' : ' espera'}`}>
+        {mosaico
+          ? <div className="fo-mosaico">{fotosSel!.map(f => (
+              <div key={f.n} className="f">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.g || f.t} alt="" referrerPolicy="no-referrer" />
+                {estadoSel?.sel.includes(f.n) && <span className="coracao">✓</span>}
+              </div>))}</div>
+          : capa
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img className="fo-capa" src={capa} alt="" referrerPolicy="no-referrer" />
+            : <div className="fr-sem-capa" />}
+        <div className="fr-ecra-sombra" />
+        {aberta
+          ? <div className="fo-visor-rod"><span>{x.key === 'selecao' && nSel > 0 ? `✓ ${nSel} ${nSel === 1 ? 'escolhida' : 'escolhidas'}` : x.nome}</span>{e.tom === 'agora' && <span className="fr-estado fo-agora fo-vidro">{x.key === 'selecao' && nSel > 0 ? 'Falta enviar' : e.estado}</span>}</div>
+          : <div className="fr-ecra-espera">{cadeado}<span>{e.nota ?? 'Disponível em breve'}</span></div>}
+      </div>
+    )
+
+    let botoes: ReactNode
+    if (!aberta) botoes = <button className="fr-btn vidro peq" disabled><span>Aguardar</span></button>
+    else if (x.key === 'selecao') botoes = <>
+      {selecaoInterna
+        ? <button className="fr-btn peq" onClick={() => setGaleriaAberta(true)}><span>{urlEditadas || enviada ? 'Ver a seleção' : nSel > 0 ? 'Continuar a escolher' : 'Começar a escolher'}</span><span>→</span></button>
+        : <a className="fr-btn peq" href={x.url!} target="_blank" rel="noopener noreferrer"><span>Abrir galeria</span><span>↗</span></a>}
+      {!selecaoInterna && !urlEditadas && <a className="fr-btn vidro peq" href={props.enviarFotosUrl} target="_blank" rel="noopener noreferrer"><span>Enviar seleção</span><span>↗</span></a>}
+      <ComoEscolherButton className="fr-btn vidro peq" enviarUrl={props.enviarFotosUrl} onAbrirGaleria={selecaoInterna ? () => setGaleriaAberta(true) : undefined}><span>Como escolher</span></ComoEscolherButton>
+      {selecaoInterna && temAlbum && <button className="fr-btn vidro peq" onClick={() => setGaleriaAberta('album')}><span>Álbum</span></button>}
+    </>
+    else if (x.key === 'album') botoes = <>
+      <a className="fr-btn peq" href={x.url!} target="_blank" rel="noopener noreferrer"><span>Ver a maqueta</span><span>↗</span></a>
+      <button className="fr-btn vidro peq" onClick={() => document.getElementById('album-maqueta')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><span>Aprovar ou pedir alterações</span></button>
+    </>
+    else botoes = <>
+      <a className="fr-btn peq" href={x.url!} target="_blank" rel="noopener noreferrer"><span>{x.key === 'convidados' ? 'Ver página dos convidados' : 'Abrir galeria'}</span><span>↗</span></a>
+      <button className="fr-btn vidro peq" onClick={() => partilhar(x)}><span>{copiado === x.key ? 'Copiado ✓' : 'Partilhar'}</span><span>↗</span></button>
+    </>
+    if (!aberta && x.key === 'album') botoes = <button className="fr-btn vidro peq" onClick={() => document.getElementById('album-maqueta')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><span>Ver prazos do álbum</span></button>
+
+    return (
+      <div className="fr-ficha fo-ficha">
+        {visor}
+        <div className="cima">
+          <div><div className="fr-linha"><span className="fr-mono fr-rot">{x.rotulo}</span>{estado}</div><div className="nome">{x.nome}</div></div>
+          <div className="botoes">{botoes}</div>
+        </div>
+        <div className="dados">
+          <div><div className="k">Estado</div><div className="val">{e.estado}{e.nota ? <small>{e.nota}</small> : <small>{aberta ? 'Podem abrir quando quiserem' : 'Avisamos por email e no sino'}</small>}</div></div>
+          <div><div className="k">Prazo</div><div className="val">{prazoDe(x)}</div></div>
+          <div><div className="k">Sobre</div><div className="val fo-sobre"><small>{x.sobre}</small></div></div>
+        </div>
+      </div>
+    )
+  }
+}
+
+const CSS_FOTOS = `
+.fo .fo-palco { height: calc(var(--cw, 180px) * 1.46 + 70px); }
+.fo .fo-card.agora .fr-bolinha { background: var(--fr-ouro); box-shadow: 0 0 10px var(--fr-ouro); animation: fr-pulsar 2s infinite; }
+.fo .fr-estado.fo-agora { color: var(--fr-ouro); border-color: rgba(216,190,147,.45); background: rgba(216,190,147,.08); }
+.fo .fo-vidro { background: rgba(0,0,0,.45) !important; backdrop-filter: blur(8px); }
+.fo .fo-ficha { padding: 14px 14px 20px; }
+.fo .fo-ficha .cima, .fo .fo-ficha .dados { margin-left: 10px; margin-right: 10px; }
+.fo .fo-ficha .dados { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fo .fo-ficha .dados > div { min-width: 0; }
+.fo .fo-sobre small { margin-top: 0 !important; font-size: 14px !important; line-height: 1.45; }
+.fo .fo-visor { position: relative; aspect-ratio: 3 / 2; border-radius: 18px; overflow: hidden; background: #0c0c0c; margin-bottom: 20px; box-shadow: 0 0 0 1px rgba(216,190,147,.25), 0 30px 70px -30px rgba(0,0,0,.9); }
+.fo .fo-capa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fo-respirar 14s ease-in-out infinite alternate, fr-ap .8s both; }
+.fo .fo-visor.espera .fo-capa { filter: grayscale(1) brightness(.4); animation: fr-ap .8s both; }
+@keyframes fo-respirar { from { transform: scale(1.02); } to { transform: scale(1.1); } }
+.fo .fo-mosaico { position: absolute; inset: 0; display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; }
+.fo .fo-mosaico .f { position: relative; overflow: hidden; background: #111; }
+.fo .fo-mosaico .f:first-child { grid-row: span 2; }
+.fo .fo-mosaico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fr-ap .8s both; }
+.fo .fo-mosaico .coracao { position: absolute; z-index: 2; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(216,190,147,.95); color: #0a0a0a; font-size: 12px; font-weight: 600; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.fo .fo-visor-rod { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 40px 18px 14px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.7)); display: flex; justify-content: space-between; align-items: end; gap: 12px; font-size: 13px; color: rgba(255,255,255,.85); }
+.fo .fo-acao { width: 100%; justify-content: center; margin-top: 16px; }
+.fo .fo-album { padding: 20px 4px 10px; }
+.fo .fo-album h2 { font-weight: 300; font-size: clamp(34px, 4vw, 56px); letter-spacing: -.035em; line-height: 1; margin: 12px 0 0; color: #fff; font-family: 'Geist', system-ui, sans-serif; }
+.fo .fo-album > p { margin: 16px 0 0; color: var(--fr-t); font-size: 16px; line-height: 1.6; max-width: 62ch; }
+.fo .fo-prazos { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fo .fo-prazos li { border-radius: 20px; padding: 16px 18px; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.11); display: flex; flex-direction: column; gap: 6px; }
+.fo .fo-prazos b { font-weight: 500; color: var(--fr-ouro); font-size: 14px; }
+.fo .fo-prazos span { color: var(--fr-t); font-size: 14px; line-height: 1.5; }
+.fo .fo-maquete { margin-top: 26px; }
+@container frc (max-width: 900px) {
+  .fo .fr-lado .fr-grande { grid-row: span 3; }
+  .fo .fo-prazos { grid-template-columns: minmax(0, 1fr); }
+}
+@container frc (max-width: 640px) {
+  .fo .fo-ficha { padding: 10px 10px 16px; }
+  .fo .fo-ficha .cima, .fo .fo-ficha .dados { margin-left: 6px; margin-right: 6px; }
+  .fo .fo-visor { aspect-ratio: 4 / 3; border-radius: 14px; margin-bottom: 16px; }
+  .fo .fo-ficha .dados { grid-template-columns: minmax(0, 1fr); }
+  .fo .fr-ficha .botoes > :last-child:nth-child(odd) { grid-column: auto; }
+  .fo .fr-ficha .botoes > :first-child { grid-column: 1 / -1; }
+  .fo .fr-ficha .botoes > :nth-child(n+2):last-child:nth-child(even) { grid-column: 1 / -1; }
+  .fo .fr-ficha .botoes > * > * { overflow: hidden; text-overflow: ellipsis; }
+}
+`

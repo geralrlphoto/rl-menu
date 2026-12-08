@@ -26,6 +26,7 @@ import ChatAtendimento from '@/app/components/ChatAtendimento'
 import { AtendimentoThread } from '../atmosphere/AtendimentoThread'
 import { NoivosNotificationsBell } from '../atmosphere/NoivosNotificationsBell'
 import { FotografiasView, type FotografiasCard } from '../atmosphere/FotografiasView'
+import { FotosRoda } from '../atmosphere/FotosRoda'
 import { FORM_SELECAO_FOTOS_URL, linkSelecaoFotos, linkSelecaoFotosDoPortal } from '@/lib/links'
 
 // ── Hero "O vosso filme está pronto" ─────────────────────────────────────────
@@ -684,6 +685,8 @@ const PORTAL_PAGE_ID = '311220116d8a80d29468e817ae7bb79f'
 const FILME_RODA_REFS = ['CAS_148_26_RL']
 // Portais de teste que mostram sempre os vídeos de exemplo (do CAS_064_27_RL)
 const FILME_EXEMPLO_REFS = ['CAS_148_26_RL']
+// Fotografias em roda (FotosRoda): em teste só nestes portais
+const FOTOS_RODA_REFS = ['CAS_148_26_RL']
 
 // Sub-paginas onde o texto introdutorio aparece dentro de um dropdown.
 // Em teste apenas nesta pagina; para alargar a todos os portais, trocar a
@@ -3241,6 +3244,30 @@ function PortalSubPageContent() {
         footnote: editadasFootnote,
       },
     ]
+
+    // Versão nova em roda: em teste só nestes portais
+    const _refFotos = String(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '').toUpperCase()
+    if (temaRL && FOTOS_RODA_REFS.includes(_refFotos)) {
+      return (
+        <PortalShell sidebar={_atmSidebar} headerRight={<NoivosNotificationsBell notifs={portalSettingsObj?.noivos_notifications ?? []} refKey={portalRef || refParam || 'portal'} />}>
+          <FotosRoda
+            title={title}
+            heroUrl={_atmEffectiveHeader || portalHeroImageUrl || null}
+            backHref={_atmBackHref}
+            cards={fpCards}
+            convidadosUrl={portalRowId
+              ? ((portalSettingsObj?.convidados_url || portalSettingsObj?.galerias_url) ? `/convidados/${portalRowId}` : '')
+              : null}
+            enviarFotosUrl={fpEnviarUrl}
+            portalRef={String(portalSettingsObj?.referencia ?? fpRef)}
+            maqueteUrl={String(portalSettingsObj?.maquete_url ?? '') || null}
+            dataCasamento={String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10) || null}
+            estadoEdicao={eventoData?.fotos_edicao_estado ?? null}
+            proposta={eventoData?.proposta ?? propostaData?.nome ?? null}
+          />
+        </PortalShell>
+      )
+    }
 
     return (
       <PortalShell sidebar={_atmSidebar} headerRight={<NoivosNotificationsBell notifs={portalSettingsObj?.noivos_notifications ?? []} refKey={portalRef || refParam || 'portal'} />}>

@@ -223,7 +223,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
 
   return (
     <div className="fr">
-      <style>{CSS}</style>
+      <style>{CSS_RODA}</style>
       <div className="fr-c">
         {demo && <div className="fr-demo fr-mono">Pré-visualização · vídeos de exemplo, só neste ecrã</div>}
         <section className="fr-hero">
@@ -430,7 +430,7 @@ function Testemunho({ v, referencia, antes, onGravado, onFechar }: { v: VideoRL;
   )
 }
 
-const CSS = `
+export const CSS_RODA = `
 @import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap');
 .fr { --fr-ouro: #d8be93; --fr-verde: #8fd6a6; --fr-t: rgba(255,255,255,.62); color: #f5f1ea; font-family: 'Geist', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 .fr *, .fr *::before, .fr *::after { box-sizing: border-box; }
