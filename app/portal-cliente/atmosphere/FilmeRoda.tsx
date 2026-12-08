@@ -30,6 +30,23 @@ const quandoEstreia = (iso: string) => {
 /** Títulos do Notion vêm em maiúsculas: mostrar "Wedding Film", "Pré-Wedding", "Teaser/Trailer" */
 const nomeDe = (t: string) => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s/-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase()) : t
 
+/* Pré-visualização (?demo=1 no endereço): vídeos de exemplo do Vimeo, só neste ecrã.
+   Datas de entrega escolhidas para mostrar os estados do download. */
+const DEMO: Record<string, [string, number]> = {
+  sde: ['https://vimeo.com/1220107865', 40],
+  pre: ['https://vimeo.com/1220034970', 3],
+  teaser: ['https://vimeo.com/1220030063', 25],
+  filme: ['https://vimeo.com/1220023336', 1],
+}
+function comDemo(vs: VideoRL[]): VideoRL[] {
+  const h = hojeLx()
+  return vs.map(v => {
+    const d = DEMO[tipoDe(v)]; if (!d) return v
+    const e = new Date(h); e.setUTCDate(e.getUTCDate() - d[1])
+    return { ...v, url: d[0], enviadoEm: e.toISOString().slice(0, 10) }
+  })
+}
+
 type Tipo = 'sde' | 'pre' | 'teaser' | 'filme' | 'outro'
 const tipoDe = (v: VideoRL): Tipo => {
   const u = v.titulo.toUpperCase()
@@ -71,12 +88,15 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
   const hoje = useMemo(hojeLx, [])
 
   // Estreia marcada: o filme principal fica escondido até à hora
+  const [demo, setDemo] = useState(false)
+  useEffect(() => { setDemo(/[?&]demo=1(&|$)/.test(window.location.search)) }, [])
   const estreiaMs = estreia && !isNaN(Date.parse(estreia)) ? Date.parse(estreia) : null
   const emEstreia = estreiaMs !== null && estreiaMs > Date.now()
   const videos = useMemo(() => {
-    const vs = emEstreia ? videosTodos.map(v => v.principal ? { ...v, url: null } : v) : videosTodos
+    const base = demo ? comDemo(videosTodos) : videosTodos
+    const vs = emEstreia && !demo ? base.map(v => v.principal ? { ...v, url: null } : v) : base
     return [...vs].sort((a, b) => ORDEM.indexOf(tipoDe(a)) - ORDEM.indexOf(tipoDe(b)))
-  }, [videosTodos, emEstreia])
+  }, [videosTodos, emEstreia, demo])
   const N = videos.length
 
   const casamento = isoOk(dataCasamento) ? dataCasamento!.slice(0, 10) : null
@@ -202,6 +222,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
     <div className="fr">
       <style>{CSS}</style>
       <div className="fr-c">
+        {demo && <div className="fr-demo fr-mono">Pré-visualização · vídeos de exemplo, só neste ecrã</div>}
         <section className="fr-hero">
           <div className="fr-amb" aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -538,6 +559,8 @@ const CSS = `
 .fr-alt { margin: 14px 0 0; color: rgba(255,255,255,.5); font-size: 14px; }
 .fr-fim { text-align: center; padding: 110px 20px 50px; }
 .fr-fim .grande { font-family: 'Instrument Serif', serif; font-style: italic; font-size: clamp(50px, 9vw, 130px); line-height: .9; letter-spacing: -.02em; color: var(--fr-ouro); }
+
+.fr-demo { margin: 0 0 12px; padding: 9px 14px; border-radius: 12px; background: rgba(216,190,147,.12); border: 1px dashed rgba(216,190,147,.5); color: var(--fr-ouro); font-size: 10px; text-align: center; }
 
 /* ecrã 16:9 do vídeo escolhido */
 .fr-ecra { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; margin-bottom: 20px; box-shadow: 0 0 0 1px rgba(216,190,147,.25), 0 30px 70px -30px rgba(0,0,0,.9); }
