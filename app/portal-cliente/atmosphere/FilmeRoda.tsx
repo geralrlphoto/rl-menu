@@ -5,7 +5,7 @@
    Descarregar, Partilhar, Testemunho) e, à direita, o ponto de situação do filme.
    Mesmos dados do FilmeRL; o testemunho grava em /api/filme-nota. */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
 import { embedDe } from '@/lib/videoEmbed'
 import { useBatizado } from './PortalShell'
@@ -143,23 +143,21 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
     return () => { cancelAnimationFrame(raf); ro.disconnect() }
   }, [N, videos])
 
-  // ── Janelas: vídeo e testemunho ──
-  const [aVer, setAVer] = useState<{ v: VideoRL; src: string; de: DOMRect | null } | null>(null)
+  // ── Vídeo a tocar no ecrã 16:9 por baixo do arco; testemunho numa janela ──
+  const [aTocar, setATocar] = useState<number | null>(null)
   const [tAberto, setTAberto] = useState<VideoRL | null>(null)
-  const caixa = useRef<HTMLDivElement>(null)
-  const ver = (x: VideoRL, de?: HTMLElement | null) => {
-    const src = embedDe(x.url)
-    if (src) setAVer({ v: x, src, de: de?.getBoundingClientRect() ?? null })
-    else if (x.url) window.open(x.url, '_blank', 'noopener')
+  const ecra = useRef<HTMLDivElement>(null)
+  const mostrarEcra = () => requestAnimationFrame(() => {
+    const e = ecra.current; if (!e) return
+    const r = e.getBoundingClientRect()
+    if (r.top < 70 || r.bottom > window.innerHeight - 90) e.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  })
+  const ver = (x: VideoRL) => {
+    if (!embedDe(x.url)) { if (x.url) window.open(x.url, '_blank', 'noopener'); return }
+    const i = videos.indexOf(x)
+    setAtivo(i); setATocar(i); mostrarEcra()
   }
-  useLayoutEffect(() => {
-    if (!aVer?.de || !caixa.current) return
-    const a = aVer.de, b = caixa.current.getBoundingClientRect()
-    caixa.current.animate([
-      { transform: `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${a.width / b.width})`, opacity: .4 },
-      { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' })
-  }, [aVer])
-  const algoAberto = Boolean(aVer || tAberto)
+  const algoAberto = Boolean(tAberto)
   useEffect(() => {
     document.body.classList.toggle('fr-modal', algoAberto)
     return () => document.body.classList.remove('fr-modal')
@@ -167,18 +165,17 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (tAberto) { if (e.key === 'Escape') setTAberto(null); return }
-      if (aVer) { if (e.key === 'Escape') setAVer(null); return }
       const alvo = e.target as HTMLElement
       if (alvo?.closest?.('input, textarea, [contenteditable]')) return
-      if (e.key === 'ArrowRight') setAtivo(a => Math.min(N - 1, a + 1))
-      if (e.key === 'ArrowLeft') setAtivo(a => Math.max(0, a - 1))
+      if (e.key === 'ArrowRight') { setAtivo(a => Math.min(N - 1, a + 1)); setATocar(null) }
+      if (e.key === 'ArrowLeft') { setAtivo(a => Math.max(0, a - 1)); setATocar(null) }
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
-  }, [tAberto, aVer, N])
+  }, [tAberto, N])
 
   const clicarCard = (i: number) => {
-    if (i === ativo && videos[i].url) ver(videos[i], cards.current[i])
-    else setAtivo(i)
+    if (i === ativo && videos[i].url) ver(videos[i])
+    else { setAtivo(i); setATocar(null); mostrarEcra() }
   }
 
   // Partilhar com os convidados
@@ -241,7 +238,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
 
               <div className="fr-info">
                 {v && <div key={v.titulo} className="fr-troca" style={{ width: '100%' }}>{ficha(v)}</div>}
-                <div className="fr-pontos">{videos.map((x, k) => <button key={k} type="button" aria-label={x.titulo} className={k === ativo ? 'on' : ''} onClick={() => setAtivo(k)} />)}</div>
+                <div className="fr-pontos">{videos.map((x, k) => <button key={k} type="button" aria-label={x.titulo} className={k === ativo ? 'on' : ''} onClick={() => { setAtivo(k); setATocar(null) }} />)}</div>
                 <div className="fr-mono fr-dica">Toquem num vídeo para ver os detalhes</div>
               </div>
             </div>
@@ -284,29 +281,6 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
 
       </div>
 
-      {/* Janela do vídeo */}
-      <div className={`fr-janela${aVer ? ' aberta' : ''}`} onClick={e => { if (e.target === e.currentTarget) setAVer(null) }} role="dialog" aria-modal="true" aria-label={aVer?.v.titulo}>
-        {aVer && (
-          <div className="fr-caixa" ref={caixa}>
-            <div className="fr-moldura">
-              <button className="fr-fechar" aria-label="Fechar" onClick={() => setAVer(null)}>×</button>
-              <div className="fr-video"><iframe src={aVer.src} title={aVer.v.titulo} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen /></div>
-            </div>
-            <div className="fr-rodape">
-              <div>
-                <div className="fr-mono fr-rot">{ROTULO[tipoDe(aVer.v)]}</div>
-                <div className="nome">{nomeDe(aVer.v.titulo)}</div>
-                {(() => { const d = download(aVer.v, hoje); return <div className="fr-nota" style={{ color: d.cor }}>{d.txt}</div> })()}
-              </div>
-              <div className="fr-rod-bt">
-                {referencia && <button className="fr-btn vidro" onClick={() => { const x = aVer.v; setAVer(null); setTAberto(x) }}><span>★</span><span>{teste ? 'O vosso testemunho' : 'Deixar testemunho'}</span></button>}
-                <button className="fr-btn" onClick={() => partilhar(aVer.v)}><span>{copiado ? 'Mensagem copiada ✓' : 'Partilhar com convidados'}</span><span>↗</span></button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
       {/* Testemunho */}
       <div className={`fr-folha${tAberto ? ' aberta' : ''}`} onClick={e => { if (e.target === e.currentTarget) setTAberto(null) }} role="dialog" aria-modal="true" aria-label="Deixar testemunho">
         {tAberto && referencia && <Testemunho v={tAberto} referencia={referencia} antes={teste} onGravado={setTeste} onFechar={() => setTAberto(null)} />}
@@ -342,7 +316,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
         else { cor = f <= 7 ? '#fbbf24' : 'var(--fr-verde)'; pct = (DIAS_DOWNLOAD - f) / DIAS_DOWNLOAD * 100; down = <><span style={{ color: cor }}>{f === 0 ? 'Último dia' : `Faltam ${f} ${f === 1 ? 'dia' : 'dias'}`}</span><small>Até {dataPt(lim, false)}</small></> }
       } else down = <>Disponível<small>{DIAS_DOWNLOAD} dias depois da entrega</small></>
       botoes = <>
-        <button className="fr-btn peq" onClick={() => ver(v, cards.current[ativo])}><span>▶</span><span>Ver</span></button>
+        <button className="fr-btn peq" onClick={() => ver(v)}><span>▶</span><span>Ver</span></button>
         {expirou
           ? <button className="fr-btn vidro peq" disabled><span>Pedir novo link</span></button>
           : <a className="fr-btn vidro peq" href={downloadUrl || v.url!} target="_blank" rel="noopener noreferrer"><span>↓</span><span>Descarregar</span></a>}
@@ -354,6 +328,21 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
     }
     return (
       <div className="fr-ficha">
+        <div className="fr-ecra" ref={ecra}>
+          {aTocar === ativo && entregue && embedDe(v.url)
+            ? <iframe src={embedDe(v.url)!} title={v.titulo} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+            : <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {capaDe(v) && <img src={capaDe(v)!} alt="" className={entregue ? '' : 'espera'} />}
+              <div className="fr-ecra-sombra" />
+              {entregue
+                ? <button type="button" className="fr-ecra-play" aria-label={`Ver ${nomeDe(v.titulo)}`} onClick={() => ver(v)}>▶</button>
+                : <div className="fr-ecra-espera">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.3"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                  <span>{t === 'filme' && emEstreia && estreia ? `Estreia · ${quandoEstreia(estreia)}` : t === 'filme' && previsto ? `Previsto até ${dataPt(previsto)}` : 'Disponível em breve'}</span>
+                </div>}
+            </>}
+        </div>
         <div className="cima">
           <div><div className="fr-linha"><span className="fr-mono fr-rot">{ROTULO[t]}</span>{estado}</div><div className="nome">{nomeDe(v.titulo)}</div></div>
           <div className="botoes">{botoes}</div>
@@ -550,6 +539,18 @@ const CSS = `
 .fr-fim { text-align: center; padding: 110px 20px 50px; }
 .fr-fim .grande { font-family: 'Instrument Serif', serif; font-style: italic; font-size: clamp(50px, 9vw, 130px); line-height: .9; letter-spacing: -.02em; color: var(--fr-ouro); }
 
+/* ecrã 16:9 do vídeo escolhido */
+.fr-ecra { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; margin-bottom: 20px; box-shadow: 0 0 0 1px rgba(216,190,147,.25), 0 30px 70px -30px rgba(0,0,0,.9); }
+.fr-ecra img, .fr-ecra iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.fr-ecra img { object-fit: cover; animation: fr-ap .8s both; }
+.fr-ecra img.espera { filter: grayscale(1) brightness(.45); }
+.fr-ecra-sombra { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.55)); pointer-events: none; }
+.fr-ecra-play { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; border: 0; background: rgba(245,241,234,.94); color: #0a0a0a !important; font-size: 26px; padding-left: 6px; box-shadow: 0 0 50px rgba(216,190,147,.6); transition: transform .35s cubic-bezier(.2,.8,.2,1), background .3s; }
+.fr-ecra-play::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; border: 1px solid rgba(245,241,234,.6); animation: fr-onda 2.2s infinite; }
+.fr-ecra-play:hover { transform: scale(1.08); background: var(--fr-ouro); }
+.fr-ecra-espera { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 0 20px; text-align: center; font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.78); }
+.fr-ecra-espera svg { opacity: .7; }
+
 /* janela do vídeo */
 .fr-janela, .fr-folha { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .4s; }
 .fr-janela { background: rgba(4,4,4,.9); backdrop-filter: blur(20px); }
@@ -596,7 +597,11 @@ body.fr-modal .rl-barra, body.fr-modal .guia-fab { opacity: 0; pointer-events: n
 }
 @container (max-width: 640px) {
   .fr-lado { grid-template-columns: 1fr; }
-  .fr-ficha { padding: 20px 18px 16px; border-radius: 22px; }
+  .fr-ficha { padding: 12px 12px 16px; border-radius: 22px; }
+  .fr-ficha .cima, .fr-ficha .dados { margin-left: 6px; margin-right: 6px; }
+  .fr-ecra { border-radius: 14px; margin-bottom: 16px; }
+  .fr-ecra-play { width: 64px; height: 64px; margin: -32px 0 0 -32px; font-size: 20px; }
+  .fr-ecra-espera { font-size: 10px; }
   .fr-ficha .cima { display: block; }
   .fr-ficha .botoes { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; }
   .fr-ficha .botoes > * { justify-content: center; padding: 13px 10px; white-space: nowrap; }
