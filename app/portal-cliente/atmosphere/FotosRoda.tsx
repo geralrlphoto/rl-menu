@@ -23,10 +23,10 @@ const dataPt = (d: Date, ano = true) => d.toLocaleDateString('pt-PT', { day: 'nu
    A Galeria para Seleção continua a ser a do próprio portal (a escolha é dele). */
 const EXEMPLO = {
   sneakpeek: 'https://geral-rlphoto.wfolio.pro/disk/seakpeek-m5hq6b',
-  prewedding: 'https://geral-rlphoto.wfolio.pro/disk/maria-ruben-kk8v56',
+  prewedding: 'https://geral-rlphoto.wfolio.pro/disk/filipa-jo-o-t06gm4',
   galerias: 'https://geral-rlphoto.wfolio.pro/disk/maria-ruben-jzzfkx',
-  editadas: 'https://geral-rlphoto.wfolio.pro/disk/ruben-maria-1tszl5',
-  maquete: 'https://geral-rlphoto.wfolio.pro/disk/ngela-tkm7zf',
+  editadas: 'https://geral-rlphoto.wfolio.pro/disk/soraia-filipe-kl9h6b',
+  maquete: 'https://geral-rlphoto.wfolio.pro/disk/in-s-jo-o-9pfs4w',
 }
 function comExemplo(cards: FotografiasCard[]): FotografiasCard[] {
   const out = cards.map(c => {

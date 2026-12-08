@@ -29,7 +29,78 @@ const NOME_GRUPO: Record<'op' | 'cli' | 'eq', string> = {
 // Ignora acentos e maiúsculas: "orcamento" encontra "Orçamento"
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function MenuGrid({ items }: { items: MenuItem[] }) {
+// Nome em duas linhas, com a segunda parte mais apagada (ref. WoodNest)
+function nomeDoisTons(label: string) {
+  const p = label.split(' ')
+  if (p.length < 2) return <>{label}</>
+  return <>{p[0]}<br /><em>{p.slice(1).join(' ')}</em></>
+}
+
+const LAPIS = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
+)
+
+function CartaoTel({ it, n, foto, foto2, sel, onFoco }: {
+  it: MenuItem; n: number; foto: string; foto2: string; sel: boolean; onFoco: () => void
+}) {
+  // Todos com a foto a ocupar o card inteiro
+  const tipo = 'cheio' as 'cheio' | 'det' | 'lista'
+  const num = String(it.idx).padStart(2, '0')
+  const accao = `${it.internal ? 'Abrir' : 'Abrir no Notion'}`
+  const barra = (
+    <div className="mg-barra-tel">
+      <span className="mg-marca"><i />RL Finanças</span>
+      <span className="mg-menu" aria-hidden="true"><span /><span /></span>
+    </div>
+  )
+  const corpo = tipo === 'cheio' ? (
+    <>
+      <span className="fundo" style={{ backgroundImage: `url(${foto})` }} />
+      {barra}
+      <p className="mg-tit">{nomeDoisTons(it.label)}</p>
+      <p className="mg-sub">{it.desc}. Tudo à mão, num só sítio.</p>
+      <div className="mg-nota"><b><i>★</i>{num}</b><span>{NOME_GRUPO[it.group]}</span></div>
+      <span className="mg-btn">{accao} {it.label}</span>
+    </>
+  ) : tipo === 'det' ? (
+    <>
+      {barra}
+      <p className="mg-tit">{nomeDoisTons(it.label)}</p>
+      <div className="mg-det">
+        <div className="img" style={{ backgroundImage: `url(${foto})` }} />
+        <div className="info">
+          <div className="cab"><span>{it.desc}</span><span className="lapis">{LAPIS}</span></div>
+          <div className="mg-caixas">
+            <div><small>Área</small><b>{NOME_GRUPO[it.group]}</b></div>
+            <div><small>Abre em</small><b>{it.internal ? 'Portal RL' : 'Notion'}</b></div>
+          </div>
+          <div className="lin"><b>{num}<small>/secção</small></b><span>Back-office</span></div>
+          <span className="mg-btn">{accao}</span>
+        </div>
+      </div>
+    </>
+  ) : (
+    <>
+      {barra}
+      <p className="mg-tit">{nomeDoisTons(it.label)}</p>
+      <p className="mg-sub">{it.desc}</p>
+      <div className="mg-cart">
+        <div className="img" style={{ backgroundImage: `url(${foto})` }} />
+        <div className="info">
+          <p className="nome">{it.label}</p>
+          <div className="lin"><b>{num}<small>/secção</small></b><span>{NOME_GRUPO[it.group]}</span></div>
+          <span className="mg-btn">{accao}</span>
+        </div>
+      </div>
+    </>
+  )
+  const cls = `mg-tel${tipo === 'cheio' ? ' cheio' : ''}${sel ? ' sel' : ''}`
+  return it.internal
+    ? <Link href={it.href} className={cls} onMouseEnter={onFoco} onFocus={onFoco} aria-label={it.label}>{corpo}</Link>
+    : <a href={it.href} target="_blank" rel="noopener noreferrer" className={cls} onMouseEnter={onFoco} onFocus={onFoco} aria-label={it.label}>{corpo}</a>
+}
+
+export default function MenuGrid({ items, fotos }: { items: MenuItem[]; fotos?: string[] }) {
   const [q, setQ] = useState('')
   const [grupo, setGrupo] = useState<Grupo>('all')
   const [sel, setSel] = useState(0)
@@ -75,7 +146,7 @@ export default function MenuGrid({ items }: { items: MenuItem[] }) {
   }, [visiveis, sel])
 
   return (
-    <div className="mg">
+    <div className={`mg${fotos ? ' mg-fotos' : ''}`}>
       <style>{`
         .mg .mg-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-bottom: 40px; }
         .mg .mg-busca { position: relative; flex: 1 1 260px; min-width: 220px; }
@@ -160,6 +231,84 @@ export default function MenuGrid({ items }: { items: MenuItem[] }) {
 
         .mg .mg-vazio { padding: 54px 0; text-align: center; }
 
+        /* Variante com fotos (Finanças), ref. WoodNest: cards tipo telemóvel lado a lado sobre cenário com névoa */
+        .mg.mg-fotos .mg-rotulo { position: relative; }
+
+        .mg .mg-tels { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 26px; align-items: stretch; max-width: 1060px; margin: 0 auto; }
+        .mg .mg-tel { position: relative; display: flex; flex-direction: column; border-radius: 40px; padding: 20px 16px 16px; min-height: 470px; height: 100%;
+          overflow: hidden; isolation: isolate; text-decoration: none; color: #fff;
+          border: 6px solid rgba(255,255,255,.17); background: linear-gradient(170deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+          backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 40px 80px -40px rgba(0,0,0,.95);
+          transition: transform .5s var(--ease), border-color .4s, box-shadow .4s; }
+        .mg .mg-tel:hover, .mg .mg-tel.sel { transform: translateY(-8px); border-color: rgba(230,207,143,.45);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 40px 90px -30px rgba(201,168,76,.5); }
+        .mg .mg-tel:focus-visible { outline: 2px solid var(--g); outline-offset: 4px; }
+
+        .mg .mg-barra-tel { display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+        .mg .mg-marca { display: flex; align-items: center; gap: 9px; font-family: var(--fb); font-size: 15px; font-weight: 600; color: #fff; }
+        .mg .mg-marca i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f3e2ad, #C9A84C 55%, #7a5d22); box-shadow: 0 0 14px rgba(201,168,76,.6); }
+        .mg .mg-menu { display: flex; flex-direction: column; gap: 4px; }
+        .mg .mg-menu span { display: block; width: 16px; height: 1.5px; background: rgba(255,255,255,.75); }
+        .mg .mg-menu span:last-child { width: 10px; margin-left: auto; }
+        .mg .mg-tit { margin: 18px 6px 0; font-family: var(--fb); font-weight: 300; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.02; letter-spacing: -.01em; }
+        .mg .mg-tit em { font-style: normal; color: rgba(255,255,255,.42); }
+        .mg .mg-sub { margin: 10px 6px 0; font-family: var(--fb); font-size: 14px; line-height: 1.45; color: rgba(255,255,255,.68); }
+        .mg .mg-btn { display: block; padding: 13px; border-radius: 12px; background: #fff; color: #070707;
+          text-align: center; font-family: var(--fb); font-size: 14px; font-weight: 700; letter-spacing: .02em; transition: background .3s; }
+        .mg .mg-tel:hover .mg-btn { background: #e6cf8f; }
+
+        /* tipo A: lista (título, cartão com foto, preço/botão, foto a espreitar) */
+        .mg .mg-cart { margin-top: auto; border-radius: 26px; overflow: hidden; background: rgba(12,11,9,.6); }
+        .mg .mg-cart .img { height: 120px; background-size: cover; background-position: center; filter: saturate(.75); transition: transform 1s var(--ease); }
+        .mg .mg-tel:hover .mg-cart .img { transform: scale(1.05); }
+        .mg .mg-cart .info { padding: 16px 18px 18px; }
+        .mg .mg-cart .nome { font-family: var(--fb); font-size: 18px; }
+        .mg .mg-cart .lin { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 14px; font-family: var(--fb); }
+        .mg .mg-cart .lin b { font-size: 26px; font-weight: 400; }
+        .mg .mg-cart .lin b small { font-size: 15px; color: rgba(255,255,255,.4); }
+        .mg .mg-cart .lin span { font-size: 12px; color: rgba(255,255,255,.7); }
+
+        /* tipo B: foto a toda a moldura */
+        .mg .mg-tel.cheio { background: #0c0a07; }
+        .mg .mg-tel.cheio .fundo { position: absolute; inset: 0; z-index: -1; background-size: cover; background-position: center 30%;
+          background-color: #174a5a; background-blend-mode: luminosity; filter: contrast(1.18) brightness(.66); transition: transform 1.2s var(--ease); }
+        /* tom azul-petróleo da noite igual em todos (ref. cards RL PROD e Deslocação) */
+        .mg .mg-tel.cheio .fundo::before { content: ''; position: absolute; inset: 0;
+          background: radial-gradient(ellipse 70% 55% at 85% 55%, rgba(190,150,200,.22), transparent 70%), linear-gradient(180deg, rgba(20,70,90,.22), rgba(10,30,40,.1)); mix-blend-mode: screen; }
+        .mg .mg-tel.cheio:hover .fundo { transform: scale(1.04); }
+        .mg .mg-tel.cheio .fundo::after { content: ''; position: absolute; inset: 0;
+          background: linear-gradient(180deg, rgba(8,22,30,.85) 0%, rgba(8,22,30,.35) 38%, rgba(8,22,30,.05) 58%, rgba(6,16,22,.8) 100%); }
+        .mg .mg-tel.cheio .mg-tit { font-size: clamp(32px, 2.9vw, 42px); }
+        .mg .mg-nota { margin-top: auto; text-align: right; margin-bottom: 14px; font-family: var(--fb); }
+        .mg .mg-nota b { display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 32px; font-weight: 400; line-height: 1; }
+        .mg .mg-nota b i { font-style: normal; color: var(--g); font-size: 24px; }
+        .mg .mg-nota span { font-size: 15px; color: rgba(255,255,255,.8); }
+
+        /* tipo C: detalhe (foto, nome com lápis, caixas de info, preço, botão) */
+        .mg .mg-det { margin-top: auto; border-radius: 26px; overflow: hidden; background: rgba(12,11,9,.62); }
+        .mg .mg-det .img { height: 110px; background-size: cover; background-position: center; filter: saturate(.75); transition: transform 1s var(--ease); }
+        .mg .mg-tel:hover .mg-det .img { transform: scale(1.05); }
+        .mg .mg-det .info { padding: 16px 18px 18px; }
+        .mg .mg-det .cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-family: var(--fb); font-size: 18px; line-height: 1.2; }
+        .mg .mg-det .lapis { flex: none; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.1); display: grid; place-items: center; color: var(--g); }
+        .mg .mg-det .lapis svg { width: 17px; height: 17px; }
+        .mg .mg-caixas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+        .mg .mg-caixas div { background: rgba(255,255,255,.06); border-radius: 10px; padding: 9px 11px; font-family: var(--fb); }
+        .mg .mg-caixas small { display: block; font-size: 11px; color: rgba(255,255,255,.38); }
+        .mg .mg-caixas b { display: block; font-size: 13px; font-weight: 500; }
+        .mg .mg-det .lin { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 10px; font-family: var(--fb); }
+        .mg .mg-det .lin b { font-size: 26px; font-weight: 400; }
+        .mg .mg-det .lin b small { font-size: 15px; color: rgba(255,255,255,.4); }
+        .mg .mg-det .lin span { font-size: 12px; color: rgba(255,255,255,.7); }
+
+        @media (max-width: 960px) {
+          .mg .mg-tels { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(80vw, 340px); overflow-x: auto;
+            scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 8px; }
+          .mg .mg-tels::-webkit-scrollbar { display: none; }
+          .mg .mg-tel { scroll-snap-align: center; min-height: 470px; }
+        }
+
         @media (max-width: 760px) {
           .mg .mg-fila { flex-direction: column; height: auto; }
           .mg .mg-painel { min-height: 68px; flex: none; }
@@ -195,7 +344,18 @@ export default function MenuGrid({ items }: { items: MenuItem[] }) {
         </div>
       </div>
 
-      {filas.length > 0 ? filas.map(fila => {
+      {fotos && filas.length > 0 ? filas.map(fila => (
+        <section key={fila.g} className="mg-seccao">
+          <p className="eyebrow mg-rotulo">{NOME_GRUPO[fila.g]}</p>
+          <div className="mg-tels">
+            {fila.itens.map((it, i) => (
+              <CartaoTel key={it.href + it.idx} it={it} n={i}
+                foto={fotos[(it.idx - 1) % fotos.length]} foto2={fotos[(it.idx - 1) % fotos.length]}
+                sel={visiveis.indexOf(it) === sel} onFoco={() => setSel(visiveis.indexOf(it))} />
+            ))}
+          </div>
+        </section>
+      )) : filas.length > 0 ? filas.map(fila => {
         // O painel aberto é o seleccionado; se a selecção estiver noutra fila, abre o primeiro
         const naFila = fila.itens.findIndex(i => visiveis.indexOf(i) === sel)
         const aberto = naFila >= 0 ? naFila : 0

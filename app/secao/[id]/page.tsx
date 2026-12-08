@@ -55,6 +55,14 @@ function metaFor(label: string): Meta {
     return { desc: 'Resumos pós-casamento e métricas', group: 'eq' }
   if (k.includes('CALENDARIO') || k.includes('CALENDÁRIO'))
     return { desc: 'Agenda de toda a operação', group: 'op' }
+  if (k.includes('PAGAMENTOS NOIVOS'))
+    return { desc: 'Prestações e recibos dos noivos', group: 'op' }
+  if (k.includes('REGISTAR PAGAMENTO'))
+    return { desc: 'Lançar um pagamento recebido', group: 'op' }
+  if (k.includes('RL PROD'))
+    return { desc: 'Receitas e despesas da produtora', group: 'op' }
+  if (k.includes('DESLOCA'))
+    return { desc: 'Custos de viagem por evento', group: 'op' }
   if (k.includes('FINANÇ') || k.includes('FINANCEIRO') || k.includes('PAGAMENTO'))
     return { desc: 'Fluxo financeiro do estúdio', group: 'op' }
   if (k.includes('SELEÇ') || k.includes('SELEC'))
@@ -214,6 +222,8 @@ export default async function SecaoPage({ params }: Props) {
     extraButtons.push(
       { href: '/financas',                label: 'Pagamentos Noivos',       internal: true },
       { href: '/financas-gerais',         label: 'Finanças Gerais',          internal: true },
+      { href: '/registar-pagamento',      label: 'Registar Pagamento',       internal: true },
+      { href: '/media/financas',          label: 'Finanças RL PROD',         internal: true },
       { href: '/orcamento-deslocacao',    label: 'Orçamento de Deslocação',  internal: true },
       { href: '/orcamento-servico',       label: 'Orçamento Serviço',        internal: true },
     )
@@ -307,6 +317,23 @@ export default async function SecaoPage({ params }: Props) {
   const titulo = ehMenuGeral ? 'Menu geral' : (section.name ?? '')
   const grupos = new Set(itensMenu.map(i => i.group))
 
+  // Finanças: painéis com foto, título em dois tons e botão branco (ref. WoodNest)
+  // Foto de cada card pelo tema (Unsplash, ligadas pelo link: não ocupam espaço nem egress)
+  const unsplash = (idFoto: string) => `https://images.unsplash.com/photo-${idFoto}?w=900&q=70&auto=format&fit=crop`
+  const fotoDoTema = (label: string) => {
+    const k = label.toUpperCase()
+    if (k.includes('NOIVOS')) return unsplash('1562249004-1f7289c19c49')        // alianças
+    if (k.includes('REGISTAR')) return unsplash('1556742031-c6961e8560b0')      // terminal de pagamento
+    if (k.includes('RL PROD')) return unsplash('1612548403247-aa2873e9422d')    // câmara de vídeo no tripé
+    if (k.includes('DESLOCA')) return unsplash('1603638725730-233a04d9dca4')    // estrada à noite
+    if (k.includes('SERVI')) return unsplash('1580707221190-bd94d9087b7f')      // câmara de fotógrafo
+    if (k.includes('FINAN')) return unsplash('1642043175009-5997b3a078d8')      // calculadora e papéis
+    return unsplash('1791288382317-235ad88a81f9')                               // cartões
+  }
+  const fotosPaineis = id === '657aa823-19f0-4bc8-a1a1-a0a712f6d6e0'
+    ? itensMenu.map(i => fotoDoTema(i.label))
+    : undefined
+
   return (
     <main className="nlead secao-nova font-cond" style={{ minHeight: '100vh', background: '#070707', overflowX: 'clip' }}>
       <style>{CSS_BRIEFING}</style>
@@ -360,7 +387,7 @@ export default async function SecaoPage({ params }: Props) {
 
         {/* ── Secções: procura, filtros e cartões ─────────── */}
         {itensMenu.length > 0
-          ? <MenuGrid items={itensMenu} />
+          ? <MenuGrid items={itensMenu} fotos={fotosPaineis} />
           : <p className="lead" style={{ padding: '54px 0', textAlign: 'center' }}>Sem conteúdo ainda</p>}
       </div>
     </main>
