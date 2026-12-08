@@ -49,7 +49,7 @@ function Conta({ ate, atraso = 400 }: { ate: number; atraso?: number }) {
   return <>{n}</>
 }
 
-export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataCasamento, proposta, intro, paginaConvidados, estreia, referencia, downloadUrl }: {
+export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataCasamento, proposta, paginaConvidados, estreia, referencia, downloadUrl }: {
   title: string
   heroUrl?: string | null
   backHref: string
@@ -279,16 +279,6 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
           </div>
         </section>
 
-        <section className="fr-sec">
-          <Sobre>
-            {intro}
-            <p className="fr-alt">Alterações ao filme: até 5 dias úteis depois da entrega, no máximo 3 alterações pontuais, pedidas no Atendimento.</p>
-          </Sobre>
-        </section>
-
-        <footer className="fr-fim">
-          <div className="grande">Para sempre.</div>
-        </footer>
       </div>
 
       {/* Janela do vídeo */}
@@ -383,16 +373,6 @@ function download(v: VideoRL, hoje: Date): { txt: string; cor: string } {
   return { txt: `Download até ${dataPt(lim, false)} · ${f === 0 ? 'último dia' : `faltam ${f} ${f === 1 ? 'dia' : 'dias'}`}`, cor: f <= 7 ? '#fbbf24' : '#8fd6a6' }
 }
 
-function Sobre({ children }: { children: ReactNode }) {
-  const [aberto, setAberto] = useState(false)
-  return (
-    <div className={`fr-sobre${aberto ? ' aberto' : ''}`}>
-      <button type="button" onClick={() => setAberto(a => !a)} aria-expanded={aberto}>Sobre o vosso filme <span className="mais">+</span></button>
-      <div className="corpo"><div>{children}</div></div>
-    </div>
-  )
-}
-
 const FRASES = ['', 'Obrigado pela sinceridade', 'Vamos tentar fazer melhor', 'Obrigado!', 'Que bom!', 'Ficamos mesmo felizes!']
 function Testemunho({ v, referencia, antes, onGravado, onFechar }: { v: VideoRL; referencia: string; antes: { nota: number; comentario: string } | null; onGravado: (t: { nota: number; comentario: string }) => void; onFechar: () => void }) {
   const [nota, setNota] = useState(antes?.nota ?? 0)
@@ -445,7 +425,7 @@ const CSS = `
 .fr-c { container-type: inline-size; }
 
 /* topo */
-.fr-hero { position: relative; overflow: hidden; border-radius: 28px; padding: 64px 0 36px; }
+.fr-hero { position: relative; overflow: hidden; border-radius: 28px; padding: 64px 0 36px; margin-bottom: 40px; }
 .fr-amb { position: absolute; inset: 0; z-index: 0; border-radius: 28px; overflow: hidden; }
 .fr-amb img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(40px) saturate(1.3) brightness(.55); animation: fr-ap 1.2s both; }
 .fr-amb::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 80% 70% at 50% 45%, rgba(6,6,6,.35), #0b0b0b 85%); }
