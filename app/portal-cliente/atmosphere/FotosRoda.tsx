@@ -441,7 +441,8 @@ export function FotosRoda(props: {
         </section>
 
         {/* Álbum: os dois caminhos (personalizam os noivos ou faz a RL) e os prazos */}
-        {gAlb && <section className="fo-album" id="album-maqueta">
+        {/* só quando o Álbum está escolhido no arco */}
+        {gAlb && g.key === 'album' && <section key="album" className="fo-album fr-troca" id="album-maqueta">
           <div className="fr-mono fr-rot">Atelier</div>
           <h2>O vosso <em>álbum</em></h2>
           <p>O álbum nasce da vossa seleção e inclui 12 folhas (24 páginas). Podem fazê-lo vocês aqui no portal ou deixá-lo connosco.</p>
