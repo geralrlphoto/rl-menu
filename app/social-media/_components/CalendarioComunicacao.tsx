@@ -249,10 +249,10 @@ function AprovarStory({ it }: { it: Item }) {
     <Bloco titulo="Aprovação">
       {quando ? <p className="text-[#4ade80]">Agendada no Instagram da RL para {quando.getDate()} de {MESES[quando.getMonth()]} às {String(quando.getHours()).padStart(2, '0')}:{String(quando.getMinutes()).padStart(2, '0')}{it.musica ? `, com «${it.musica}»` : ''}.</p>
       : ok ? <>
-        <p className="text-[#4ade80]">Aprovada. Em baixo escolhes a música e o intervalo; eu faço o vídeo de 15 s e depois agendas para as 10:00 ou as 15:00.</p>
+        <p className="text-[#4ade80]">Aprovada. Sem música: eu agendo-a no Instagram da RL para as 10:00 ou as 15:00. Se escolheres música em baixo, faço o vídeo de 15 s e agendas tu.</p>
         <button type="button" disabled={a} onClick={() => mudar(false)} className="mt-2 text-[11px] text-white/45 underline underline-offset-4">Anular aprovação</button>
       </> : <>
-        <p>Se a story estiver bem, aprova. Depois escolhe a música em baixo para eu fazer o vídeo de 15 s.</p>
+        <p>Aprova só a imagem e eu agendo-a (Instagram da RL, 10:00 ou 15:00). Ou escolhe música em baixo para eu fazer o vídeo de 15 s, e agendas tu.</p>
         <button type="button" disabled={a} onClick={() => mudar(true)}
           className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-50">
           {a ? 'A guardar…' : 'Aprovar story'}
