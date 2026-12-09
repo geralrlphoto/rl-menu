@@ -5,6 +5,7 @@
 // Cada landing tem: pré-visualização, abrir, copiar o link e WhatsApp de boas-vindas
 // a pedir o preenchimento do formulário (wa.me manual, sem emojis).
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
 const OURO = '#C9A84C'
@@ -113,9 +114,10 @@ export default function ComunicacaoPage() {
     <main className="min-h-screen bg-[#070707] text-white font-cond overflow-x-clip">
       <section className="relative overflow-hidden border-b border-white/[0.06]">
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 60% 70% at 85% 10%, rgba(201,168,76,0.12), transparent 70%)' }} />
-        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-24 pb-12">
-          <p className="text-[13px] font-bold tracking-[0.5em] uppercase" style={{ color: OURO }}>Dep. de Comunicação</p>
-          <h1 className="mt-3 font-bold uppercase leading-[0.9] text-[44px] sm:text-[80px] lg:text-[100px]">Comunicação</h1>
+        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-16 pb-12">
+          <Link href="/social-media" className="text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ Voltar a Comunicação</Link>
+          <p className="mt-8 text-[13px] font-bold tracking-[0.5em] uppercase" style={{ color: OURO }}>Dep. de Comunicação</p>
+          <h1 className="mt-3 font-bold uppercase leading-[0.9] text-[44px] sm:text-[80px] lg:text-[100px]">Landing pages</h1>
           <div className="mt-5 flex items-center gap-4">
             <span className="w-12 h-px" style={{ background: OURO }} />
             <span className="text-sm tracking-[0.22em] uppercase text-white/60">Páginas para entregar aos clientes</span>

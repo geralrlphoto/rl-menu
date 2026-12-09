@@ -16,6 +16,10 @@ export type Post = {
   conta?: 'pessoal' | 'colab' | 'empresa'
 }
 
+/** Séries que saem em colab com a conta da empresa (quando o post não diz `conta`). */
+export const SERIES_COLAB = ['Para noivos', 'Contador 2027', 'Ouvi numa reunião', 'Mesmos Noivos, 3 Editores', 'Telemóvel vs. Cinema']
+export const contaDe = (p: Post) => p.conta ?? (SERIES_COLAB.includes(p.serie) ? 'colab' : 'pessoal')
+
 export const PLANO = {
   mes: 'até ao fim do ano',
   inicio: '2026-11-16', fim: '2026-12-31',

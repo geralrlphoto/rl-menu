@@ -1,0 +1,353 @@
+'use client'
+
+/* ============================================================
+   Calendário da Comunicação (/social-media).
+   Junta num só sítio tudo o que há para publicar:
+   · Instagram (reels, carrosséis, fotos) do _data/plano.ts, com a conta onde sai
+   · as stories de cada post (mesmo dia) e as stories fixas da semana
+   · o vídeo do mês do «12 Meses 12 Vídeos» (data da publicação ou a 2.ª quarta-feira)
+   Clicar num item abre a pré-visualização: imagens, legenda (copiar), guião e notas.
+   ============================================================ */
+
+import Link from 'next/link'
+import { useEffect, useMemo, useState } from 'react'
+import { POSTS, STORIES, STORIES_FICHEIROS, contaDe, type Post } from '../instagram/_data/plano'
+import { GUIOES, type Guiao } from '../12-meses-12-videos/_data/guioes'
+
+type Tipo = 'reel' | 'carrossel' | 'foto' | 'story' | 'story-fixa' | 'video-mes'
+
+type Item = {
+  id: string
+  data: string            // AAAA-MM-DD
+  tipo: Tipo
+  titulo: string
+  conta?: 'pessoal' | 'colab' | 'empresa'
+  estado: 'publicado' | 'pronto' | 'por fazer'
+  imagens: string[]
+  post?: Post
+  guiaoMes?: Guiao
+  texto?: string          // stories: o que fazer
+  aproximada?: boolean
+}
+
+const TIPO: Record<Tipo, { nome: string; cor: string }> = {
+  reel: { nome: 'Reel', cor: '#d8be93' },
+  carrossel: { nome: 'Carrossel', cor: '#7fb4ff' },
+  foto: { nome: 'Foto', cor: '#c9a0ff' },
+  story: { nome: 'Story', cor: '#ff8fb1' },
+  'story-fixa': { nome: 'Story fixa', cor: '#ff8fb1' },
+  'video-mes': { nome: 'Vídeo do mês', cor: '#6fd3a8' },
+}
+const CONTA = { pessoal: 'Pessoal', colab: 'Colab', empresa: 'Empresa' } as const
+const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+const DIA_SEMANA: Record<string, number> = { Segunda: 1, Terça: 2, Quarta: 3, Quinta: 4, Sexta: 5, Sábado: 6, Domingo: 0 }
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const deIso = (s: string) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d) }
+
+// Data do vídeo do mês: «20 de dezembro» se a publicação o disser, senão a 2.ª quarta-feira (regra do plano).
+function dataVideoMes(g: Guiao): { data: string; aproximada: boolean } {
+  const m = MESES.indexOf(g.mes.toLowerCase())
+  const exata = g.publicacao?.match(/(\d{1,2}) de (\p{L}+)/u)
+  if (exata && MESES.includes(exata[2].toLowerCase())) {
+    return { data: iso(new Date(g.ano, MESES.indexOf(exata[2].toLowerCase()), Number(exata[1]))), aproximada: false }
+  }
+  const d = new Date(g.ano, m, 1)
+  while (d.getDay() !== 3) d.setDate(d.getDate() + 1)
+  d.setDate(d.getDate() + 7)
+  return { data: iso(d), aproximada: true }
+}
+
+function itensFixos(): Item[] {
+  const out: Item[] = []
+  for (const p of POSTS) {
+    out.push({
+      id: `p-${p.data}-${p.titulo}`, data: p.data, tipo: p.tipo, titulo: p.titulo, conta: contaDe(p),
+      estado: p.publicado ? 'publicado' : p.pronto ? 'pronto' : 'por fazer', imagens: p.ficheiros ?? [], post: p,
+    })
+    if (p.stories) {
+      out.push({
+        id: `s-${p.data}-${p.titulo}`, data: p.data, tipo: 'story', titulo: `Stories de «${p.titulo}»`, conta: contaDe(p),
+        estado: p.publicado ? 'publicado' : (p.storiesFicheiros?.length ? 'pronto' : 'por fazer'),
+        imagens: p.storiesFicheiros ?? [], texto: p.stories, post: p,
+      })
+    }
+  }
+  for (const g of GUIOES) {
+    const { data, aproximada } = dataVideoMes(g)
+    out.push({
+      id: `v-${g.n}`, data, tipo: 'video-mes', titulo: g.titulo, estado: g.estado === 'publicado' ? 'publicado' : g.estado === 'editado' ? 'pronto' : 'por fazer',
+      imagens: [], guiaoMes: g, aproximada,
+    })
+  }
+  return out
+}
+
+// Stories fixas da semana (segunda, quarta, sexta…) só para o mês à vista
+function storiesFixas(ano: number, mes: number): Item[] {
+  const out: Item[] = []
+  const d = new Date(ano, mes, 1)
+  while (d.getMonth() === mes) {
+    for (const [dia, texto] of STORIES) {
+      if (DIA_SEMANA[dia] === d.getDay()) {
+        out.push({ id: `f-${iso(d)}-${dia}`, data: iso(d), tipo: 'story-fixa', titulo: `Story de ${dia.toLowerCase()}`, conta: 'pessoal', estado: 'por fazer', imagens: STORIES_FICHEIROS[dia] ?? [], texto })
+      }
+    }
+    d.setDate(d.getDate() + 1)
+  }
+  return out
+}
+
+function Copiar({ texto, rotulo = 'Copiar legenda' }: { texto: string; rotulo?: string }) {
+  const [ok, setOk] = useState(false)
+  return (
+    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(texto) } catch {} setOk(true); setTimeout(() => setOk(false), 2000) }}
+      className="rounded-full border px-4 py-1.5 text-[10.5px] font-semibold tracking-[0.18em] uppercase transition-colors"
+      style={ok ? { borderColor: 'rgba(74,222,128,.6)', color: '#4ade80' } : { borderColor: 'rgba(216,190,147,.5)', color: '#d8be93' }}>
+      {ok ? 'Copiado ✓' : rotulo}
+    </button>
+  )
+}
+
+function Chip({ it, onClick }: { it: Item; onClick: () => void }) {
+  const t = TIPO[it.tipo]
+  const fixa = it.tipo === 'story-fixa'
+  return (
+    <button type="button" onClick={onClick} title={`${t.nome}: ${it.titulo}`}
+      className={`w-full text-left rounded-md px-1.5 py-1 text-[11px] leading-tight truncate transition-colors hover:bg-white/10 ${fixa ? 'opacity-55' : ''}`}
+      style={{ borderLeft: `2px solid ${t.cor}`, background: fixa ? 'transparent' : 'rgba(255,255,255,.04)' }}>
+      <span className="font-semibold" style={{ color: t.cor }}>{t.nome}</span>
+      {it.conta === 'empresa' && <span className="ml-1 text-[9px] text-white/50">RL</span>}
+      {it.estado === 'publicado' && <span className="ml-1 text-[#4ade80]">✓</span>}
+      <span className="block truncate text-white/70">{it.titulo}</span>
+    </button>
+  )
+}
+
+// Pré-visualização: carrossel 4:5 com setas, story/reel 9:16
+function Previa({ it }: { it: Item }) {
+  const [i, setI] = useState(0)
+  const vertical = it.tipo === 'story' || it.tipo === 'story-fixa' || it.tipo === 'reel'
+  const img = it.imagens[i]
+  if (!it.imagens.length) {
+    const txt = it.post?.gancho || it.texto || it.guiaoMes?.titulo || it.titulo
+    return (
+      <div className="mx-auto w-full max-w-[260px] rounded-[18px] border border-dashed border-white/15 bg-[#120e0b] flex flex-col items-center justify-center text-center p-5" style={{ aspectRatio: vertical || it.tipo === 'video-mes' ? '9 / 16' : '4 / 5' }}>
+        <p className="text-[10px] tracking-[0.25em] uppercase text-white/35 mb-3">Sem imagens ainda</p>
+        <p className="text-[14px] text-white/75 leading-snug">{txt}</p>
+      </div>
+    )
+  }
+  return (
+    <div className="mx-auto w-full" style={{ maxWidth: vertical ? 260 : 380 }}>
+      <div className="relative rounded-[14px] overflow-hidden bg-black border border-white/10" style={{ aspectRatio: vertical && it.tipo !== 'reel' ? '9 / 16' : '4 / 5' }}>
+        <img src={img} alt={`Imagem ${i + 1} de ${it.imagens.length}`} className="absolute inset-0 w-full h-full object-cover" />
+        {it.imagens.length > 1 && <>
+          <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white/80">{i + 1}/{it.imagens.length}</span>
+          {i > 0 && <button type="button" onClick={() => setI(i - 1)} aria-label="Anterior" className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white">‹</button>}
+          {i < it.imagens.length - 1 && <button type="button" onClick={() => setI(i + 1)} aria-label="Seguinte" className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white">›</button>}
+        </>}
+      </div>
+      {it.imagens.length > 1 && (
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+          {it.imagens.map((src, k) => (
+            <button key={src} type="button" onClick={() => setI(k)} className={`shrink-0 w-11 rounded overflow-hidden border ${k === i ? 'border-[#d8be93]' : 'border-white/10 opacity-60'}`} style={{ aspectRatio: '4 / 5' }}>
+              <img src={src} alt="" className="w-full h-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="mt-2 flex justify-center">
+        <a href={img} download className="text-[11px] text-white/45 hover:text-[#d8be93] underline underline-offset-4">Descarregar esta imagem</a>
+      </div>
+    </div>
+  )
+}
+
+function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]/80 mb-1.5">{titulo}</p>
+      <div className="text-[14px] text-white/75 leading-relaxed">{children}</div>
+    </div>
+  )
+}
+
+function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
+  const t = TIPO[it.tipo]
+  const p = it.post
+  const g = it.guiaoMes
+  const data = deIso(it.data)
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar() }
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  }, [fechar])
+  return (
+    <div className="fixed inset-0 z-[80] flex justify-end bg-black/70 backdrop-blur-sm" onClick={fechar}>
+      <aside className="h-full w-full max-w-[720px] overflow-y-auto bg-[#0c0a09] border-l border-white/10 p-5 sm:p-8" onClick={e => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[12px] tracking-[0.2em] uppercase text-white/45">
+              {DIAS[(data.getDay() + 6) % 7]} {data.getDate()} de {MESES[data.getMonth()]}{it.aproximada ? ' (data prevista)' : ''}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase" style={{ color: t.cor, border: `1px solid ${t.cor}66` }}>{t.nome}</span>
+              {it.conta && <span className="rounded-full border border-white/15 px-3 py-1 text-[11px] tracking-[0.15em] uppercase text-white/60">{CONTA[it.conta]}</span>}
+              <span className={`rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase ${it.estado === 'publicado' ? 'text-[#4ade80] border border-[#4ade80]/40' : it.estado === 'pronto' ? 'text-[#d8be93] border border-[#d8be93]/40' : 'text-white/50 border border-white/15'}`}>
+                {it.estado === 'publicado' ? 'Publicado' : it.estado === 'pronto' ? 'Pronto' : 'Por fazer'}
+              </span>
+              {p?.apareces && it.tipo === 'reel' && <span className="text-[12px] text-white/45">· {p.apareces === 'não' ? 'não apareces' : p.apareces} · {p.duracao}</span>}
+            </div>
+            <h3 className="mt-3 text-[26px] font-semibold leading-tight text-white">{it.titulo}</h3>
+          </div>
+          <button type="button" onClick={fechar} aria-label="Fechar" className="shrink-0 w-10 h-10 rounded-full border border-white/15 text-white/70 hover:text-white">✕</button>
+        </div>
+
+        <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <Previa key={it.id} it={it} />
+          <div className="flex flex-col gap-5">
+            {it.texto && <Bloco titulo={it.tipo === 'story-fixa' ? 'O que publicar' : 'Nas stories'}>{it.texto}</Bloco>}
+            {p && it.tipo !== 'story' && <>
+              {p.gancho && <Bloco titulo="Gancho">{p.gancho}</Bloco>}
+              {p.legenda && (
+                <Bloco titulo="Legenda">
+                  <p className="whitespace-pre-line">{p.legenda}</p>
+                  <div className="mt-2"><Copiar texto={p.legenda} /></div>
+                </Bloco>
+              )}
+              {p.cta && <Bloco titulo="Chamada à ação">{p.cta}</Bloco>}
+            </>}
+            {g && <Bloco titulo="Notas de gravação">{g.nota}</Bloco>}
+          </div>
+        </div>
+
+        {p && it.tipo !== 'story' && p.guiao?.length > 0 && (
+          <div className="mt-7">
+            <Bloco titulo={p.tipo === 'carrossel' ? 'Slides' : 'Guião'}>
+              <ol className="list-decimal pl-5 space-y-1">{p.guiao.map((l, k) => <li key={k}>{l}</li>)}</ol>
+            </Bloco>
+          </div>
+        )}
+        {g && (
+          <div className="mt-7">
+            <Bloco titulo="Teleponto">
+              <div className="space-y-2">{g.teleponto.map((par, k) => <p key={k}>{par.label && <b className="text-white">{par.label} </b>}{par.text}</p>)}</div>
+            </Bloco>
+          </div>
+        )}
+        {p && it.tipo !== 'story' && (p.visual || p.nota) && (
+          <div className="mt-7 grid gap-5 sm:grid-cols-2">
+            {p.visual && <Bloco titulo="Visual">{p.visual}</Bloco>}
+            {p.nota && <Bloco titulo="Nota">{p.nota}</Bloco>}
+          </div>
+        )}
+
+        <div className="mt-8 flex flex-wrap gap-3">
+          {p?.publicado && <a href={p.publicado.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#4ade80]/40 px-4 py-2 text-[12px] text-[#4ade80]">Ver no Instagram ↗ · {p.publicado.gostos} gostos · {p.publicado.comentarios} coment.</a>}
+          {(p || it.tipo === 'story-fixa') && <Link href="/social-media/instagram" className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">Abrir no plano do Instagram →</Link>}
+          {g && <Link href="/social-media/12-meses-12-videos" className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">Abrir nos guiões →</Link>}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+export default function CalendarioComunicacao() {
+  const [hoje, setHoje] = useState<string>('')
+  const [ano, setAno] = useState(2026)
+  const [mes, setMes] = useState(11)
+  const [aberto, setAberto] = useState<Item | null>(null)
+  const [verFixas, setVerFixas] = useState(true)
+
+  useEffect(() => { const d = new Date(); setHoje(iso(d)); setAno(d.getFullYear()); setMes(d.getMonth()) }, [])
+
+  const fixos = useMemo(itensFixos, [])
+  const porDia = useMemo(() => {
+    const m = new Map<string, Item[]>()
+    const todos = [...fixos, ...(verFixas ? storiesFixas(ano, mes) : [])]
+    const ordem: Tipo[] = ['reel', 'carrossel', 'foto', 'video-mes', 'story', 'story-fixa']
+    for (const it of todos) { const a = m.get(it.data) ?? []; a.push(it); m.set(it.data, a) }
+    for (const a of m.values()) a.sort((x, y) => ordem.indexOf(x.tipo) - ordem.indexOf(y.tipo))
+    return m
+  }, [fixos, ano, mes, verFixas])
+
+  // grelha: semanas de segunda a domingo
+  const celulas = useMemo(() => {
+    const ini = new Date(ano, mes, 1)
+    const desloc = (ini.getDay() + 6) % 7
+    const out: (Date | null)[] = Array(desloc).fill(null)
+    const d = new Date(ano, mes, 1)
+    while (d.getMonth() === mes) { out.push(new Date(d)); d.setDate(d.getDate() + 1) }
+    while (out.length % 7) out.push(null)
+    return out
+  }, [ano, mes])
+
+  const mudar = (n: number) => { const d = new Date(ano, mes + n, 1); setAno(d.getFullYear()); setMes(d.getMonth()) }
+  const doMes = [...porDia.entries()].filter(([k]) => k.startsWith(`${ano}-${String(mes + 1).padStart(2, '0')}`))
+  const contagem = (t: Tipo[]) => doMes.reduce((n, [, a]) => n + a.filter(i => t.includes(i.tipo)).length, 0)
+
+  return (
+    <section id="calendario" className="max-w-[1400px] mx-auto px-5 sm:px-10 lg:px-14 pt-4 pb-16">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+        <div>
+          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Tudo o que há para publicar</p>
+          <h2 className="font-semibold text-white text-[28px] leading-tight mt-1">Calendário</h2>
+          <p className="text-[13px] text-white/45 mt-1">
+            {contagem(['reel', 'carrossel', 'foto'])} publicações · {contagem(['story'])} stories de posts · {contagem(['video-mes'])} vídeo do mês
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => mudar(-1)} aria-label="Mês anterior" className="w-10 h-10 rounded-full border border-white/15 text-white/70 hover:text-[#d8be93]">‹</button>
+          <p className="min-w-[170px] text-center text-[18px] font-semibold text-white capitalize">{MESES[mes]} {ano}</p>
+          <button type="button" onClick={() => mudar(1)} aria-label="Mês seguinte" className="w-10 h-10 rounded-full border border-white/15 text-white/70 hover:text-[#d8be93]">›</button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-[12px] text-white/55">
+        {(['reel', 'carrossel', 'foto', 'story', 'video-mes'] as Tipo[]).map(t => (
+          <span key={t} className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: TIPO[t].cor }} />{TIPO[t].nome}</span>
+        ))}
+        <span>RL = só na conta da empresa</span>
+        <span className="text-[#4ade80]">✓ publicado</span>
+        <label className="ml-auto inline-flex items-center gap-2 cursor-pointer select-none">
+          <input type="checkbox" checked={verFixas} onChange={e => setVerFixas(e.target.checked)} className="accent-[#d8be93]" />
+          Mostrar stories fixas da semana
+        </label>
+      </div>
+
+      {/* Grelha (ecrãs grandes) */}
+      <div className="hidden md:grid grid-cols-7 gap-px rounded-[16px] overflow-hidden border border-white/[0.08] bg-white/[0.06]">
+        {DIAS.map(d => <div key={d} className="bg-[#0b0b0b] px-2 py-2 text-[11px] tracking-[0.2em] uppercase text-white/40">{d}</div>)}
+        {celulas.map((d, k) => {
+          if (!d) return <div key={k} className="bg-[#080808] min-h-[130px]" />
+          const chave = iso(d)
+          const itens = porDia.get(chave) ?? []
+          const eHoje = chave === hoje
+          return (
+            <div key={k} className={`bg-[#0b0b0b] min-h-[130px] p-1.5 flex flex-col gap-1 ${eHoje ? 'ring-1 ring-inset ring-[#d8be93]' : ''}`}>
+              <span className={`text-[12px] px-1 ${eHoje ? 'text-[#d8be93] font-bold' : 'text-white/45'}`}>{d.getDate()}{eHoje ? ' · hoje' : ''}</span>
+              {itens.map(it => <Chip key={it.id} it={it} onClick={() => setAberto(it)} />)}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Lista (telemóvel) */}
+      <div className="md:hidden flex flex-col gap-2">
+        {celulas.filter((d): d is Date => !!d).filter(d => (porDia.get(iso(d)) ?? []).length).map(d => {
+          const chave = iso(d)
+          return (
+            <div key={chave} className={`rounded-[14px] border bg-[#0b0b0b] p-3 ${chave === hoje ? 'border-[#d8be93]/70' : 'border-white/[0.08]'}`}>
+              <p className="text-[12px] tracking-[0.15em] uppercase text-white/50 mb-2">{DIAS[(d.getDay() + 6) % 7]} {d.getDate()}{chave === hoje ? ' · hoje' : ''}</p>
+              <div className="flex flex-col gap-1">{(porDia.get(chave) ?? []).map(it => <Chip key={it.id} it={it} onClick={() => setAberto(it)} />)}</div>
+            </div>
+          )
+        })}
+        {!doMes.length && <p className="text-white/45 text-[14px]">Nada marcado para este mês.</p>}
+      </div>
+
+      {aberto && <Detalhe it={aberto} fechar={() => setAberto(null)} />}
+    </section>
+  )
+}

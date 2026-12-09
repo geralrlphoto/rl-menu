@@ -1,13 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { PLANO, POSTS, STORIES, STORIES_FICHEIROS, FACHADA, BLOCOS, METRICAS, type Post, type Funil } from './_data/plano'
+import { PLANO, POSTS, STORIES, STORIES_FICHEIROS, FACHADA, BLOCOS, METRICAS, contaDe, type Post, type Funil } from './_data/plano'
 import { TelepontoBloco, textoDoGuiao } from './Teleponto'
 
 // Séries que se publicam como colaboração com a conta da empresa
-const COLAB = ['Para noivos', 'Contador 2027', 'Ouvi numa reunião', 'Mesmos Noivos, 3 Editores', 'Telemóvel vs. Cinema']
 // onde sai cada publicação: campo `conta` do plano, ou colab pela série
-const conta = (p: Post) => p.conta ?? (COLAB.includes(p.serie) ? 'colab' : 'pessoal')
+const conta = contaDe
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const D = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)) }

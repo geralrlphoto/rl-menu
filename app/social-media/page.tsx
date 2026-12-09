@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import CalendarioComunicacao from './_components/CalendarioComunicacao'
 
 /* ============================================================
    /social-media (Departamento de Comunicação) — no layout da app: topo como o do CRM (linha
@@ -9,13 +10,14 @@ import Link from 'next/link'
 type Cartao = { href?: string; titulo: string; desc: string; img: string; embreve?: boolean }
 
 const CARTOES: Cartao[] = [
+  { href: '/social-media/instagram', titulo: 'Instagram', desc: 'Plano das publicações, guiões, teleponto e stories', img: '/casamentos-2028.webp' },
   { href: '/social-media/anuncios', titulo: 'Anúncios', desc: 'Investimento, resultados e custo por lead de cada anúncio', img: '/crm-hero.webp' },
-  { href: '/newsletter-admin', titulo: 'Newsletter', desc: 'Calendário editorial, envios e subscritores', img: '/testemunho-catarina-ruben-1200.webp' },
   { href: '/social-media/blog', titulo: 'Blog', desc: 'Artigos prontos a copiar para o blog', img: '/eventos-hero-2026.webp' },
+  { href: '/newsletter-admin', titulo: 'Newsletter', desc: 'Calendário editorial, envios e subscritores', img: '/testemunho-catarina-ruben-1200.webp' },
   { href: '/social-media/12-meses-12-videos', titulo: '12 Meses 12 Vídeos', desc: 'Guiões prontos, de setembro 2026 a agosto 2027', img: '/eventos-hero-2027.webp' },
   { href: '/social-media/podcast', titulo: 'Antes do Sim', desc: 'Episódios, candidaturas e leads do podcast', img: '/prewedding-hero.webp' },
   { href: '/social-media/whatsapp', titulo: 'WhatsApp', desc: 'Respostas sugeridas aos clientes, prontas a enviar', img: '/crm-hero.webp' },
-  { href: '/social-media/instagram', titulo: 'Instagram', desc: 'Calendário editorial e publicações', img: '/casamentos-2028.webp' },
+  { href: '/comunicacao', titulo: 'Landing pages', desc: 'Páginas para entregar aos clientes, com link e boas-vindas', img: '/boas-vindas-camera.webp' },
 ]
 
 export default function SocialMediaPage() {
@@ -23,7 +25,7 @@ export default function SocialMediaPage() {
     <main className="min-h-screen overflow-x-clip font-cond bg-[#070707]">
 
       {/* ── Topo, como o do CRM ─────────────────────────────────────────── */}
-      <section className="relative min-h-[560px] lg:min-h-[72vh] flex flex-col overflow-hidden">
+      <section className="relative min-h-[480px] lg:min-h-[56vh] flex flex-col overflow-hidden">
         <div className="absolute inset-y-0 right-0 w-full lg:w-[62%]">
           <img src="/boas-vindas-camera.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-40 lg:opacity-55" />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
@@ -31,7 +33,7 @@ export default function SocialMediaPage() {
         </div>
         <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
         <p className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 text-[11px] tracking-[0.4em] uppercase text-white/30 [writing-mode:vertical-rl]">
-          Anúncios · Newsletter · Blog · Vídeos · Podcast · WhatsApp
+          Instagram · Anúncios · Blog · Newsletter · Vídeos · Podcast · WhatsApp · Landing
         </p>
 
         <div className="relative flex-1 flex flex-col pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pt-16 lg:pt-8 pb-12 lg:pb-16">
@@ -46,8 +48,9 @@ export default function SocialMediaPage() {
               </p>
             </div>
             <p className="font-light text-white/50 text-[15px] sm:text-[17px] leading-relaxed mt-5 max-w-xl">
-              O departamento de Comunicação: anúncios pagos, newsletter, blog, vídeos, podcast e WhatsApp, num só sítio.
+              O departamento de Comunicação num só sítio: Instagram, anúncios, blog, newsletter, vídeos, podcast, WhatsApp e landing pages. Em baixo, o calendário com tudo o que há para publicar.
             </p>
+            <a href="#calendario" className="inline-flex mt-6 rounded-full border border-[#C9A84C]/60 bg-[#C9A84C]/10 px-5 py-2.5 text-[12px] font-semibold tracking-[0.2em] uppercase text-[#C9A84C] hover:bg-[#C9A84C]/20 transition-colors">Ver o calendário ↓</a>
           </div>
         </div>
       </section>
@@ -57,7 +60,7 @@ export default function SocialMediaPage() {
         <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Áreas</p>
         <h2 className="font-semibold text-white text-[28px] leading-tight mt-1 mb-6">Departamento de Comunicação</h2>
 
-        <div className="grid grid-cols-1 min-[520px]:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[520px]:grid-cols-2 lg:grid-cols-4 gap-4">
           {CARTOES.map((c, i) => {
             const conteudo = (
               <>
@@ -83,6 +86,8 @@ export default function SocialMediaPage() {
           })}
         </div>
       </section>
+
+      <CalendarioComunicacao />
 
       <style>{`
         .sm-cartao { transition: border-color .4s ease, box-shadow .4s ease, transform .4s cubic-bezier(.19,1,.22,1); }

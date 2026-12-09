@@ -63,6 +63,7 @@ const COLUNAS_MENU: Record<string, ColunaMenu[]> = {
   ] },
   { titulo: 'Dep. de Comunicação', links: [
     { href: '/social-media', pill: 'Início' },
+    { href: '/social-media/instagram', pill: 'Instagram' },
     { href: '/social-media/anuncios', pill: 'Leads' },
     { href: '/newsletter-admin', pill: 'Emails' },
     { href: '/social-media/blog', pill: 'Artigos' },
