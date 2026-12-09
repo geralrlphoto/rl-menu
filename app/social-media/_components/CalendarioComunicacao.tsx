@@ -329,7 +329,7 @@ export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[
       id: `sb-${e.id}`, data: e.data as string, tipo: 'story', titulo: `Story · link para «${e.titulo}»`, conta: 'empresa',
       estado: e.storyImg ? 'pronto' : 'por fazer', imagens: e.storyImg ? [e.storyImg] : [],
       texto: e.storyImg && e.href.startsWith('http')
-        ? `Story na conta da RL. Pôr o autocolante de LINK por cima da caixa «Ler o artigo», com este endereço:
+        ? `Story na conta da RL. Pôr o autocolante de LINK por baixo do título, com este endereço:
 ${e.href}`
         : 'Story na conta da RL com o autocolante de LINK para o artigo do blog. Faço-a eu quando publicar o artigo no site (a imagem e o link aparecem aqui).',
     })),
