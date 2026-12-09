@@ -358,9 +358,8 @@ function VideoMusica({ it }: { it: Item }) {
                 <button type="button" onClick={() => setInicio(mmss(agora))} className="rounded-full border border-white/20 px-3 py-1 text-[10.5px] tracking-[0.12em] uppercase text-white/70">Usar {mmss(agora)}</button>
                 <button type="button" onClick={() => setTocar(t => t + 1)} className="rounded-full border border-white/20 px-3 py-1 text-[10.5px] tracking-[0.12em] uppercase text-white/70">▶ Ouvir os 15 s</button>
               </div>
-              {m.livre === false && <p className="mt-2 text-[12.5px] text-[#ff8a8a]">Esta música tem direitos comerciais: o Instagram silencia o vídeo. Escolhe uma marcada como Livre.</p>}
-              {m.livre === null && <p className="mt-2 text-[12.5px] text-white/45">Ainda vou confirmar se esta música é livre de direitos antes de fazer o vídeo.</p>}
-              <button type="button" disabled={a || m.livre === false} onClick={fazer}
+              {m.livre === false && <p className="mt-2 text-[12.5px] text-[#ff8a8a]/85">Música com direitos comerciais: o Instagram pode silenciar o vídeo ou dar aviso à conta.</p>}
+              <button type="button" disabled={a} onClick={fazer}
                 className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-40">
                 {a ? 'A guardar…' : pedido ? 'Refazer vídeo' : 'Fazer vídeo'}
               </button>
