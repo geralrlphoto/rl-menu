@@ -3,9 +3,7 @@
 export type StoryRL = { id: string; data: string; titulo: string; ficheiro: string; texto: string; publicado?: boolean }
 
 export const STORIES_RL: StoryRL[] = [
-  // Era o carrossel «O que os noivos nos escreveram depois»; o Rui preferiu stories (não estragar a montra), 2 opiniões por story.
-  { id: 'rl-2026-12-11-1', data: '2026-12-11', titulo: 'O que nos escreveram (1/2)', ficheiro: '/instagram/2026-12-11/story-01.jpg',
-    texto: 'Opiniões reais do Casamentos.pt: Ana & Mário e Iara. Sem autocolantes; se quiseres, um link para a página de opiniões do Casamentos.pt.' },
-  { id: 'rl-2026-12-11-2', data: '2026-12-11', titulo: 'O que nos escreveram (2/2)', ficheiro: '/instagram/2026-12-11/story-02.jpg',
-    texto: 'Opiniões reais do Casamentos.pt: Débora & Bruno e Patrícia. Publicar logo a seguir à 1/2.' },
+  // Era o carrossel «O que os noivos nos escreveram depois»; o Rui preferiu story em vídeo (não estragar a montra), 2 opiniões por cartão, sem anos.
+  { id: 'rl-2026-12-11-opinioes', data: '2026-12-11', titulo: 'O que nos escreveram (vídeo 27 s)', ficheiro: '/instagram/2026-12-11/opinioes.mp4',
+    texto: 'Vídeo sem som: capa 3 s, depois cada opinião aparece sozinha e a segunda junta-se por baixo (cerca de 6 s por opinião, a contar ~3 palavras por segundo). O Rui põe a música e agenda.' },
 ]

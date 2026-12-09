@@ -179,7 +179,9 @@ function Previa({ it }: { it: Item }) {
   return (
     <div className="mx-auto w-full" style={{ maxWidth: vertical ? 260 : 380 }}>
       <div className="relative rounded-[14px] overflow-hidden bg-black border border-white/10" style={{ aspectRatio: vertical && it.tipo !== 'reel' ? '9 / 16' : '4 / 5' }}>
-        <img src={img} alt={`Imagem ${i + 1} de ${it.imagens.length}`} className="absolute inset-0 w-full h-full object-cover" />
+        {img.endsWith('.mp4')
+          ? <video src={img} controls playsInline className="absolute inset-0 w-full h-full object-cover" />
+          : <img src={img} alt={`Imagem ${i + 1} de ${it.imagens.length}`} className="absolute inset-0 w-full h-full object-cover" />}
         {it.imagens.length > 1 && <>
           <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white/80">{i + 1}/{it.imagens.length}</span>
           {i > 0 && <button type="button" onClick={() => setI(i - 1)} aria-label="Anterior" className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white">‹</button>}
@@ -438,7 +440,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
             {it.aprovavel && <AprovarStory it={it} />}
           </div>
         </div>
-        {(it.tipo === 'story' || it.tipo === 'story-fixa') && it.estado !== 'publicado' && it.imagens.length > 0 && <VideoMusica key={`vm-${it.id}`} it={it} />}
+        {(it.tipo === 'story' || it.tipo === 'story-fixa') && it.estado !== 'publicado' && it.imagens.length > 0 && !it.imagens[0].endsWith('.mp4') && <VideoMusica key={`vm-${it.id}`} it={it} />}
         {it.tipo === 'blog' && it.corpo && (
           <div className="mt-7"><Bloco titulo="Artigo completo"><div className="space-y-3">{it.corpo.split(/\n+/).filter(l => l.trim()).map((l, k) => /^\*\*.+\*\*$/.test(l.trim()) ? <p key={k} className="pt-2 font-semibold text-[#d8be93]">{l.trim().slice(2, -2)}</p> : <p key={k}>{l.replace(/\*\*/g, '')}</p>)}</div></Bloco></div>
         )}
