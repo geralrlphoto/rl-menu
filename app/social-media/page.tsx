@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
-import CalendarioComunicacao, { type Extra } from './_components/CalendarioComunicacao'
+import CalendarioComunicacao, { type Extra, type Aprovacao } from './_components/CalendarioComunicacao'
 
 // Newsletter e blog vêm do Supabase (no servidor). Leitura leve e em cache 5 min por causa do egress.
 export const revalidate = 300
@@ -43,6 +43,13 @@ async function extras(): Promise<Extra[]> {
   return out
 }
 
+async function aprovacoes(): Promise<Aprovacao[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return []
+  const { data } = await createClient(url, key).from('social_aprovacoes').select('item_id, approved_at, agendado_para, musica')
+  return (data ?? []) as Aprovacao[]
+}
+
 /* ============================================================
    /social-media (Departamento de Comunicação) — no layout da app: topo como o do CRM (linha
    dourada, título grande, foto a preto e branco à direita) e
@@ -63,7 +70,7 @@ const CARTOES: Cartao[] = [
 ]
 
 export default async function SocialMediaPage() {
-  const ex = await extras()
+  const [ex, ap] = await Promise.all([extras(), aprovacoes()])
   return (
     <main className="min-h-screen overflow-x-clip font-cond bg-[#070707]">
 
@@ -130,7 +137,7 @@ export default async function SocialMediaPage() {
         </div>
       </section>
 
-      <CalendarioComunicacao extras={ex} />
+      <CalendarioComunicacao extras={ex} aprovacoes={ap} />
 
       <style>{`
         .sm-cartao { transition: border-color .4s ease, box-shadow .4s ease, transform .4s cubic-bezier(.19,1,.22,1); }

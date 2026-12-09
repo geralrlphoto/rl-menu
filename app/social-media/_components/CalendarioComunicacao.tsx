@@ -40,7 +40,12 @@ type Item = {
   aproximada?: boolean
   href?: string
   artigoId?: string; aprovado?: boolean; corpo?: string
+  /** stories do podcast: aprovação do Rui (tabela social_aprovacoes) e o que eu agendei */
+  aprovavel?: boolean; agendadoPara?: string; musica?: string
 }
+
+/** Aprovações de itens que não vivem na BD (stories do podcast), por item_id. */
+export type Aprovacao = { item_id: string; approved_at: string; agendado_para: string | null; musica: string | null }
 
 const TIPO: Record<Tipo, { nome: string; cor: string }> = {
   reel: { nome: 'Reel', cor: '#d8be93' },
@@ -100,7 +105,7 @@ function itensFixos(): Item[] {
   }
   for (const s of PODCAST_STORIES) {
     out.push({ id: `pc-${s.data}`, data: s.data, tipo: 'story', titulo: s.titulo, conta: 'empresa',
-      estado: s.publicado ? 'publicado' : 'pronto', imagens: [s.ficheiro], texto: s.texto })
+      estado: s.publicado ? 'publicado' : 'pronto', imagens: [s.ficheiro], texto: s.texto, aprovavel: !s.publicado })
   }
   for (const g of GUIOES) {
     const { data, aproximada } = dataVideoMes(g)
@@ -228,6 +233,35 @@ function AprovarBlog({ it }: { it: Item }) {
   )
 }
 
+// Stories do podcast: o Rui aprova aqui; eu agendo no Instagram da RL às 10:00 ou às 15:00, com música a condizer.
+function AprovarStory({ it }: { it: Item }) {
+  const [ok, setOk] = useState(!!it.aprovado)
+  const [a, setA] = useState(false)
+  const mudar = async (aprovar: boolean) => {
+    setA(true)
+    const r = await fetch('/api/social-aprovacoes', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item_id: it.id, aprovar }) }).catch(() => null)
+    if (r?.ok) setOk(aprovar)
+    setA(false)
+  }
+  const quando = it.agendadoPara ? new Date(it.agendadoPara) : null
+  return (
+    <Bloco titulo="Aprovação">
+      {quando ? <p className="text-[#4ade80]">Agendada no Instagram da RL para {quando.getDate()} de {MESES[quando.getMonth()]} às {String(quando.getHours()).padStart(2, '0')}:{String(quando.getMinutes()).padStart(2, '0')}{it.musica ? `, com «${it.musica}»` : ''}.</p>
+      : ok ? <>
+        <p className="text-[#4ade80]">Aprovada. Eu agendo-a no Instagram da RL para as 10:00 ou as 15:00, com uma música a condizer com o tema.</p>
+        <button type="button" disabled={a} onClick={() => mudar(false)} className="mt-2 text-[11px] text-white/45 underline underline-offset-4">Anular aprovação</button>
+      </> : <>
+        <p>Se a story estiver bem, aprova e eu agendo-a (Instagram da RL, 10:00 ou 15:00, com música).</p>
+        <button type="button" disabled={a} onClick={() => mudar(true)}
+          className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-50">
+          {a ? 'A guardar…' : 'Aprovar story'}
+        </button>
+      </>}
+    </Bloco>
+  )
+}
+
 function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
   const t = TIPO[it.tipo]
   const p = it.post
@@ -275,6 +309,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
             </>}
             {g && <Bloco titulo="Notas de gravação">{g.nota}</Bloco>}
             {it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado' && <AprovarBlog it={it} />}
+            {it.aprovavel && <AprovarStory it={it} />}
           </div>
         </div>
         {it.tipo === 'blog' && it.corpo && (
@@ -313,7 +348,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
   )
 }
 
-export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[] }) {
+export default function CalendarioComunicacao({ extras = [], aprovacoes = [] }: { extras?: Extra[]; aprovacoes?: Aprovacao[] }) {
   const [hoje, setHoje] = useState<string>('')
   const [ano, setAno] = useState(2026)
   const [mes, setMes] = useState(11)
@@ -323,7 +358,10 @@ export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[
   useEffect(() => { const d = new Date(); setHoje(iso(d)); setAno(d.getFullYear()); setMes(d.getMonth()) }, [])
 
   const fixos = useMemo(() => [
-    ...itensFixos(),
+    ...itensFixos().map(it => {
+      const ap = it.aprovavel ? aprovacoes.find(x => x.item_id === it.id) : undefined
+      return ap ? { ...it, aprovado: true, agendadoPara: ap.agendado_para ?? undefined, musica: ap.musica ?? undefined } : it
+    }),
     ...extras.filter(e => e.data).map(e => ({ ...e, data: e.data as string, imagens: [] as string[] })),
     ...extras.filter(e => e.tipo === 'blog' && e.data && (e.estado !== 'publicado' || e.storyImg)).map((e): Item => ({
       id: `sb-${e.id}`, data: e.data as string, tipo: 'story', titulo: `Story · link para «${e.titulo}»`, conta: 'empresa',
@@ -333,7 +371,7 @@ export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[
 ${e.href}`
         : 'Story na conta da RL com o autocolante de LINK para o artigo do blog. Faço-a eu quando publicar o artigo no site (a imagem e o link aparecem aqui).',
     })),
-  ], [extras])
+  ], [extras, aprovacoes])
   const semData = extras.filter(e => !e.data)
   const porDia = useMemo(() => {
     const m = new Map<string, Item[]>()
