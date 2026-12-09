@@ -129,7 +129,7 @@ function storiesFixas(ano: number, mes: number): Item[] {
   while (d.getMonth() === mes) {
     for (const [dia, texto] of STORIES) {
       if (DIA_SEMANA[dia] === d.getDay()) {
-        out.push({ id: `f-${iso(d)}-${dia}`, data: iso(d), tipo: 'story-fixa', titulo: `Story de ${dia.toLowerCase()}`, conta: 'pessoal', estado: 'por fazer', imagens: STORIES_FICHEIROS[dia] ?? [], texto })
+        out.push({ id: `f-${iso(d)}-${dia}`, data: iso(d), tipo: 'story-fixa', titulo: `Story de ${dia.toLowerCase()}`, conta: 'pessoal', estado: STORIES_FICHEIROS[dia]?.length ? 'pronto' : 'por fazer', imagens: STORIES_FICHEIROS[dia] ?? [], texto })
       }
     }
     d.setDate(d.getDate() + 1)
@@ -156,7 +156,7 @@ function Chip({ it, onClick, fase, apagado }: { it: Item; onClick: () => void; f
       className={`w-full text-left rounded-md px-1.5 py-1 text-[11px] leading-tight truncate transition-all hover:bg-white/10 ${apagado ? 'opacity-15' : fixa ? 'opacity-55' : ''}`}
       style={{ ...estiloMarca(contaDoItem(it), fixa || !!it.post?.sugestao), ...(it.post?.sugestao ? { outline: '1px dashed rgba(255,255,255,.35)', outlineOffset: '-1px' } : {}) }}>
       <span className="font-semibold" style={{ color: corMarca(contaDoItem(it)) }}>{it.post?.sugestao ? `Sugestão · ${t.nome}` : t.nome}</span>
-      {fase && !fixa && <span className="float-right mt-[3px] w-2 h-2 rounded-full" style={{ background: COR_FASE[fase] }} title={FASES.find(f => f.k === fase)!.nome} />}
+      {fase && (!fixa || it.imagens.length > 0) && <span className="float-right mt-[3px] w-2 h-2 rounded-full" style={{ background: COR_FASE[fase] }} title={FASES.find(f => f.k === fase)!.nome} />}
       {it.estado === 'publicado' && <span className="ml-1 text-white">✓</span>}
       <span className="block truncate text-white/70">{it.titulo}</span>
     </button>
@@ -513,7 +513,7 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
             {g && <Bloco titulo="Notas de gravação">{g.nota}</Bloco>}
             {it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado' && <AprovarBlog it={it} />}
             {it.aprovavel && <AprovarStory it={it} />}
-            {it.tipo !== 'story-fixa' && it.data && <MarcarEstado it={it} marcado={marcado} marcar={marcar} />}
+            {(it.tipo !== 'story-fixa' || it.imagens.length > 0) && it.data && <MarcarEstado it={it} marcado={marcado} marcar={marcar} />}
           </div>
         </div>
         {(it.tipo === 'story' || it.tipo === 'story-fixa') && it.estado !== 'publicado' && it.imagens.length > 0 && !it.imagens[0].endsWith('.mp4') && <VideoMusica key={`vm-${it.id}`} it={it} />}
@@ -607,7 +607,11 @@ ${e.href}`
 
   const mudar = (n: number) => { const d = new Date(ano, mes + n, 1); setAno(d.getFullYear()); setMes(d.getMonth()) }
   const doMes = [...porDia.entries()].filter(([k]) => k.startsWith(`${ano}-${String(mes + 1).padStart(2, '0')}`))
-  const doMesItens = doMes.flatMap(([, a]) => a).filter(i => i.tipo !== 'story-fixa' && !i.post?.sugestao)
+  // painel: tudo o que é para publicar; das stories fixas só as que já têm imagem (as outras fazes no dia)
+  const doMesItens = [
+    ...doMes.flatMap(([, a]) => a).filter(i => i.tipo !== 'story-fixa' && !i.post?.sugestao),
+    ...storiesFixas(ano, mes).filter(i => i.imagens.length),
+  ]
   const contagem = (t: Tipo[]) => doMes.reduce((n, [, a]) => n + a.filter(i => t.includes(i.tipo)).length, 0)
 
   return (
@@ -652,7 +656,7 @@ ${e.href}`
           return (
             <div key={k} className={`bg-[#0b0b0b] min-h-[130px] p-1.5 flex flex-col gap-1 ${eHoje ? 'ring-1 ring-inset ring-[#d8be93]' : ''}`}>
               <span className={`text-[12px] px-1 ${eHoje ? 'text-[#d8be93] font-bold' : 'text-white/45'}`}>{d.getDate()}{eHoje ? ' · hoje' : ''}</span>
-              {itens.map(it => { const f = faseDe(it, marcados[it.id]); return <Chip key={it.id} it={it} fase={f} apagado={!!filtro && (it.tipo === 'story-fixa' || f !== filtro)} onClick={() => setAberto(it)} /> })}
+              {itens.map(it => { const f = faseDe(it, marcados[it.id]); return <Chip key={it.id} it={it} fase={f} apagado={!!filtro && ((it.tipo === 'story-fixa' && !it.imagens.length) || f !== filtro)} onClick={() => setAberto(it)} /> })}
             </div>
           )
         })}
@@ -665,7 +669,7 @@ ${e.href}`
           return (
             <div key={chave} className={`rounded-[14px] border bg-[#0b0b0b] p-3 ${chave === hoje ? 'border-[#d8be93]/70' : 'border-white/[0.08]'}`}>
               <p className="text-[12px] tracking-[0.15em] uppercase text-white/50 mb-2">{DIAS[(d.getDay() + 6) % 7]} {d.getDate()}{chave === hoje ? ' · hoje' : ''}</p>
-              <div className="flex flex-col gap-1">{(porDia.get(chave) ?? []).map(it => { const f = faseDe(it, marcados[it.id]); return <Chip key={it.id} it={it} fase={f} apagado={!!filtro && (it.tipo === 'story-fixa' || f !== filtro)} onClick={() => setAberto(it)} /> })}</div>
+              <div className="flex flex-col gap-1">{(porDia.get(chave) ?? []).map(it => { const f = faseDe(it, marcados[it.id]); return <Chip key={it.id} it={it} fase={f} apagado={!!filtro && ((it.tipo === 'story-fixa' && !it.imagens.length) || f !== filtro)} onClick={() => setAberto(it)} /> })}</div>
             </div>
           )
         })}
