@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { POSTS, STORIES, STORIES_FICHEIROS, contaDe, type Post } from '../instagram/_data/plano'
 import { GUIOES, type Guiao } from '../12-meses-12-videos/_data/guioes'
 import { PODCAST_STORIES } from '../instagram/_data/podcast'
+import { STORIES_RL } from '../instagram/_data/stories-rl'
 
 type Tipo = 'reel' | 'carrossel' | 'foto' | 'story' | 'story-fixa' | 'video-mes' | 'newsletter' | 'blog'
 
@@ -105,6 +106,10 @@ function itensFixos(): Item[] {
   }
   for (const s of PODCAST_STORIES) {
     out.push({ id: `pc-${s.data}`, data: s.data, tipo: 'story', titulo: s.titulo, conta: 'empresa',
+      estado: s.publicado ? 'publicado' : 'pronto', imagens: [s.ficheiro], texto: s.texto, aprovavel: !s.publicado })
+  }
+  for (const s of STORIES_RL) {
+    out.push({ id: s.id, data: s.data, tipo: 'story', titulo: s.titulo, conta: 'empresa',
       estado: s.publicado ? 'publicado' : 'pronto', imagens: [s.ficheiro], texto: s.texto, aprovavel: !s.publicado })
   }
   for (const g of GUIOES) {

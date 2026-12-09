@@ -585,17 +585,6 @@ export const POSTS: Post[] = ([
     stories: 'Partilhar o reel na conta da empresa e na pessoal.',
     nota: 'Só empresa. É o mesmo material do próximo anúncio: se o orgânico correr bem, é sinal para o anúncio.' },
 
-  { data: '2026-12-11', conta: 'empresa', tipo: 'carrossel', serie: 'Arquivo RL', ep: 'mensagens', apareces: 'não', duracao: '6 slides', funil: 'conexão',
-    titulo: 'O que os noivos nos escreveram depois',
-    gancho: 'Slide 1: «O que os noivos nos escrevem quando recebem o filme.»',
-    guiao: ['Slides 2 a 5: uma mensagem por slide (texto limpo, sem nomes completos), com uma foto do casamento ao lado.', 'Slide 6: «Obrigado por confiarem em nós. 2027: escrevam-nos.»'],
-    visual: 'Fundo escuro, mensagem em letra grande, foto pequena do casal.',
-    legenda: 'Há mensagens que valem mais do que qualquer prémio. Estas chegaram depois da entrega do filme. Obrigado a todos os nossos casais.',
-    cta: 'Sem pedido forte: «Guarda para leres no dia em que receberes o teu.»',
-    stories: 'Uma mensagem por story, ao longo do dia.',
-    nota: 'Só empresa. Mensagens reais: opiniões públicas no Casamentos.pt (Ana & Mário, Iara, Débora & Bruno, Patrícia), só primeiros nomes. Fotos de detalhe do portefólio, sem os casais citados.',
-    pronto: true, ficheiros: Array.from({ length: 6 }, (_, i) => `/instagram/2026-12-11/${String(i + 1).padStart(2, '0')}.jpg`) },
-
   { data: '2026-12-15', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'Ana & Simão', apareces: 'não', duracao: '20 s', funil: 'alcance',
     titulo: 'Sesimbra, o mar ali ao lado (vertical)',
     gancho: 'Primeiro plano: o mar e o casal, com o texto «Um casamento com o mar ao lado.»',
