@@ -276,7 +276,7 @@ function Previa({ it }: { it: Item }) {
         </div>
       )}
       <div className="mt-2 flex justify-center">
-        <a href={img} download className="text-[11px] text-white/45 hover:text-[#d8be93] underline underline-offset-4">{img.endsWith(".mp4") ? "Descarregar este vídeo" : "Descarregar esta imagem"}</a>
+        <a href={img.includes("supabase.co/storage") ? `${img}?download=` : img} download className="text-[11px] text-white/45 hover:text-[#d8be93] underline underline-offset-4">{img.endsWith(".mp4") ? "Descarregar este vídeo" : "Descarregar esta imagem"}</a>
       </div>
     </div>
   )
