@@ -11,7 +11,7 @@ async function extras(): Promise<Extra[]> {
   const db = createClient(url, key)
   const [nl, bl] = await Promise.all([
     db.from('newsletters').select('id, title, intro, status, category, scheduled_for, sent_at, sent_to_count').order('scheduled_for', { ascending: true }),
-    db.from('blog_articles').select('id, title, subtitle, category, status, used_at, created_at').order('created_at', { ascending: false }).limit(60),
+    db.from('blog_articles').select('id, title, subtitle, category, status, used_at, created_at, scheduled_for, approved_at, site_url').order('created_at', { ascending: false }).limit(60),
   ])
   const out: Extra[] = []
   for (const n of nl.data ?? []) {
@@ -24,10 +24,20 @@ async function extras(): Promise<Extra[]> {
       href: `/newsletter-admin/${n.id}`, categoria: n.category ?? undefined,
     })
   }
+  // Rascunhos com data prevista: o corpo vem à parte (só estes, poucos) para o Rui ler e aprovar no calendário.
+  const porAprovar = (bl.data ?? []).filter(a => a.status !== 'used' && a.scheduled_for).map(a => a.id)
+  const corpos = new Map<string, string>()
+  if (porAprovar.length) {
+    const { data } = await db.from('blog_articles').select('id, body').in('id', porAprovar)
+    for (const c of data ?? []) corpos.set(c.id, c.body ?? '')
+  }
   for (const a of bl.data ?? []) {
+    const usado = a.status === 'used'
     out.push({
-      id: `b-${a.id}`, tipo: 'blog', data: a.status === 'used' ? ((a.used_at as string | null)?.slice(0, 10) ?? null) : null,
-      titulo: a.title, estado: a.status === 'used' ? 'publicado' : 'pronto', texto: a.subtitle ?? '', href: '/social-media/blog', categoria: a.category ?? undefined,
+      id: `b-${a.id}`, tipo: 'blog',
+      data: usado ? ((a.used_at as string | null)?.slice(0, 10) ?? null) : ((a.scheduled_for as string | null) ?? null),
+      titulo: a.title, estado: usado ? 'publicado' : a.approved_at ? 'pronto' : 'por fazer', texto: a.subtitle ?? '', href: a.site_url || '/social-media/blog',
+      categoria: a.category ?? undefined, artigoId: a.id, aprovado: !!a.approved_at, corpo: corpos.get(a.id),
     })
   }
   return out

@@ -22,6 +22,8 @@ type Tipo = 'reel' | 'carrossel' | 'foto' | 'story' | 'story-fixa' | 'video-mes'
 export type Extra = {
   id: string; tipo: 'newsletter' | 'blog'; data: string | null; titulo: string
   estado: 'publicado' | 'pronto' | 'por fazer'; texto: string; href: string; categoria?: string
+  /** blog: id do artigo, se já está aprovado pelo Rui e o texto completo (só rascunhos com data) */
+  artigoId?: string; aprovado?: boolean; corpo?: string
 }
 
 type Item = {
@@ -37,6 +39,7 @@ type Item = {
   texto?: string          // stories: o que fazer
   aproximada?: boolean
   href?: string
+  artigoId?: string; aprovado?: boolean; corpo?: string
 }
 
 const TIPO: Record<Tipo, { nome: string; cor: string }> = {
@@ -198,6 +201,33 @@ function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode
   )
 }
 
+// Blog: o Rui aprova aqui; depois eu publico no site (Hostinger), faço a story com link e marco como publicado.
+function AprovarBlog({ it }: { it: Item }) {
+  const [ok, setOk] = useState(!!it.aprovado)
+  const [a, setA] = useState(false)
+  const mudar = async (aprovar: boolean) => {
+    setA(true)
+    const r = await fetch(`/api/blog-articles/${it.artigoId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved_at: aprovar ? new Date().toISOString() : null }) }).catch(() => null)
+    if (r?.ok) setOk(aprovar)
+    setA(false)
+  }
+  return (
+    <Bloco titulo="Aprovação">
+      {ok ? <>
+        <p className="text-[#4ade80]">Aprovado. Eu publico no site no dia marcado e faço a story com o link.</p>
+        <button type="button" disabled={a} onClick={() => mudar(false)} className="mt-2 text-[11px] text-white/45 underline underline-offset-4">Anular aprovação</button>
+      </> : <>
+        <p>Lê o artigo em baixo. Se estiver bem, aprova e eu trato do resto (site, fotos, agendamento e story).</p>
+        <button type="button" disabled={a} onClick={() => mudar(true)}
+          className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-50">
+          {a ? 'A guardar…' : 'Aprovar artigo'}
+        </button>
+      </>}
+    </Bloco>
+  )
+}
+
 function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
   const t = TIPO[it.tipo]
   const p = it.post
@@ -244,8 +274,12 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
               {p.cta && <Bloco titulo="Chamada à ação">{p.cta}</Bloco>}
             </>}
             {g && <Bloco titulo="Notas de gravação">{g.nota}</Bloco>}
+            {it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado' && <AprovarBlog it={it} />}
           </div>
         </div>
+        {it.tipo === 'blog' && it.corpo && (
+          <div className="mt-7"><Bloco titulo="Artigo completo"><p className="whitespace-pre-line">{it.corpo}</p></Bloco></div>
+        )}
 
         {p && it.tipo !== 'story' && p.guiao?.length > 0 && (
           <div className="mt-7">
@@ -291,6 +325,11 @@ export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[
   const fixos = useMemo(() => [
     ...itensFixos(),
     ...extras.filter(e => e.data).map(e => ({ ...e, data: e.data as string, imagens: [] as string[] })),
+    ...extras.filter(e => e.tipo === 'blog' && e.data && e.estado !== 'publicado').map((e): Item => ({
+      id: `sb-${e.id}`, data: e.data as string, tipo: 'story', titulo: `Story · link para «${e.titulo}»`, conta: 'empresa',
+      estado: e.aprovado ? 'pronto' : 'por fazer', imagens: [],
+      texto: 'Story na conta da RL com o autocolante de LINK para o artigo do blog. Faço-a eu quando publicar o artigo no site (a imagem e o link aparecem aqui).',
+    })),
   ], [extras])
   const semData = extras.filter(e => !e.data)
   const porDia = useMemo(() => {

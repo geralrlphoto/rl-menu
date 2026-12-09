@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { revalidatePath } from 'next/cache'
 
 function db() {
   return createClient(
@@ -23,7 +24,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const allowed = [
     'title', 'subtitle', 'body', 'seo_keywords',
     'instagram_feed', 'instagram_stories', 'facebook_post',
-    'status', 'used_at',
+    'status', 'used_at', 'scheduled_for', 'approved_at', 'site_url',
   ]
   const updates: Record<string, any> = {}
   for (const [k, v] of Object.entries(body)) {
@@ -42,6 +43,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       .update(updates)
       .eq('id', id)
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+    revalidatePath('/social-media')
     return NextResponse.json({ ok: true })
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message }, { status: 500 })
