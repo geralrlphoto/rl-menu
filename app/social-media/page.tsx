@@ -11,7 +11,7 @@ async function extras(): Promise<Extra[]> {
   const db = createClient(url, key)
   const [nl, bl] = await Promise.all([
     db.from('newsletters').select('id, title, intro, status, category, scheduled_for, sent_at, sent_to_count').order('scheduled_for', { ascending: true }),
-    db.from('blog_articles').select('id, title, subtitle, category, status, used_at, created_at, scheduled_for, approved_at, site_url').order('created_at', { ascending: false }).limit(60),
+    db.from('blog_articles').select('id, title, subtitle, category, status, used_at, created_at, scheduled_for, approved_at, site_url, story_img').order('created_at', { ascending: false }).limit(60),
   ])
   const out: Extra[] = []
   for (const n of nl.data ?? []) {
@@ -37,7 +37,7 @@ async function extras(): Promise<Extra[]> {
       id: `b-${a.id}`, tipo: 'blog',
       data: usado ? ((a.used_at as string | null)?.slice(0, 10) ?? null) : ((a.scheduled_for as string | null) ?? null),
       titulo: a.title, estado: usado ? 'publicado' : a.approved_at ? 'pronto' : 'por fazer', texto: a.subtitle ?? '', href: a.site_url || '/social-media/blog',
-      categoria: a.category ?? undefined, artigoId: a.id, aprovado: !!a.approved_at, corpo: corpos.get(a.id),
+      categoria: a.category ?? undefined, artigoId: a.id, aprovado: !!a.approved_at, corpo: corpos.get(a.id), storyImg: a.story_img ?? undefined,
     })
   }
   return out

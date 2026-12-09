@@ -23,7 +23,7 @@ export type Extra = {
   id: string; tipo: 'newsletter' | 'blog'; data: string | null; titulo: string
   estado: 'publicado' | 'pronto' | 'por fazer'; texto: string; href: string; categoria?: string
   /** blog: id do artigo, se já está aprovado pelo Rui e o texto completo (só rascunhos com data) */
-  artigoId?: string; aprovado?: boolean; corpo?: string
+  artigoId?: string; aprovado?: boolean; corpo?: string; storyImg?: string
 }
 
 type Item = {
@@ -325,10 +325,13 @@ export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[
   const fixos = useMemo(() => [
     ...itensFixos(),
     ...extras.filter(e => e.data).map(e => ({ ...e, data: e.data as string, imagens: [] as string[] })),
-    ...extras.filter(e => e.tipo === 'blog' && e.data && e.estado !== 'publicado').map((e): Item => ({
+    ...extras.filter(e => e.tipo === 'blog' && e.data && (e.estado !== 'publicado' || e.storyImg)).map((e): Item => ({
       id: `sb-${e.id}`, data: e.data as string, tipo: 'story', titulo: `Story · link para «${e.titulo}»`, conta: 'empresa',
-      estado: e.aprovado ? 'pronto' : 'por fazer', imagens: [],
-      texto: 'Story na conta da RL com o autocolante de LINK para o artigo do blog. Faço-a eu quando publicar o artigo no site (a imagem e o link aparecem aqui).',
+      estado: e.storyImg ? 'pronto' : 'por fazer', imagens: e.storyImg ? [e.storyImg] : [],
+      texto: e.storyImg && e.href.startsWith('http')
+        ? `Story na conta da RL. Pôr o autocolante de LINK por cima da caixa «Ler o artigo», com este endereço:
+${e.href}`
+        : 'Story na conta da RL com o autocolante de LINK para o artigo do blog. Faço-a eu quando publicar o artigo no site (a imagem e o link aparecem aqui).',
     })),
   ], [extras])
   const semData = extras.filter(e => !e.data)
