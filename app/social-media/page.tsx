@@ -50,6 +50,13 @@ async function aprovacoes(): Promise<Aprovacao[]> {
   return (data ?? []) as Aprovacao[]
 }
 
+async function videos(): Promise<Record<string, string>> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return {}
+  const { data } = await createClient(url, key).from('social_videos_pedidos').select('item_id, video_url').eq('estado', 'feito')
+  return Object.fromEntries((data ?? []).filter((r: { video_url: string | null }) => r.video_url).map((r: { item_id: string; video_url: string }) => [r.item_id, r.video_url]))
+}
+
 async function estados(): Promise<Record<string, 'agendado' | 'publicado'>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return {}
@@ -77,7 +84,7 @@ const CARTOES: Cartao[] = [
 ]
 
 export default async function SocialMediaPage() {
-  const [ex, ap, es] = await Promise.all([extras(), aprovacoes(), estados()])
+  const [ex, ap, es, vi] = await Promise.all([extras(), aprovacoes(), estados(), videos()])
   return (
     <main className="min-h-screen overflow-x-clip font-cond bg-[#070707]">
 
@@ -144,7 +151,7 @@ export default async function SocialMediaPage() {
         </div>
       </section>
 
-      <CalendarioComunicacao extras={ex} aprovacoes={ap} estados={es} />
+      <CalendarioComunicacao extras={ex} aprovacoes={ap} estados={es} videos={vi} />
 
       <style>{`
         .sm-cartao { transition: border-color .4s ease, box-shadow .4s ease, transform .4s cubic-bezier(.19,1,.22,1); }

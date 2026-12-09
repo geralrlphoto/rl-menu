@@ -35,6 +35,7 @@ type Item = {
   conta?: 'pessoal' | 'colab' | 'empresa'
   estado: 'publicado' | 'pronto' | 'por fazer'
   imagens: string[]
+  comVideo?: boolean      // já tem o vídeo de 15 s com música feito (1.º ficheiro)
   post?: Post
   guiaoMes?: Guiao
   texto?: string          // stories: o que fazer
@@ -158,7 +159,7 @@ function Chip({ it, onClick, fase, apagado }: { it: Item; onClick: () => void; f
       <span className="font-semibold" style={{ color: corMarca(contaDoItem(it)) }}>{it.post?.sugestao ? `Sugestão · ${t.nome}` : t.nome}</span>
       {fase && (!fixa || it.imagens.length > 0) && <span className="float-right mt-[3px] w-2 h-2 rounded-full" style={{ background: COR_FASE[fase] }} title={FASES.find(f => f.k === fase)!.nome} />}
       {it.estado === 'publicado' && <span className="ml-1 text-white">✓</span>}
-      <span className="block truncate text-white/70">{it.titulo}</span>
+      <span className="block truncate text-white/70">{(it.comVideo || it.imagens[0]?.endsWith('.mp4')) && <span className="mr-1 rounded bg-white/15 px-1 text-[9px] font-semibold uppercase tracking-wider text-white">Vídeo</span>}{it.titulo}</span>
     </button>
   )
 }
@@ -275,7 +276,7 @@ function Previa({ it }: { it: Item }) {
         </div>
       )}
       <div className="mt-2 flex justify-center">
-        <a href={img} download className="text-[11px] text-white/45 hover:text-[#d8be93] underline underline-offset-4">Descarregar esta imagem</a>
+        <a href={img} download className="text-[11px] text-white/45 hover:text-[#d8be93] underline underline-offset-4">{img.endsWith(".mp4") ? "Descarregar este vídeo" : "Descarregar esta imagem"}</a>
       </div>
     </div>
   )
@@ -516,7 +517,7 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
             {(it.tipo !== 'story-fixa' || it.imagens.length > 0) && it.data && <MarcarEstado it={it} marcado={marcado} marcar={marcar} />}
           </div>
         </div>
-        {(it.tipo === 'story' || it.tipo === 'story-fixa') && it.estado !== 'publicado' && it.imagens.length > 0 && !it.imagens[0].endsWith('.mp4') && <VideoMusica key={`vm-${it.id}`} it={it} />}
+        {(it.tipo === 'story' || it.tipo === 'story-fixa') && it.estado !== 'publicado' && it.imagens.length > 0 && (it.comVideo || !it.imagens[0].endsWith('.mp4')) && <VideoMusica key={`vm-${it.id}`} it={it} />}
         {it.tipo === 'blog' && it.corpo && (
           <div className="mt-7"><Bloco titulo="Artigo completo"><div className="space-y-3">{it.corpo.split(/\n+/).filter(l => l.trim()).map((l, k) => /^\*\*.+\*\*$/.test(l.trim()) ? <p key={k} className="pt-2 font-semibold text-[#d8be93]">{l.trim().slice(2, -2)}</p> : <p key={k}>{l.replace(/\*\*/g, '')}</p>)}</div></Bloco></div>
         )}
@@ -553,7 +554,7 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
   )
 }
 
-export default function CalendarioComunicacao({ extras = [], aprovacoes = [], estados = {} }: { extras?: Extra[]; aprovacoes?: Aprovacao[]; estados?: Record<string, 'agendado' | 'publicado'> }) {
+export default function CalendarioComunicacao({ extras = [], aprovacoes = [], estados = {}, videos = {} }: { extras?: Extra[]; aprovacoes?: Aprovacao[]; estados?: Record<string, 'agendado' | 'publicado'>; videos?: Record<string, string> }) {
   const [marcados, setMarcados] = useState(estados)
   const [filtro, setFiltro] = useState<Fase | null>(null)
   const marcar = async (id: string, e: 'agendado' | 'publicado' | null) => {
@@ -572,7 +573,9 @@ export default function CalendarioComunicacao({ extras = [], aprovacoes = [], es
   const fixos = useMemo(() => [
     ...itensFixos().map(it => {
       const ap = it.aprovavel ? aprovacoes.find(x => x.item_id === it.id) : undefined
-      return ap ? { ...it, aprovado: true, agendadoPara: ap.agendado_para ?? undefined, musica: ap.musica ?? undefined } : it
+      const v = videos[it.id]
+      const it2 = v ? { ...it, imagens: [v, ...it.imagens], comVideo: true } : it
+      return ap ? { ...it2, aprovado: true, agendadoPara: ap.agendado_para ?? undefined, musica: ap.musica ?? undefined } : it2
     }),
     ...extras.filter(e => e.data).map(e => ({ ...e, data: e.data as string, imagens: [] as string[] })),
     ...extras.filter(e => e.tipo === 'blog' && e.data && (e.estado !== 'publicado' || e.storyImg)).map((e): Item => ({
@@ -583,7 +586,7 @@ export default function CalendarioComunicacao({ extras = [], aprovacoes = [], es
 ${e.href}`
         : 'Story na conta da RL com o autocolante de LINK para o artigo do blog. Faço-a eu quando publicar o artigo no site (a imagem e o link aparecem aqui).',
     })),
-  ], [extras, aprovacoes])
+  ], [extras, aprovacoes, videos])
   const semData = extras.filter(e => !e.data)
   const porDia = useMemo(() => {
     const m = new Map<string, Item[]>()
