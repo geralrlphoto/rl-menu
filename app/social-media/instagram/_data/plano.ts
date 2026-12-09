@@ -14,6 +14,8 @@ export type Post = {
   publicado?: { url: string; gostos: number; comentarios: number }
   /** onde sai: só na pessoal (por defeito), em colab com a empresa, ou só na conta da empresa */
   conta?: 'pessoal' | 'colab' | 'empresa'
+  /** ideia proposta, ainda por aprovar pelo Rui */
+  sugestao?: boolean
 }
 
 /** Séries que saem em colab com a conta da empresa (quando o post não diz `conta`). */
@@ -181,6 +183,71 @@ export const POSTS: Post[] = ([
     nota: 'Estava para 19 nov e não saiu: passa a ser o primeiro domingo de conversão. Só na conta pessoal, sem colab: carrossel de texto não entra na grelha da RL (decidido a 6/12).', conta: 'pessoal' },
 
   // ---------- semana 2 · 7 a 13 dez ----------
+  { data: '2026-12-09', conta: 'pessoal', sugestao: true, tipo: 'reel', serie: 'Conversa', ep: '', apareces: 'a falar', duracao: '30-60 s', funil: 'conexão',
+    titulo: 'Como é que eu vim parar aos casamentos',
+    gancho: '«Há dez anos eu não fazia ideia de que ia passar os sábados em casamentos.»',
+    guiao: [
+      'O que fazias antes de filmar casamentos?',
+      'Qual foi o primeiro casamento que filmaste e como correu?',
+      'O que é que te fez ficar?',
+    ],
+    visual: 'Telemóvel na mão (ou apoiado no carro, no estúdio, no café). Um só take, 30 a 60 s, sem cortes nem música. Legendas automáticas do Instagram. Não é guião: são perguntas para responderes à tua maneira.',
+    legenda: 'Conta como começaste. Ou nunca contei aqui, ou já não se lembram.',
+    cta: 'Pergunta: «E tu, como foste parar ao que fazes hoje?»',
+    stories: '',
+    nota: 'Sugestão orgânica (9/12): falar de ti, não do serviço. Só entra se aprovares. Se gravares, é este o reel do dia; os reels produzidos podem ficar para 2 a 3 por semana.' },
+  { data: '2026-12-15', conta: 'pessoal', sugestao: true, tipo: 'reel', serie: 'Conversa', ep: '', apareces: 'a falar', duracao: '30-60 s', funil: 'conexão',
+    titulo: 'O meu domingo depois de um casamento',
+    gancho: '«Ninguém vê isto: o domingo a seguir a um casamento.»',
+    guiao: [
+      'A que horas chegaste a casa no sábado?',
+      'O que fazes no domingo de manhã (cópias, descanso, família)?',
+      'Qual é a coisa de que mais precisas nesse dia?',
+    ],
+    visual: 'Telemóvel na mão (ou apoiado no carro, no estúdio, no café). Um só take, 30 a 60 s, sem cortes nem música. Legendas automáticas do Instagram. Não é guião: são perguntas para responderes à tua maneira.',
+    legenda: 'O domingo depois do casamento. Cansado, feliz e com os cartões a copiar.',
+    cta: 'Pergunta: «Qual é o teu ritual de domingo?»',
+    stories: '',
+    nota: 'Sugestão orgânica (9/12): falar de ti, não do serviço. Só entra se aprovares. Se gravares, é este o reel do dia; os reels produzidos podem ficar para 2 a 3 por semana.' },
+  { data: '2026-12-18', conta: 'pessoal', sugestao: true, tipo: 'reel', serie: 'Conversa', ep: '', apareces: 'a falar', duracao: '30-60 s', funil: 'conexão',
+    titulo: 'Um ano de estúdio',
+    gancho: '«Há um ano abri um estúdio. Isto é o que ninguém me disse.»',
+    guiao: [
+      'Porque decidiste ter um espaço vosso?',
+      'O que correu melhor do que esperavas?',
+      'O que te custou mais?',
+    ],
+    visual: 'Telemóvel na mão (ou apoiado no carro, no estúdio, no café). Um só take, 30 a 60 s, sem cortes nem música. Legendas automáticas do Instagram. Não é guião: são perguntas para responderes à tua maneira.',
+    legenda: 'Um ano de estúdio. Obrigado a quem passou por cá.',
+    cta: 'Pergunta: «Qual foi a decisão mais difícil do teu ano?»',
+    stories: '',
+    nota: 'Sugestão orgânica (9/12): falar de ti, não do serviço. Só entra se aprovares. Se gravares, é este o reel do dia; os reels produzidos podem ficar para 2 a 3 por semana.' },
+  { data: '2026-12-22', conta: 'pessoal', sugestao: true, tipo: 'reel', serie: 'Conversa', ep: '', apareces: 'a falar', duracao: '30-60 s', funil: 'conexão',
+    titulo: 'Ser pai e trabalhar aos sábados',
+    gancho: '«O meu trabalho acontece nos dias em que os outros pais estão em casa.»',
+    guiao: [
+      'Como organizas a família na época alta?',
+      'Há algum momento que tenhas perdido e de que te lembres?',
+      'O que fazes para compensar no inverno?',
+    ],
+    visual: 'Telemóvel na mão (ou apoiado no carro, no estúdio, no café). Um só take, 30 a 60 s, sem cortes nem música. Legendas automáticas do Instagram. Não é guião: são perguntas para responderes à tua maneira.',
+    legenda: 'Pai, marido e fotógrafo de casamentos. Nem sempre por esta ordem, mas sempre a tentar.',
+    cta: 'Pergunta: «Quem também trabalha quando os outros descansam?»',
+    stories: '',
+    nota: 'Sugestão orgânica (9/12): falar de ti, não do serviço. Só entra se aprovares. Se gravares, é este o reel do dia; os reels produzidos podem ficar para 2 a 3 por semana.' },
+  { data: '2026-12-29', conta: 'pessoal', sugestao: true, tipo: 'reel', serie: 'Conversa', ep: '', apareces: 'a falar', duracao: '30-60 s', funil: 'conexão',
+    titulo: 'O que levo de 2026 (fora do trabalho)',
+    gancho: '«Este ano não foi só casamentos.»',
+    guiao: [
+      'Um momento do ano que não tem nada a ver com trabalho.',
+      'Uma coisa que aprendeste sobre ti.',
+      'Uma coisa que queres fazer diferente em 2027.',
+    ],
+    visual: 'Telemóvel na mão (ou apoiado no carro, no estúdio, no café). Um só take, 30 a 60 s, sem cortes nem música. Legendas automáticas do Instagram. Não é guião: são perguntas para responderes à tua maneira.',
+    legenda: '2026 em três coisas que não têm nada a ver com casamentos.',
+    cta: 'Pergunta: «Qual foi o teu momento do ano?»',
+    stories: '',
+    nota: 'Sugestão orgânica (9/12): falar de ti, não do serviço. Só entra se aprovares. Se gravares, é este o reel do dia; os reels produzidos podem ficar para 2 a 3 por semana.' },
   { data: '2026-12-07', tipo: 'reel', serie: 'Telemóvel vs. Cinema', ep: 'ep. 01', apareces: 'voz off', duracao: '30 s', funil: 'alcance',
     titulo: 'A primeira dança, duas vezes',
     gancho: 'Ecrã dividido. Texto: «O telemóvel do tio vs. o filme.»',

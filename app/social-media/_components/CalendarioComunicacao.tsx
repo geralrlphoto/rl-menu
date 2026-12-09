@@ -135,8 +135,8 @@ function Chip({ it, onClick }: { it: Item; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} title={`${t.nome}: ${it.titulo}`}
       className={`w-full text-left rounded-md px-1.5 py-1 text-[11px] leading-tight truncate transition-colors hover:bg-white/10 ${fixa ? 'opacity-55' : ''}`}
-      style={estiloMarca(contaDoItem(it), fixa)}>
-      <span className="font-semibold" style={{ color: corMarca(contaDoItem(it)) }}>{t.nome}</span>
+      style={{ ...estiloMarca(contaDoItem(it), fixa || !!it.post?.sugestao), ...(it.post?.sugestao ? { outline: '1px dashed rgba(255,255,255,.35)', outlineOffset: '-1px' } : {}) }}>
+      <span className="font-semibold" style={{ color: corMarca(contaDoItem(it)) }}>{it.post?.sugestao ? `Sugestão · ${t.nome}` : t.nome}</span>
       {it.estado === 'publicado' && <span className="ml-1 text-white">✓</span>}
       <span className="block truncate text-white/70">{it.titulo}</span>
     </button>
@@ -218,6 +218,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
               {p?.apareces && it.tipo === 'reel' && <span className="text-[12px] text-white/45">· {p.apareces === 'não' ? 'não apareces' : p.apareces} · {p.duracao}</span>}
             </div>
             <h3 className="mt-3 text-[26px] font-semibold leading-tight text-white">{it.titulo}</h3>
+            {p?.sugestao && <p className="mt-2 inline-block rounded-full border border-dashed border-white/30 px-3 py-1 text-[11px] tracking-[0.15em] uppercase text-white/70">Sugestão: conteúdo orgânico, por aprovar</p>}
           </div>
           <button type="button" onClick={fechar} aria-label="Fechar" className="shrink-0 w-10 h-10 rounded-full border border-white/15 text-white/70 hover:text-white">✕</button>
         </div>
@@ -242,7 +243,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
 
         {p && it.tipo !== 'story' && p.guiao?.length > 0 && (
           <div className="mt-7">
-            <Bloco titulo={p.tipo === 'carrossel' ? 'Slides' : 'Guião'}>
+            <Bloco titulo={p.serie === 'Conversa' ? 'Perguntas para responder (à tua maneira)' : p.tipo === 'carrossel' ? 'Slides' : 'Guião'}>
               <ol className="list-decimal pl-5 space-y-1">{p.guiao.map((l, k) => <li key={k}>{l}</li>)}</ol>
             </Bloco>
           </div>
@@ -332,6 +333,7 @@ export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: OURO_M }} />Marca RL (empresa, newsletter, blog)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: `linear-gradient(90deg, ${VERDE} 50%, ${OURO_M} 50%)` }} />Colab (sai nas duas)</span>
         <span className="text-white/80">✓ publicado</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm border border-dashed border-white/50" />Sugestão por aprovar</span>
         <label className="ml-auto inline-flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" checked={verFixas} onChange={e => setVerFixas(e.target.checked)} className="accent-[#d8be93]" />
           Mostrar stories fixas da semana
