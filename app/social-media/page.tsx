@@ -50,6 +50,13 @@ async function aprovacoes(): Promise<Aprovacao[]> {
   return (data ?? []) as Aprovacao[]
 }
 
+async function estados(): Promise<Record<string, 'agendado' | 'publicado'>> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return {}
+  const { data } = await createClient(url, key).from('social_estado').select('item_id, estado')
+  return Object.fromEntries((data ?? []).map((r: { item_id: string; estado: 'agendado' | 'publicado' }) => [r.item_id, r.estado]))
+}
+
 /* ============================================================
    /social-media (Departamento de Comunicação) — no layout da app: topo como o do CRM (linha
    dourada, título grande, foto a preto e branco à direita) e
@@ -70,7 +77,7 @@ const CARTOES: Cartao[] = [
 ]
 
 export default async function SocialMediaPage() {
-  const [ex, ap] = await Promise.all([extras(), aprovacoes()])
+  const [ex, ap, es] = await Promise.all([extras(), aprovacoes(), estados()])
   return (
     <main className="min-h-screen overflow-x-clip font-cond bg-[#070707]">
 
@@ -137,7 +144,7 @@ export default async function SocialMediaPage() {
         </div>
       </section>
 
-      <CalendarioComunicacao extras={ex} aprovacoes={ap} />
+      <CalendarioComunicacao extras={ex} aprovacoes={ap} estados={es} />
 
       <style>{`
         .sm-cartao { transition: border-color .4s ease, box-shadow .4s ease, transform .4s cubic-bezier(.19,1,.22,1); }

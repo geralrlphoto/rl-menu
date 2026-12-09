@@ -148,17 +148,94 @@ function Copiar({ texto, rotulo = 'Copiar legenda' }: { texto: string; rotulo?: 
   )
 }
 
-function Chip({ it, onClick }: { it: Item; onClick: () => void }) {
+function Chip({ it, onClick, fase, apagado }: { it: Item; onClick: () => void; fase?: Fase; apagado?: boolean }) {
   const t = TIPO[it.tipo]
   const fixa = it.tipo === 'story-fixa'
   return (
     <button type="button" onClick={onClick} title={`${t.nome}: ${it.titulo}`}
-      className={`w-full text-left rounded-md px-1.5 py-1 text-[11px] leading-tight truncate transition-colors hover:bg-white/10 ${fixa ? 'opacity-55' : ''}`}
+      className={`w-full text-left rounded-md px-1.5 py-1 text-[11px] leading-tight truncate transition-all hover:bg-white/10 ${apagado ? 'opacity-15' : fixa ? 'opacity-55' : ''}`}
       style={{ ...estiloMarca(contaDoItem(it), fixa || !!it.post?.sugestao), ...(it.post?.sugestao ? { outline: '1px dashed rgba(255,255,255,.35)', outlineOffset: '-1px' } : {}) }}>
       <span className="font-semibold" style={{ color: corMarca(contaDoItem(it)) }}>{it.post?.sugestao ? `Sugestão · ${t.nome}` : t.nome}</span>
+      {fase && !fixa && <span className="float-right mt-[3px] w-2 h-2 rounded-full" style={{ background: COR_FASE[fase] }} title={FASES.find(f => f.k === fase)!.nome} />}
       {it.estado === 'publicado' && <span className="ml-1 text-white">✓</span>}
       <span className="block truncate text-white/70">{it.titulo}</span>
     </button>
+  )
+}
+
+// ── Onde está cada item: por fazer → por agendar → agendado → publicado ──────
+type Fase = 'fazer' | 'agendar' | 'agendado' | 'publicado'
+const FASES: { k: Fase; nome: string; cor: string; dica: string }[] = [
+  { k: 'fazer', nome: 'Por fazer', cor: '#8a8580', dica: 'Ainda sem imagens ou vídeo' },
+  { k: 'agendar', nome: 'Por agendar', cor: '#d8be93', dica: 'Feito, falta agendar' },
+  { k: 'agendado', nome: 'Agendado', cor: '#7cb7ff', dica: 'Já está no Instagram para sair' },
+  { k: 'publicado', nome: 'Publicado', cor: '#4ade80', dica: 'Já saiu' },
+]
+const COR_FASE = Object.fromEntries(FASES.map(f => [f.k, f.cor])) as Record<Fase, string>
+function faseDe(it: Item, marcado?: 'agendado' | 'publicado'): Fase {
+  if (it.estado === 'publicado' || marcado === 'publicado') return 'publicado'
+  if (marcado === 'agendado' || it.agendadoPara) return 'agendado'
+  return it.estado === 'pronto' ? 'agendar' : 'fazer'
+}
+
+function MarcarEstado({ it, marcado, marcar }: { it: Item; marcado?: 'agendado' | 'publicado'; marcar: (id: string, e: 'agendado' | 'publicado' | null) => Promise<void> }) {
+  const [a, setA] = useState(false)
+  const fase = faseDe(it, marcado)
+  const ir = async (e: 'agendado' | 'publicado' | null) => { setA(true); await marcar(it.id, e); setA(false) }
+  const btn = 'rounded-full px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase disabled:opacity-50'
+  return (
+    <Bloco titulo="Estado">
+      <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ background: COR_FASE[fase] }} /><span className="text-white">{FASES.find(f => f.k === fase)!.nome}</span></div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {fase !== 'agendado' && fase !== 'publicado' && <button type="button" disabled={a} onClick={() => ir('agendado')} className={`${btn} border border-[#7cb7ff]/60 text-[#7cb7ff] hover:bg-[#7cb7ff]/10`}>Marcar agendado</button>}
+        {fase !== 'publicado' && <button type="button" disabled={a} onClick={() => ir('publicado')} className={`${btn} border border-[#4ade80]/60 text-[#4ade80] hover:bg-[#4ade80]/10`}>Marcar publicado</button>}
+        {marcado && <button type="button" disabled={a} onClick={() => ir(null)} className="text-[11px] text-white/45 underline underline-offset-4">Voltar atrás</button>}
+      </div>
+    </Bloco>
+  )
+}
+
+// Painel no topo: quanto há em cada fase no mês e o que vem a seguir
+function Painel({ itens, hoje, filtro, setFiltro, abrir, marcados }: { itens: Item[]; hoje: string; filtro: Fase | null; setFiltro: (f: Fase | null) => void; abrir: (it: Item) => void; marcados: Record<string, 'agendado' | 'publicado'> }) {
+  const por = (f: Fase) => itens.filter(i => faseDe(i, marcados[i.id]) === f).sort((a, b) => a.data.localeCompare(b.data))
+  const total = itens.length || 1
+  return (
+    <div className="mb-6">
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/[0.06] mb-4">
+        {FASES.map(f => <div key={f.k} style={{ width: `${(por(f.k).length / total) * 100}%`, background: f.cor }} />)}
+      </div>
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+        {FASES.map(f => {
+          const lista = por(f.k)
+          const ativo = filtro === f.k
+          const prox = f.k === 'publicado' ? [...lista].reverse() : lista.filter(i => i.data >= hoje).concat(lista.filter(i => i.data < hoje))
+          const atrasados = f.k !== 'publicado' && f.k !== 'agendado' ? lista.filter(i => i.data < hoje).length : 0
+          return (
+            <div key={f.k} className={`rounded-[18px] border p-4 transition-colors ${ativo ? 'bg-white/[0.07]' : 'bg-white/[0.03] hover:bg-white/[0.05]'}`}
+              style={{ borderColor: ativo ? f.cor : 'rgba(255,255,255,.08)' }}>
+              <button type="button" onClick={() => setFiltro(ativo ? null : f.k)} className="w-full text-left">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] tracking-[0.2em] uppercase text-white/55">{f.nome}</span>
+                  <span className="w-7 h-7 rounded-full border border-white/10 grid place-items-center text-[12px] text-white/60">{ativo ? '✕' : '→'}</span>
+                </div>
+                <p className="mt-2 text-[44px] leading-none font-light text-white tabular-nums">{lista.length}<span className="ml-2 align-top text-[12px] font-normal" style={{ color: f.cor }}>{Math.round((lista.length / total) * 100)}%</span></p>
+                <p className="mt-1 text-[11px] text-white/40">{atrasados ? <span className="text-[#ff8a8a]">{atrasados} com a data já passada</span> : f.dica}</p>
+              </button>
+              <div className="mt-3 flex flex-col gap-1 border-t border-white/[0.06] pt-2">
+                {prox.slice(0, 4).map(i => (
+                  <button key={i.id} type="button" onClick={() => abrir(i)} className="flex items-baseline gap-2 text-left text-[12px] text-white/70 hover:text-white truncate">
+                    <span className="shrink-0 font-mono text-[10px] text-white/35">{i.data.slice(8)}/{i.data.slice(5, 7)}</span>
+                    <span className="truncate">{TIPO[i.tipo].nome} · {i.titulo}</span>
+                  </button>
+                ))}
+                {lista.length > 4 && <span className="text-[11px] text-white/35">+ {lista.length - 4}</span>}
+                {!lista.length && <span className="text-[12px] text-white/30">Nada aqui.</span>}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -390,7 +467,7 @@ function VideoMusica({ it }: { it: Item }) {
   )
 }
 
-function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
+function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void; marcado?: 'agendado' | 'publicado'; marcar: (id: string, e: 'agendado' | 'publicado' | null) => Promise<void> }) {
   const t = TIPO[it.tipo]
   const p = it.post
   const g = it.guiaoMes
@@ -410,9 +487,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span className="rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase" style={{ color: t.cor, border: `1px solid ${t.cor}66` }}>{t.nome}</span>
               <span className="rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase" style={{ color: corMarca(contaDoItem(it)), border: `1px solid ${corMarca(contaDoItem(it))}66` }}>{CONTA[contaDoItem(it)]}</span>
-              <span className={`rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase ${it.estado === 'publicado' ? 'text-[#4ade80] border border-[#4ade80]/40' : it.estado === 'pronto' ? 'text-[#d8be93] border border-[#d8be93]/40' : 'text-white/50 border border-white/15'}`}>
-                {it.estado === 'publicado' ? 'Publicado' : it.estado === 'pronto' ? 'Pronto' : 'Por fazer'}
-              </span>
+              {(() => { const f = faseDe(it, marcado); const c = COR_FASE[f]; return <span className="rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase" style={{ color: c, border: `1px solid ${c}66` }}>{FASES.find(x => x.k === f)!.nome}</span> })()}
               {p?.apareces && it.tipo === 'reel' && <span className="text-[12px] text-white/45">· {p.apareces === 'não' ? 'não apareces' : p.apareces} · {p.duracao}</span>}
             </div>
             <h3 className="mt-3 text-[26px] font-semibold leading-tight text-white">{it.titulo}</h3>
@@ -438,6 +513,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
             {g && <Bloco titulo="Notas de gravação">{g.nota}</Bloco>}
             {it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado' && <AprovarBlog it={it} />}
             {it.aprovavel && <AprovarStory it={it} />}
+            {it.tipo !== 'story-fixa' && it.data && <MarcarEstado it={it} marcado={marcado} marcar={marcar} />}
           </div>
         </div>
         {(it.tipo === 'story' || it.tipo === 'story-fixa') && it.estado !== 'publicado' && it.imagens.length > 0 && !it.imagens[0].endsWith('.mp4') && <VideoMusica key={`vm-${it.id}`} it={it} />}
@@ -477,7 +553,14 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
   )
 }
 
-export default function CalendarioComunicacao({ extras = [], aprovacoes = [] }: { extras?: Extra[]; aprovacoes?: Aprovacao[] }) {
+export default function CalendarioComunicacao({ extras = [], aprovacoes = [], estados = {} }: { extras?: Extra[]; aprovacoes?: Aprovacao[]; estados?: Record<string, 'agendado' | 'publicado'> }) {
+  const [marcados, setMarcados] = useState(estados)
+  const [filtro, setFiltro] = useState<Fase | null>(null)
+  const marcar = async (id: string, e: 'agendado' | 'publicado' | null) => {
+    const r = await fetch('/api/social-estado', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: id, estado: e }) }).catch(() => null)
+    if (!r?.ok) return
+    setMarcados(m => { const n = { ...m }; if (e) n[id] = e; else delete n[id]; return n })
+  }
   const [hoje, setHoje] = useState<string>('')
   const [ano, setAno] = useState(2026)
   const [mes, setMes] = useState(11)
@@ -524,6 +607,7 @@ ${e.href}`
 
   const mudar = (n: number) => { const d = new Date(ano, mes + n, 1); setAno(d.getFullYear()); setMes(d.getMonth()) }
   const doMes = [...porDia.entries()].filter(([k]) => k.startsWith(`${ano}-${String(mes + 1).padStart(2, '0')}`))
+  const doMesItens = doMes.flatMap(([, a]) => a).filter(i => i.tipo !== 'story-fixa' && !i.post?.sugestao)
   const contagem = (t: Tipo[]) => doMes.reduce((n, [, a]) => n + a.filter(i => t.includes(i.tipo)).length, 0)
 
   return (
@@ -543,11 +627,13 @@ ${e.href}`
         </div>
       </div>
 
+      {hoje && <Painel itens={doMesItens} hoje={hoje} filtro={filtro} setFiltro={setFiltro} abrir={setAberto} marcados={marcados} />}
+
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-[12px] text-white/55">
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: VERDE }} />Marca pessoal (@rui_goncalves_rl)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: OURO_M }} />Marca RL (empresa, newsletter, blog)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: `linear-gradient(90deg, ${VERDE} 50%, ${OURO_M} 50%)` }} />Colab (sai nas duas)</span>
-        <span className="text-white/80">✓ publicado</span>
+        {FASES.map(f => <span key={f.k} className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: f.cor }} />{f.nome}</span>)}
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm border border-dashed border-white/50" />Sugestão por aprovar</span>
         <label className="ml-auto inline-flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" checked={verFixas} onChange={e => setVerFixas(e.target.checked)} className="accent-[#d8be93]" />
@@ -566,7 +652,7 @@ ${e.href}`
           return (
             <div key={k} className={`bg-[#0b0b0b] min-h-[130px] p-1.5 flex flex-col gap-1 ${eHoje ? 'ring-1 ring-inset ring-[#d8be93]' : ''}`}>
               <span className={`text-[12px] px-1 ${eHoje ? 'text-[#d8be93] font-bold' : 'text-white/45'}`}>{d.getDate()}{eHoje ? ' · hoje' : ''}</span>
-              {itens.map(it => <Chip key={it.id} it={it} onClick={() => setAberto(it)} />)}
+              {itens.map(it => { const f = faseDe(it, marcados[it.id]); return <Chip key={it.id} it={it} fase={f} apagado={!!filtro && (it.tipo === 'story-fixa' || f !== filtro)} onClick={() => setAberto(it)} /> })}
             </div>
           )
         })}
@@ -579,7 +665,7 @@ ${e.href}`
           return (
             <div key={chave} className={`rounded-[14px] border bg-[#0b0b0b] p-3 ${chave === hoje ? 'border-[#d8be93]/70' : 'border-white/[0.08]'}`}>
               <p className="text-[12px] tracking-[0.15em] uppercase text-white/50 mb-2">{DIAS[(d.getDay() + 6) % 7]} {d.getDate()}{chave === hoje ? ' · hoje' : ''}</p>
-              <div className="flex flex-col gap-1">{(porDia.get(chave) ?? []).map(it => <Chip key={it.id} it={it} onClick={() => setAberto(it)} />)}</div>
+              <div className="flex flex-col gap-1">{(porDia.get(chave) ?? []).map(it => { const f = faseDe(it, marcados[it.id]); return <Chip key={it.id} it={it} fase={f} apagado={!!filtro && (it.tipo === 'story-fixa' || f !== filtro)} onClick={() => setAberto(it)} /> })}</div>
             </div>
           )
         })}
@@ -596,7 +682,7 @@ ${e.href}`
         </div>
       )}
 
-      {aberto && <Detalhe it={aberto} fechar={() => setAberto(null)} />}
+      {aberto && <Detalhe it={aberto} fechar={() => setAberto(null)} marcado={marcados[aberto.id]} marcar={marcar} />}
     </section>
   )
 }
