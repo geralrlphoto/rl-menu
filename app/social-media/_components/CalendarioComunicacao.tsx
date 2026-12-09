@@ -278,7 +278,8 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
           </div>
         </div>
         {it.tipo === 'blog' && it.corpo && (
-          <div className="mt-7"><Bloco titulo="Artigo completo"><p className="whitespace-pre-line">{it.corpo}</p></Bloco></div>
+          <div className="mt-7"><Bloco titulo="Artigo completo"><div className="space-y-3">{it.corpo.split(/
++/).filter(l => l.trim()).map((l, k) => /^\*\*.+\*\*$/.test(l.trim()) ? <p key={k} className="pt-2 font-semibold text-[#d8be93]">{l.trim().slice(2, -2)}</p> : <p key={k}>{l.replace(/\*\*/g, '')}</p>)}</div></Bloco></div>
         )}
 
         {p && it.tipo !== 'story' && p.guiao?.length > 0 && (
