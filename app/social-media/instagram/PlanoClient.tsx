@@ -164,6 +164,7 @@ export default function PlanoClient() {
                 <div className="ig-bloco"><h5>fecho</h5><p>{p.cta}</p></div>
                 {p.nota && <div className="ig-bloco"><h5>nota</h5><p>{p.nota}</p></div>}
               </div>
+              {p.referencia && <div className="ig-bloco"><h5>ideia tirada de</h5><p><a href={p.referencia.url} target="_blank" rel="noreferrer">{p.referencia.nome} ↗</a></p></div>}
               <label className="ig-feito"><input type="checkbox" checked={!!feitos[p.data]} onChange={e => marca(p.data, e.target.checked)} /> publicado</label>
               {(p.apareces === 'a falar' || p.apareces === 'voz off') &&
                 <TelepontoBloco chave={p.data + '-' + p.serie + '-' + p.ep} titulo={p.titulo} inicial={textoDoGuiao(p.guiao)} />}

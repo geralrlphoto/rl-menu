@@ -16,6 +16,8 @@ export type Post = {
   conta?: 'pessoal' | 'colab' | 'empresa'
   /** ideia proposta, ainda por aprovar pelo Rui */
   sugestao?: boolean
+  /** reel de onde veio a ideia */
+  referencia?: { url: string; nome: string }
 }
 
 /** Séries que saem em colab com a conta da empresa (quando o post não diz `conta`). */
@@ -439,6 +441,25 @@ export const POSTS: Post[] = ([
     cta: '«Identifica nos comentários ou envia-me mensagem.»',
     stories: 'Partilha 3 vezes ao longo da semana com a caixa «Nomeia um casal».',
     nota: 'O post para ser muito partilhado: pede aos amigos para partilhar.' },
+
+  { data: '2026-12-22', tipo: 'reel', serie: 'Para noivos', ep: 'não faças isto', apareces: 'a falar', duracao: '60 s', funil: 'alcance', sugestao: true,
+    referencia: { url: 'https://www.instagram.com/reel/DfaxM6CRqGv/', nome: '@longevitypenguin · «Don’t do this, do this»' },
+    titulo: 'Não faças isto. Faz isto. (casamento)',
+    gancho: '«Não faças isto. Faz isto.»',
+    guiao: [
+      '«Não escolhas o fotógrafo só pelo Instagram. Pede uma galeria completa de um casamento inteiro. Assim vês como trabalha do início ao fim, e não só as dez melhores fotos.»',
+      '«Não deixes o vídeo para o fim. Reserva a fotografia e o vídeo ao mesmo tempo. Em 2028 só há 22 sábados entre maio e setembro, e as melhores equipas fecham primeiro.»',
+      '«Não deixes a primeira vez à frente da câmara para o dia do casamento. Faz uma sessão de pré-wedding. Assim perdes a vergonha e no dia já estás à vontade.»',
+      '«Não marques as fotos de casal às duas da tarde. Guarda vinte minutos ao pôr do sol. É a luz das fotos que vais pendurar na parede.»',
+      '«Não digas ao fotógrafo «faz como achares». Dá-nos a lista das pessoas importantes: avós, padrinhos, aquele tio. Assim ninguém fica de fora.»',
+      '«Não guardes as fotos numa pen. Faz um álbum. Daqui a trinta anos é o álbum que vais abrir.»',
+      '«Guarda este vídeo para quando estiveres a planear o teu casamento.»',
+    ],
+    visual: 'Plano fixo sentado, como o fecho 2028. Legendas PALAVRA e uma animação por regra, já montadas no RL Estúdio (projeto «maquete não faças isto»): polaroids e flash de fotos, notificações «sábado reservado», cartão castanho «22 sábados» e «20 minutos», foto de pré-wedding, notificações «Avó Maria / Padrinhos / Tio Zé», roda de fotos no álbum, cartão de perfil no fim.',
+    legenda: 'Seis coisas que eu mudava se fosse eu a casar. A quarta é a que mais noivos esquecem. Guarda para quando estiveres a planear.',
+    cta: '«Guarda este vídeo» + cartão de perfil com Seguir.',
+    stories: 'Caixa de perguntas: «Qual destas é que vocês não sabiam?»',
+    nota: 'Ideia por aprovar. Atenção à regra do tom («não ensinar, contar»): este formato é de dicas; se quiseres, cada regra pode abrir com «nas reuniões vejo muito…». Só fotos de casais que autorizaram. Guião e maquete em rui insta - graficos/referencias/ref_longevitypenguin e no RL Estúdio.' },
 
   { data: '2026-12-23', tipo: 'reel', serie: 'Remasterizamos o Casamento dos Teus Pais', ep: 'ep. 01', apareces: 'voz off', duracao: '45 s', funil: 'alcance',
     titulo: 'O casamento dos meus pais',
