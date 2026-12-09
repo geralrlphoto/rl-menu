@@ -1,5 +1,5 @@
 // Stories do podcast «Antes do Sim» ainda por publicar (feitas a 19/11/2026, pasta podcast-antes-do-sim/stories/para publicar).
-// Saem na conta da RL. A «insight 04» (Quem vamos ouvir) já foi usada e não entra.
+// Saem na conta da RL. Já usadas e fora do calendário: «Anúncio» (01) e «insight 04» (Quem vamos ouvir); as outras republicam-se.
 // Entram no calendário da Comunicação (/social-media) como stories, com a imagem para descarregar.
 
 export type StoryPodcast = { data: string; titulo: string; ficheiro: string; texto: string; publicado?: boolean }
