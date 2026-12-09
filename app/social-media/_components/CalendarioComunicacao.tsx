@@ -5,6 +5,7 @@
    Junta num só sítio tudo o que há para publicar:
    · Instagram (reels, carrosséis, fotos) do _data/plano.ts, com a conta onde sai
    · as stories de cada post (mesmo dia) e as stories fixas da semana
+   · as stories do podcast «Antes do Sim» (_data/podcast.ts, conta da RL)
    · o vídeo do mês do «12 Meses 12 Vídeos» (data da publicação ou a 2.ª quarta-feira)
    Clicar num item abre a pré-visualização: imagens, legenda (copiar), guião e notas.
    ============================================================ */
@@ -13,6 +14,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { POSTS, STORIES, STORIES_FICHEIROS, contaDe, type Post } from '../instagram/_data/plano'
 import { GUIOES, type Guiao } from '../12-meses-12-videos/_data/guioes'
+import { PODCAST_STORIES } from '../instagram/_data/podcast'
 
 type Tipo = 'reel' | 'carrossel' | 'foto' | 'story' | 'story-fixa' | 'video-mes' | 'newsletter' | 'blog'
 
@@ -92,6 +94,10 @@ function itensFixos(): Item[] {
         imagens: p.storiesFicheiros ?? [], texto: p.stories, post: p,
       })
     }
+  }
+  for (const s of PODCAST_STORIES) {
+    out.push({ id: `pc-${s.data}`, data: s.data, tipo: 'story', titulo: s.titulo, conta: 'empresa',
+      estado: s.publicado ? 'publicado' : 'pronto', imagens: [s.ficheiro], texto: s.texto })
   }
   for (const g of GUIOES) {
     const { data, aproximada } = dataVideoMes(g)
