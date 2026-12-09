@@ -593,7 +593,8 @@ export const POSTS: Post[] = ([
     legenda: 'Há mensagens que valem mais do que qualquer prémio. Estas chegaram depois da entrega do filme. Obrigado a todos os nossos casais.',
     cta: 'Sem pedido forte: «Guarda para leres no dia em que receberes o teu.»',
     stories: 'Uma mensagem por story, ao longo do dia.',
-    nota: 'Só empresa. Só com noivos que autorizaram. As mensagens vêm do WhatsApp ou das satisfações do portal.' },
+    nota: 'Só empresa. Mensagens reais: opiniões públicas no Casamentos.pt (Ana & Mário, Iara, Débora & Bruno, Patrícia), só primeiros nomes. Fotos de detalhe do portefólio, sem os casais citados.',
+    pronto: true, ficheiros: Array.from({ length: 6 }, (_, i) => `/instagram/2026-12-11/${String(i + 1).padStart(2, '0')}.jpg`) },
 
   { data: '2026-12-15', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'Ana & Simão', apareces: 'não', duracao: '20 s', funil: 'alcance',
     titulo: 'Sesimbra, o mar ali ao lado (vertical)',
