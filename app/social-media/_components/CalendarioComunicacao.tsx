@@ -179,23 +179,6 @@ function faseDe(it: Item, marcado?: 'agendado' | 'publicado'): Fase {
   return it.estado === 'pronto' ? 'agendar' : 'fazer'
 }
 
-function MarcarEstado({ it, marcado, marcar }: { it: Item; marcado?: 'agendado' | 'publicado'; marcar: (id: string, e: 'agendado' | 'publicado' | null) => Promise<void> }) {
-  const [a, setA] = useState(false)
-  const fase = faseDe(it, marcado)
-  const ir = async (e: 'agendado' | 'publicado' | null) => { setA(true); await marcar(it.id, e); setA(false) }
-  const btn = 'rounded-full px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase disabled:opacity-50'
-  return (
-    <Bloco titulo="Estado">
-      <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ background: COR_FASE[fase] }} /><span className="text-white">{FASES.find(f => f.k === fase)!.nome}</span></div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {fase !== 'agendado' && fase !== 'publicado' && <button type="button" disabled={a} onClick={() => ir('agendado')} className={`${btn} border border-[#7cb7ff]/60 text-[#7cb7ff] hover:bg-[#7cb7ff]/10`}>Marcar agendado</button>}
-        {fase !== 'publicado' && <button type="button" disabled={a} onClick={() => ir('publicado')} className={`${btn} border border-[#4ade80]/60 text-[#4ade80] hover:bg-[#4ade80]/10`}>Marcar publicado</button>}
-        {marcado && <button type="button" disabled={a} onClick={() => ir(null)} className="text-[11px] text-white/45 underline underline-offset-4">Voltar atrás</button>}
-      </div>
-    </Bloco>
-  )
-}
-
 // Painel no topo: quanto há em cada fase no mês e o que vem a seguir
 function Painel({ itens, hoje, filtro, setFiltro, abrir, marcados }: { itens: Item[]; hoje: string; filtro: Fase | null; setFiltro: (f: Fase | null) => void; abrir: (it: Item) => void; marcados: Record<string, 'agendado' | 'publicado'> }) {
   const por = (f: Fase) => itens.filter(i => faseDe(i, marcados[i.id]) === f).sort((a, b) => a.data.localeCompare(b.data))
@@ -275,9 +258,6 @@ function Previa({ it }: { it: Item }) {
           ))}
         </div>
       )}
-      <div className="mt-2 flex justify-center">
-        <a href={img.includes("supabase.co/storage") ? `${img}?download=` : img} download className="text-[11px] text-white/45 hover:text-[#d8be93] underline underline-offset-4">{img.endsWith(".mp4") ? "Descarregar este vídeo" : "Descarregar esta imagem"}</a>
-      </div>
     </div>
   )
 }
@@ -401,8 +381,8 @@ function VideoMusica({ it }: { it: Item }) {
   const corLivre = (l: boolean | null) => l === true ? 'text-[#4ade80] border-[#4ade80]/40' : l === false ? 'text-[#ff8a8a] border-[#ff8a8a]/40' : 'text-white/45 border-white/15'
   const txtLivre = (l: boolean | null) => l === true ? 'Livre' : l === false ? 'Com direitos' : 'Por verificar'
   return (
-    <div className="mt-7">
-      <Bloco titulo="Vídeo de 15 s com música">
+    <div className="mt-4">
+      <div className="text-[14px] text-white/75 leading-relaxed">
         <p>Escolhe a música, ouve, marca onde começa e carrega em <b className="text-white">Fazer vídeo</b>. Eu faço o vídeo com a imagem desta story e esses 15 segundos de música.</p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -463,7 +443,36 @@ function VideoMusica({ it }: { it: Item }) {
             : <p className="text-[13px] text-[#d8be93]">Pedido guardado: {musicas.find(x => x.id === pedido.musica_id)?.titulo ?? 'música'} a partir de {mmss(Number(pedido.inicio_seg) || 0)}. Faço o vídeo e ele aparece aqui.</p>}
           </div>
         )}
-      </Bloco>
+      </div>
+    </div>
+  )
+}
+
+const CARD = 'rounded-[22px] border border-white/[0.08] bg-gradient-to-b from-white/[0.055] to-white/[0.015] p-5'
+const dl = (u: string) => (u.includes('supabase.co/storage') ? `${u}?download=` : u)
+
+// Estado em pílula segmentada: Por fazer · Por agendar · Agendado · Publicado
+function Fases({ it, marcado, marcar }: { it: Item; marcado?: 'agendado' | 'publicado'; marcar: (id: string, e: 'agendado' | 'publicado' | null) => Promise<void> }) {
+  const [a, setA] = useState(false)
+  const atual = faseDe(it, marcado)
+  const podeMarcar = it.tipo !== 'story-fixa' || it.imagens.length > 0
+  const ir = async (f: Fase) => {
+    if (!podeMarcar || a || f === atual) return
+    setA(true); await marcar(it.id, f === 'agendado' || f === 'publicado' ? f : null); setA(false)
+  }
+  return (
+    <div className={`flex w-full rounded-full bg-white/[0.05] border border-white/[0.08] p-1 ${a ? 'opacity-60' : ''}`}>
+      {FASES.map(f => {
+        const on = f.k === atual
+        const fixa = (f.k === 'fazer' || f.k === 'agendar') && !on // estas dependem do conteúdo; clicar = voltar atrás
+        return (
+          <button key={f.k} type="button" disabled={!podeMarcar || (fixa && !marcado)} onClick={() => ir(f.k)}
+            className="flex-1 rounded-full px-2 py-2 text-[11px] sm:text-[12px] font-semibold tracking-[0.08em] transition-colors disabled:cursor-default"
+            style={on ? { background: f.cor, color: '#0c0a09' } : { color: 'rgba(255,255,255,.55)' }}>
+            {f.nome}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -477,73 +486,116 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar() }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [fechar])
+  const video = it.imagens.find(f => f.endsWith('.mp4'))
+  const imagens = it.imagens.filter(f => !f.endsWith('.mp4'))
+  const historia = it.tipo === 'story' || it.tipo === 'story-fixa'
+  const podeVideoMusica = historia && it.estado !== 'publicado' && imagens.length > 0
+  const fase = faseDe(it, marcado)
   return (
     <div className="fixed inset-0 z-[80] flex justify-end bg-black/70 backdrop-blur-sm" onClick={fechar}>
-      <aside className="h-full w-full max-w-[720px] overflow-y-auto bg-[#0c0a09] border-l border-white/10 p-5 sm:p-8" onClick={e => e.stopPropagation()}>
+      <aside className="h-full w-full max-w-[980px] overflow-y-auto bg-[#0c0a09] border-l border-white/10 p-5 sm:p-8" onClick={e => e.stopPropagation()}>
+        {/* Cabeçalho */}
         <div className="flex items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-[12px] tracking-[0.2em] uppercase text-white/45">
               {data ? `${DIAS[(data.getDay() + 6) % 7]} ${data.getDate()} de ${MESES[data.getMonth()]}${it.aproximada ? ' (data prevista)' : ''}` : 'Sem dia marcado'}
             </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h3 className="mt-2 text-[28px] sm:text-[34px] font-light leading-[1.1] text-white">{it.titulo}</h3>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase" style={{ color: t.cor, border: `1px solid ${t.cor}66` }}>{t.nome}</span>
               <span className="rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase" style={{ color: corMarca(contaDoItem(it)), border: `1px solid ${corMarca(contaDoItem(it))}66` }}>{CONTA[contaDoItem(it)]}</span>
-              {(() => { const f = faseDe(it, marcado); const c = COR_FASE[f]; return <span className="rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase" style={{ color: c, border: `1px solid ${c}66` }}>{FASES.find(x => x.k === f)!.nome}</span> })()}
-              {p?.apareces && it.tipo === 'reel' && <span className="text-[12px] text-white/45">· {p.apareces === 'não' ? 'não apareces' : p.apareces} · {p.duracao}</span>}
+              {p?.apareces && it.tipo === 'reel' && <span className="text-[12px] text-white/45">{p.apareces === 'não' ? 'não apareces' : p.apareces} · {p.duracao}</span>}
+              {p?.sugestao && <span className="rounded-full border border-dashed border-white/30 px-3 py-1 text-[11px] tracking-[0.15em] uppercase text-white/70">Sugestão por aprovar</span>}
             </div>
-            <h3 className="mt-3 text-[26px] font-semibold leading-tight text-white">{it.titulo}</h3>
-            {p?.sugestao && <p className="mt-2 inline-block rounded-full border border-dashed border-white/30 px-3 py-1 text-[11px] tracking-[0.15em] uppercase text-white/70">Sugestão: conteúdo orgânico, por aprovar</p>}
           </div>
-          <button type="button" onClick={fechar} aria-label="Fechar" className="shrink-0 w-10 h-10 rounded-full border border-white/15 text-white/70 hover:text-white">✕</button>
+          <button type="button" onClick={fechar} aria-label="Fechar" className="shrink-0 w-11 h-11 rounded-full border border-white/15 text-white/70 hover:text-white">✕</button>
         </div>
 
-        <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        {it.data && <div className="mt-5"><Fases it={it} marcado={marcado} marcar={marcar} /></div>}
+
+        {/* Destaque: o ficheiro para publicar */}
+        <div className={`mt-5 ${CARD} grid gap-6 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] items-start`}>
           <Previa key={it.id} it={it} />
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-4">
+            {video ? (
+              <div className="rounded-[18px] border border-[#4ade80]/35 bg-[#4ade80]/[0.07] p-5">
+                <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#4ade80]">Vídeo pronto para publicar</p>
+                <p className="mt-2 text-[22px] font-light text-white leading-tight">{it.comVideo ? `Story em vídeo com música${it.musica ? ` («${it.musica}»)` : ''}` : 'Vídeo final'}</p>
+                <p className="mt-1 text-[13px] text-white/55">Descarrega, agenda no Instagram{it.conta === 'empresa' ? ' da RL' : ''} e marca «Agendado» em cima.</p>
+                <a href={dl(video)} download className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#4ade80] px-6 py-3 text-[12px] font-bold tracking-[0.18em] uppercase text-[#0c0a09] hover:brightness-110">↓ Descarregar vídeo</a>
+              </div>
+            ) : imagens.length > 0 ? (
+              <div className="rounded-[18px] border border-[#d8be93]/30 bg-[#d8be93]/[0.06] p-5">
+                <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]">{imagens.length > 1 ? `${imagens.length} imagens prontas` : 'Imagem pronta'}</p>
+                <p className="mt-1 text-[13px] text-white/55">{historia ? 'Podes publicar só a imagem ou fazer um vídeo com música em baixo.' : 'Descarrega e agenda no Instagram.'}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {imagens.map((f, k) => <a key={f} href={dl(f)} download className="inline-flex items-center gap-2 rounded-full bg-[#d8be93] px-5 py-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#0c0a09] hover:brightness-110">↓ {imagens.length > 1 ? `Imagem ${k + 1}` : 'Descarregar imagem'}</a>)}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-[18px] border border-dashed border-white/15 p-5">
+                <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-white/45">Ainda por fazer</p>
+                <p className="mt-1 text-[13px] text-white/55">Sem imagem nem vídeo. Pede-me «faz este» e eu preparo-o.</p>
+              </div>
+            )}
+            {fase === 'agendado' && it.agendadoPara && <p className="text-[13px] text-[#7cb7ff]">Agendado para {new Date(it.agendadoPara).toLocaleString('pt-PT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>}
             {it.texto && <Bloco titulo={it.tipo === 'story-fixa' ? 'O que publicar' : it.tipo === 'newsletter' ? 'Introdução' : it.tipo === 'blog' ? 'Resumo' : 'Nas stories'}><p className="whitespace-pre-line">{it.texto}</p></Bloco>}
-            {p && it.tipo !== 'story' && <>
-              {p.gancho && <Bloco titulo="Gancho">{p.gancho}</Bloco>}
-              {p.legenda && (
-                <Bloco titulo="Legenda">
-                  <p className="whitespace-pre-line">{p.legenda}</p>
-                  <div className="mt-2"><Copiar texto={p.legenda} /></div>
-                </Bloco>
-              )}
-              {p.cta && <Bloco titulo="Chamada à ação">{p.cta}</Bloco>}
-            </>}
-            {g && <Bloco titulo="Notas de gravação">{g.nota}</Bloco>}
+            {p && it.tipo !== 'story' && p.legenda && (
+              <Bloco titulo="Legenda">
+                <p className="whitespace-pre-line">{p.legenda}</p>
+                <div className="mt-2"><Copiar texto={p.legenda} /></div>
+              </Bloco>
+            )}
+          </div>
+        </div>
+
+        {/* Aprovações */}
+        {((it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado') || it.aprovavel) && (
+          <div className={`mt-4 ${CARD}`}>
             {it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado' && <AprovarBlog it={it} />}
             {it.aprovavel && <AprovarStory it={it} />}
-            {(it.tipo !== 'story-fixa' || it.imagens.length > 0) && it.data && <MarcarEstado it={it} marcado={marcado} marcar={marcar} />}
           </div>
-        </div>
-        {(it.tipo === 'story' || it.tipo === 'story-fixa') && it.estado !== 'publicado' && it.imagens.length > 0 && (it.comVideo || !it.imagens[0].endsWith('.mp4')) && <VideoMusica key={`vm-${it.id}`} it={it} />}
-        {it.tipo === 'blog' && it.corpo && (
-          <div className="mt-7"><Bloco titulo="Artigo completo"><div className="space-y-3">{it.corpo.split(/\n+/).filter(l => l.trim()).map((l, k) => /^\*\*.+\*\*$/.test(l.trim()) ? <p key={k} className="pt-2 font-semibold text-[#d8be93]">{l.trim().slice(2, -2)}</p> : <p key={k}>{l.replace(/\*\*/g, '')}</p>)}</div></Bloco></div>
         )}
 
-        {p && it.tipo !== 'story' && p.guiao?.length > 0 && (
-          <div className="mt-7">
-            <Bloco titulo={p.serie === 'Conversa' ? 'Perguntas para responder (à tua maneira)' : p.tipo === 'carrossel' ? 'Slides' : 'Guião'}>
-              <ol className="list-decimal pl-5 space-y-1">{p.guiao.map((l, k) => <li key={k}>{l}</li>)}</ol>
-            </Bloco>
+        {/* Plano do post */}
+        {p && it.tipo !== 'story' && (p.gancho || p.cta || p.guiao?.length > 0 || p.visual || p.nota) && (
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {(p.gancho || p.cta) && <div className={`${CARD} flex flex-col gap-4`}>
+              {p.gancho && <Bloco titulo="Gancho">{p.gancho}</Bloco>}
+              {p.cta && <Bloco titulo="Chamada à ação">{p.cta}</Bloco>}
+            </div>}
+            {p.guiao?.length > 0 && <div className={CARD}>
+              <Bloco titulo={p.serie === 'Conversa' ? 'Perguntas para responder (à tua maneira)' : p.tipo === 'carrossel' ? 'Slides' : 'Guião'}>
+                <ol className="list-decimal pl-5 space-y-1">{p.guiao.map((l, k) => <li key={k}>{l}</li>)}</ol>
+              </Bloco>
+            </div>}
+            {p.visual && <div className={CARD}><Bloco titulo="Visual">{p.visual}</Bloco></div>}
+            {p.nota && <div className={CARD}><Bloco titulo="Nota">{p.nota}</Bloco></div>}
           </div>
         )}
         {g && (
-          <div className="mt-7">
-            <Bloco titulo="Teleponto">
-              <div className="space-y-2">{g.teleponto.map((par, k) => <p key={k}>{par.label && <b className="text-white">{par.label} </b>}{par.text}</p>)}</div>
-            </Bloco>
-          </div>
-        )}
-        {p && it.tipo !== 'story' && (p.visual || p.nota) && (
-          <div className="mt-7 grid gap-5 sm:grid-cols-2">
-            {p.visual && <Bloco titulo="Visual">{p.visual}</Bloco>}
-            {p.nota && <Bloco titulo="Nota">{p.nota}</Bloco>}
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div className={CARD}><Bloco titulo="Notas de gravação">{g.nota}</Bloco></div>
+            <div className={CARD}><Bloco titulo="Teleponto"><div className="space-y-2">{g.teleponto.map((par, k) => <p key={k}>{par.label && <b className="text-white">{par.label} </b>}{par.text}</p>)}</div></Bloco></div>
           </div>
         )}
 
-        <div className="mt-8 flex flex-wrap gap-3">
+        {/* Vídeo com música (fechado se o vídeo já está feito) */}
+        {podeVideoMusica && (
+          <details className={`mt-4 ${CARD} group`} open={!it.comVideo}>
+            <summary className="cursor-pointer list-none flex items-center justify-between">
+              <span className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]/80">{it.comVideo ? 'Refazer o vídeo com outra música' : 'Fazer vídeo de 15 s com música'}</span>
+              <span className="w-8 h-8 rounded-full border border-white/10 grid place-items-center text-white/60 group-open:rotate-90 transition-transform">→</span>
+            </summary>
+            <VideoMusica key={`vm-${it.id}`} it={it} />
+          </details>
+        )}
+
+        {it.tipo === 'blog' && it.corpo && (
+          <div className={`mt-4 ${CARD}`}><Bloco titulo="Artigo completo"><div className="space-y-3">{it.corpo.split(/\n+/).filter(l => l.trim()).map((l, k) => /^\*\*.+\*\*$/.test(l.trim()) ? <p key={k} className="pt-2 font-semibold text-[#d8be93]">{l.trim().slice(2, -2)}</p> : <p key={k}>{l.replace(/\*\*/g, '')}</p>)}</div></Bloco></div>
+        )}
+
+        <div className="mt-6 flex flex-wrap gap-3">
           {p?.publicado && <a href={p.publicado.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#4ade80]/40 px-4 py-2 text-[12px] text-[#4ade80]">Ver no Instagram ↗ · {p.publicado.gostos} gostos · {p.publicado.comentarios} coment.</a>}
           {(p || it.tipo === 'story-fixa') && <Link href="/social-media/instagram" className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">Abrir no plano do Instagram →</Link>}
           {it.href && <Link href={it.href} className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">{it.tipo === 'newsletter' ? 'Abrir a newsletter →' : 'Abrir no blog →'}</Link>}
