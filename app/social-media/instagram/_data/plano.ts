@@ -17,16 +17,15 @@ export type Post = {
 }
 
 /** Séries que saem em colab com a conta da empresa (quando o post não diz `conta`). */
-export const SERIES_COLAB = ['Para noivos', 'Contador 2027', 'Ouvi numa reunião', 'Mesmos Noivos, 3 Editores', 'Telemóvel vs. Cinema']
+export const SERIES_COLAB = ['Para noivos', 'Contador 2027', 'Ouvi numa reunião', 'Telemóvel vs. Cinema']
 export const contaDe = (p: Post) => p.conta ?? (SERIES_COLAB.includes(p.serie) ? 'colab' : 'pessoal')
 
 export const PLANO = {
   mes: 'até ao fim do ano',
   inicio: '2026-11-16', fim: '2026-12-31',
   ideia: 'Novembro já está publicado (6 publicações, lidas do teu perfil). Dezembro segue o método da Bia Peixe: segunda e quarta para chegar a gente nova (alcance), quinta e sábado para criar ligação (conexão), domingo para pedir contacto (conversão). Stories todos os dias. Regra do tom: não ensinar, contar. «Eu fiz isto e aprendi aquilo» em vez de «faz isto». A conta da empresa (@rlphoto_fotografia.video) estava parada desde 2 nov: em dezembro volta a publicar com as colabs (tudo o que é para noivos sai nas duas contas) e com 1 publicação por semana só dela, feita de arquivo, à terça ou sexta. Série nova «Ouvi numa reunião»: frases reais dos noivos, contadas por ti, sem nomes. Atenção: nas reuniões dizes «5 anos à espera das fotos», no reel de 2/12 disseste 4 (2017 a 2021). Usar sempre 4.',
-  series: ['Contador 2027', 'Ouvi numa reunião', 'Ainda Casados', 'Mesmos Noivos, 3 Editores', 'A Foto Que Nunca Tiveram', 'Eu de 2016 vs. Eu de 2026'],
+  series: ['Contador 2027', 'Ouvi numa reunião', 'Ainda Casados', 'A Foto Que Nunca Tiveram', 'Eu de 2016 vs. Eu de 2026'],
   gravacoes: [
-    ['Até ter 1 dez', 'Dar aos 3 editores o mesmo material (5 min de um casamento autorizado), entrega até ter 8 dez.'],
     ['Qua 2 + qui 3 dez · gravar', 'Escritório, mesma roupa e enquadramento: opinião «escolher pelo Instagram», «Ouvi numa reunião» ep. 01, 02 e 03 (ouvir antes os minutos nas gravações), Contador 2027 ep. 01, 02 e 03, reação «casamentos para o TikTok», chamada da Foto Que Nunca Tiveram.'],
     ['Sex 4 dez · editar', 'Montar o 2016 vs. 2026 ep. 01 e o Telemóvel vs. Cinema (arquivo). Pedir a um casal antigo o vídeo do telemóvel de um convidado. Para a empresa: versões verticais (9:16) do «Ana | Rui» e do «Ana & Simão».'],
     ['Sáb 12 dez · manhã', 'Rua: Ainda Casados ep. 01 e 02 (Mercado do Livramento, Setúbal). Câmara, lapela, tripé pequeno, cartões de autorização.'],
@@ -145,23 +144,7 @@ export const POSTS: Post[] = ([
     stories: 'É o próprio conteúdo do dia: 50 s nas stories da conta pessoal. Se o Instagram cortar, fica em 2 stories (0 a 25 s e 25 a 50 s).',
     nota: 'Opinião sobre o setor (marca pessoal), no tom «a minha visão», sem dar ordens aos noivos. Gravar e publicar qua 2 na conta pessoal @rui_goncalves_rl.' },
 
-  { data: '2026-12-03', tipo: 'reel', serie: 'Mesmos Noivos, 3 Editores', ep: 'ep. 01', apareces: 'não', duracao: '45 s', funil: 'conexão',
-    titulo: 'Os mesmos 5 minutos, 3 filmes diferentes',
-    gancho: 'Texto no ecrã: «3 editores. As mesmas imagens. 2 horas. Qual escolhias?»',
-    guiao: [
-      'Cartão «Editor A»: 12 s do corte dele.',
-      'Cartão «Editor B»: 12 s.',
-      'Cartão «Editor C»: 12 s.',
-      'Os três lado a lado, 3 s.',
-      'Cartão: «Vota nas stories. O vencedor escolhe a música do próximo episódio.»',
-    ],
-    visual: 'Só os cortes, sem rostos da equipa (revelas quem é quem no ep. 02).',
-    legenda: 'Dei o mesmo material de um casamento a 3 editores da minha equipa. 2 horas. Ninguém viu o trabalho dos outros. Qual escolhias para o teu casamento? Vota nas stories.',
-    cta: '«Vota nas stories.»',
-    stories: '3 stories, uma com cada corte, e uma sondagem final A / B / C. Votação aberta até sábado.',
-    nota: 'Bastidores e equipa. Os noivos do material têm de autorizar. Se os cortes não chegarem a tempo, troca com o dia 10.' },
-
-  { data: '2026-12-05', tipo: 'reel', serie: 'Ouvi numa reunião', ep: 'ep. 01', apareces: 'a falar', duracao: '30 a 35 s', funil: 'conexão',
+    { data: '2026-12-05', tipo: 'reel', serie: 'Ouvi numa reunião', ep: 'ep. 01', apareces: 'a falar', duracao: '30 a 35 s', funil: 'conexão',
     titulo: 'Quando me chatear com ele, ponho o filme do casamento',
     gancho: '«Numa reunião, um noivo disse-me a coisa mais honesta que já ouvi sobre casamentos.»',
     guiao: [
@@ -191,13 +174,7 @@ export const POSTS: Post[] = ([
     ],
     visual: 'Já feito (refeito a 7/12 no estilo das legendas dos reels): fundo castanho, Montserrat em minúsculas, palavras-chave a negrito e dourado, separadores «o erro 1/5». Sem fotos e sem noivos. 8 imagens 1080×1350 (4:5), com tudo dentro do quadrado do meio para não cortar ao publicar (abaixo, para descarregar). Publicar por esta ordem.',
     ficheiros: Array.from({ length: 8 }, (_, i) => `/instagram/2026-12-06/${String(i + 1).padStart(2, '0')}.jpg`),
-    legenda: 'Dezembro é o mês com mais pedidos de casamento. 💍
-
-Se vais casar em 2027, guarda isto: são os erros que mais vejo nos primeiros meses de planeamento.
-
-Já tens data? Escreve DATA nos comentários e eu digo-te se ainda está livre.
-
-#casamento2027 #noivos2027 #casamentoportugal #fotografiadecasamento #videodecasamento',
+    legenda: 'Dezembro é o mês com mais pedidos de casamento. 💍\n\nSe vais casar em 2027, guarda isto: são os erros que mais vejo nos primeiros meses de planeamento.\n\nJá tens data? Escreve DATA nos comentários e eu digo-te se ainda está livre.\n\n#casamento2027 #noivos2027 #casamentoportugal #fotografiadecasamento #videodecasamento',
     cta: '«Escreve DATA nos comentários.» Responde a cada um por mensagem privada.',
     stories: 'Partilha o carrossel + caixa de pergunta: «Vais casar em 2027? Qual é a tua maior dúvida?» (fundo pronto abaixo).',
     storiesFicheiros: ['/instagram/stories/2026-11-19.jpg'],
@@ -235,19 +212,21 @@ Já tens data? Escreve DATA nos comentários e eu digo-te se ainda está livre.
     storiesFicheiros: ['/instagram/stories/2026-11-21.jpg'],
     nota: 'Usa o número real. Gravar qua 2 ou qui 3.' },
 
-  { data: '2026-12-10', tipo: 'reel', serie: 'Mesmos Noivos, 3 Editores', ep: 'ep. 02', apareces: 'não', duracao: '35 s', funil: 'conexão',
-    titulo: 'Quem ganhou',
-    gancho: 'Texto: «Votaram __ pessoas. Ganhou o Editor __.»',
+  { data: '2026-12-10', tipo: 'reel', serie: 'Bastidores', ep: '', apareces: 'voz off', duracao: '25 s', funil: 'conexão',
+    titulo: 'Os sábados que passo nos casamentos dos outros',
+    gancho: 'Texto no ecrã logo no 1.º segundo: «este ano passei quase todos os sábados no casamento de outra pessoa.»',
     guiao: [
-      'Percentagens da votação.',
-      'A cara dos 3 editores pela primeira vez, cada um com uma frase: «Eu fui pelo…» (o estilo deles).',
-      'Cartão: «Episódio 03 no fim do mês. Música escolhida pelo vencedor.»',
+      'Voz off: «De maio a outubro, os meus sábados não são meus.»',
+      '«Saio de casa cedo, com o carro cheio de material. Volto quando a festa acaba.»',
+      '«Há sábados em que saio e chego com toda a gente lá em casa a dormir.»',
+      '«E mesmo assim, não trocava.»',
+      '«Porque cada um desses sábados é o dia mais importante da vida de alguém. E eu estou lá.»',
     ],
-    visual: 'Planos dos editores no escritório a ver o resultado (reação real).',
-    legenda: 'Ganhou o Editor __ (o ___). Cada um viu o mesmo casamento de forma diferente. É por isso que trabalhamos em equipa.',
-    cta: 'Sem pedido.',
-    stories: 'Bastidores da reação + «obrigado a quem votou».',
-    nota: 'Usa o número real da votação.' },
+    visual: 'Pouco trabalho: malas e câmaras a arrumar, o porta-bagagens a fechar, a porta de casa a abrir de manhã cedo e a fechar à noite com a luz apagada, e um plano teu de costas num casamento (arquivo). Sem caras da família. Legendas no estilo aprovado.',
+    legenda: 'Os meus sábados são vossos de maio a outubro. Não me queixo: é o melhor trabalho do mundo. Quem também trabalha ao fim de semana?',
+    cta: 'Pergunta no fim da legenda (puxa comentários de quem se identifica).',
+    stories: 'Partilha + sondagem: «Trabalhas ao fim de semana? Sim / Não».',
+    nota: 'Substitui a série «Mesmos Noivos, 3 Editores», que saiu do plano a 9/12 (sem tempo para a fazer). Gravar os planos de casa em 20 minutos e montar com arquivo.' },
 
   { data: '2026-12-12', tipo: 'reel', serie: 'Contador 2027', ep: 'ep. 02', apareces: 'a falar', duracao: '35 s', funil: 'conexão',
     titulo: 'A data que perdi',

@@ -1,5 +1,37 @@
 import Link from 'next/link'
-import CalendarioComunicacao from './_components/CalendarioComunicacao'
+import { createClient } from '@supabase/supabase-js'
+import CalendarioComunicacao, { type Extra } from './_components/CalendarioComunicacao'
+
+// Newsletter e blog vêm do Supabase (no servidor). Leitura leve e em cache 5 min por causa do egress.
+export const revalidate = 300
+
+async function extras(): Promise<Extra[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return []
+  const db = createClient(url, key)
+  const [nl, bl] = await Promise.all([
+    db.from('newsletters').select('id, title, intro, status, category, scheduled_for, sent_at, sent_to_count').order('scheduled_for', { ascending: true }),
+    db.from('blog_articles').select('id, title, subtitle, category, status, used_at, created_at').order('created_at', { ascending: false }).limit(60),
+  ])
+  const out: Extra[] = []
+  for (const n of nl.data ?? []) {
+    if (n.status === 'skipped') continue
+    const data = (n.sent_at as string | null)?.slice(0, 10) || (n.scheduled_for as string | null)?.slice(0, 10) || null
+    out.push({
+      id: `n-${n.id}`, tipo: 'newsletter', data, titulo: n.title || 'Newsletter sem título',
+      estado: n.status === 'sent' ? 'publicado' : n.status === 'approved' ? 'pronto' : 'por fazer',
+      texto: [n.intro, n.status === 'sent' && n.sent_to_count ? `Enviada a ${n.sent_to_count} pessoas.` : ''].filter(Boolean).join('\n\n'),
+      href: `/newsletter-admin/${n.id}`, categoria: n.category ?? undefined,
+    })
+  }
+  for (const a of bl.data ?? []) {
+    out.push({
+      id: `b-${a.id}`, tipo: 'blog', data: a.status === 'used' ? ((a.used_at as string | null)?.slice(0, 10) ?? null) : null,
+      titulo: a.title, estado: a.status === 'used' ? 'publicado' : 'pronto', texto: a.subtitle ?? '', href: '/social-media/blog', categoria: a.category ?? undefined,
+    })
+  }
+  return out
+}
 
 /* ============================================================
    /social-media (Departamento de Comunicação) — no layout da app: topo como o do CRM (linha
@@ -20,7 +52,8 @@ const CARTOES: Cartao[] = [
   { href: '/comunicacao', titulo: 'Landing pages', desc: 'Páginas para entregar aos clientes, com link e boas-vindas', img: '/boas-vindas-camera.webp' },
 ]
 
-export default function SocialMediaPage() {
+export default async function SocialMediaPage() {
+  const ex = await extras()
   return (
     <main className="min-h-screen overflow-x-clip font-cond bg-[#070707]">
 
@@ -87,7 +120,7 @@ export default function SocialMediaPage() {
         </div>
       </section>
 
-      <CalendarioComunicacao />
+      <CalendarioComunicacao extras={ex} />
 
       <style>{`
         .sm-cartao { transition: border-color .4s ease, box-shadow .4s ease, transform .4s cubic-bezier(.19,1,.22,1); }

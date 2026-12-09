@@ -14,7 +14,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { POSTS, STORIES, STORIES_FICHEIROS, contaDe, type Post } from '../instagram/_data/plano'
 import { GUIOES, type Guiao } from '../12-meses-12-videos/_data/guioes'
 
-type Tipo = 'reel' | 'carrossel' | 'foto' | 'story' | 'story-fixa' | 'video-mes'
+type Tipo = 'reel' | 'carrossel' | 'foto' | 'story' | 'story-fixa' | 'video-mes' | 'newsletter' | 'blog'
+
+/** Itens que vêm do Supabase (newsletter e blog). `data` nula = ainda sem dia. */
+export type Extra = {
+  id: string; tipo: 'newsletter' | 'blog'; data: string | null; titulo: string
+  estado: 'publicado' | 'pronto' | 'por fazer'; texto: string; href: string; categoria?: string
+}
 
 type Item = {
   id: string
@@ -28,6 +34,7 @@ type Item = {
   guiaoMes?: Guiao
   texto?: string          // stories: o que fazer
   aproximada?: boolean
+  href?: string
 }
 
 const TIPO: Record<Tipo, { nome: string; cor: string }> = {
@@ -37,6 +44,8 @@ const TIPO: Record<Tipo, { nome: string; cor: string }> = {
   story: { nome: 'Story', cor: '#ff8fb1' },
   'story-fixa': { nome: 'Story fixa', cor: '#ff8fb1' },
   'video-mes': { nome: 'Vídeo do mês', cor: '#6fd3a8' },
+  newsletter: { nome: 'Newsletter', cor: '#f0b429' },
+  blog: { nome: 'Blog', cor: '#9fd6e0' },
 }
 const CONTA = { pessoal: 'Pessoal', colab: 'Colab', empresa: 'Empresa' } as const
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -178,7 +187,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
   const t = TIPO[it.tipo]
   const p = it.post
   const g = it.guiaoMes
-  const data = deIso(it.data)
+  const data = it.data ? deIso(it.data) : null
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar() }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
@@ -189,7 +198,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-[12px] tracking-[0.2em] uppercase text-white/45">
-              {DIAS[(data.getDay() + 6) % 7]} {data.getDate()} de {MESES[data.getMonth()]}{it.aproximada ? ' (data prevista)' : ''}
+              {data ? `${DIAS[(data.getDay() + 6) % 7]} ${data.getDate()} de ${MESES[data.getMonth()]}${it.aproximada ? ' (data prevista)' : ''}` : 'Sem dia marcado'}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span className="rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase" style={{ color: t.cor, border: `1px solid ${t.cor}66` }}>{t.nome}</span>
@@ -207,7 +216,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
         <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <Previa key={it.id} it={it} />
           <div className="flex flex-col gap-5">
-            {it.texto && <Bloco titulo={it.tipo === 'story-fixa' ? 'O que publicar' : 'Nas stories'}>{it.texto}</Bloco>}
+            {it.texto && <Bloco titulo={it.tipo === 'story-fixa' ? 'O que publicar' : it.tipo === 'newsletter' ? 'Introdução' : it.tipo === 'blog' ? 'Resumo' : 'Nas stories'}><p className="whitespace-pre-line">{it.texto}</p></Bloco>}
             {p && it.tipo !== 'story' && <>
               {p.gancho && <Bloco titulo="Gancho">{p.gancho}</Bloco>}
               {p.legenda && (
@@ -246,6 +255,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
         <div className="mt-8 flex flex-wrap gap-3">
           {p?.publicado && <a href={p.publicado.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#4ade80]/40 px-4 py-2 text-[12px] text-[#4ade80]">Ver no Instagram ↗ · {p.publicado.gostos} gostos · {p.publicado.comentarios} coment.</a>}
           {(p || it.tipo === 'story-fixa') && <Link href="/social-media/instagram" className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">Abrir no plano do Instagram →</Link>}
+          {it.href && <Link href={it.href} className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">{it.tipo === 'newsletter' ? 'Abrir a newsletter →' : 'Abrir no blog →'}</Link>}
           {g && <Link href="/social-media/12-meses-12-videos" className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">Abrir nos guiões →</Link>}
         </div>
       </aside>
@@ -253,7 +263,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
   )
 }
 
-export default function CalendarioComunicacao() {
+export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[] }) {
   const [hoje, setHoje] = useState<string>('')
   const [ano, setAno] = useState(2026)
   const [mes, setMes] = useState(11)
@@ -262,11 +272,15 @@ export default function CalendarioComunicacao() {
 
   useEffect(() => { const d = new Date(); setHoje(iso(d)); setAno(d.getFullYear()); setMes(d.getMonth()) }, [])
 
-  const fixos = useMemo(itensFixos, [])
+  const fixos = useMemo(() => [
+    ...itensFixos(),
+    ...extras.filter(e => e.data).map(e => ({ ...e, data: e.data as string, imagens: [] as string[] })),
+  ], [extras])
+  const semData = extras.filter(e => !e.data)
   const porDia = useMemo(() => {
     const m = new Map<string, Item[]>()
     const todos = [...fixos, ...(verFixas ? storiesFixas(ano, mes) : [])]
-    const ordem: Tipo[] = ['reel', 'carrossel', 'foto', 'video-mes', 'story', 'story-fixa']
+    const ordem: Tipo[] = ['reel', 'carrossel', 'foto', 'video-mes', 'newsletter', 'blog', 'story', 'story-fixa']
     for (const it of todos) { const a = m.get(it.data) ?? []; a.push(it); m.set(it.data, a) }
     for (const a of m.values()) a.sort((x, y) => ordem.indexOf(x.tipo) - ordem.indexOf(y.tipo))
     return m
@@ -294,7 +308,7 @@ export default function CalendarioComunicacao() {
           <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Tudo o que há para publicar</p>
           <h2 className="font-semibold text-white text-[28px] leading-tight mt-1">Calendário</h2>
           <p className="text-[13px] text-white/45 mt-1">
-            {contagem(['reel', 'carrossel', 'foto'])} publicações · {contagem(['story'])} stories de posts · {contagem(['video-mes'])} vídeo do mês
+            {contagem(['reel', 'carrossel', 'foto'])} publicações · {contagem(['story'])} stories de posts · {contagem(['video-mes'])} vídeo do mês · {contagem(['newsletter'])} newsletter · {contagem(['blog'])} blog
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -305,7 +319,7 @@ export default function CalendarioComunicacao() {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-[12px] text-white/55">
-        {(['reel', 'carrossel', 'foto', 'story', 'video-mes'] as Tipo[]).map(t => (
+        {(['reel', 'carrossel', 'foto', 'story', 'video-mes', 'newsletter', 'blog'] as Tipo[]).map(t => (
           <span key={t} className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: TIPO[t].cor }} />{TIPO[t].nome}</span>
         ))}
         <span>RL = só na conta da empresa</span>
@@ -346,6 +360,16 @@ export default function CalendarioComunicacao() {
         })}
         {!doMes.length && <p className="text-white/45 text-[14px]">Nada marcado para este mês.</p>}
       </div>
+
+      {semData.length > 0 && (
+        <div className="mt-8">
+          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Por agendar</p>
+          <p className="text-[13px] text-white/45 mt-1 mb-3">Prontos mas ainda sem dia. Escolhe o dia no blog ou na newsletter.</p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {semData.map(e => <Chip key={e.id} it={{ ...e, data: '', imagens: [] }} onClick={() => setAberto({ ...e, data: '', imagens: [] })} />)}
+          </div>
+        </div>
+      )}
 
       {aberto && <Detalhe it={aberto} fechar={() => setAberto(null)} />}
     </section>
