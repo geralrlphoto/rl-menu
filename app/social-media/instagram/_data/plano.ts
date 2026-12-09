@@ -191,7 +191,13 @@ export const POSTS: Post[] = ([
     ],
     visual: 'Já feito (refeito a 7/12 no estilo das legendas dos reels): fundo castanho, Montserrat em minúsculas, palavras-chave a negrito e dourado, separadores «o erro 1/5». Sem fotos e sem noivos. 8 imagens 1080×1350 (4:5), com tudo dentro do quadrado do meio para não cortar ao publicar (abaixo, para descarregar). Publicar por esta ordem.',
     ficheiros: Array.from({ length: 8 }, (_, i) => `/instagram/2026-12-06/${String(i + 1).padStart(2, '0')}.jpg`),
-    legenda: 'Dezembro é o mês com mais pedidos de casamento. Se vais casar em 2027, guarda isto: são os erros que mais vejo nos primeiros meses de planeamento. Já tens data? Escreve DATA nos comentários e eu digo-te se ainda está livre.',
+    legenda: 'Dezembro é o mês com mais pedidos de casamento. 💍
+
+Se vais casar em 2027, guarda isto: são os erros que mais vejo nos primeiros meses de planeamento.
+
+Já tens data? Escreve DATA nos comentários e eu digo-te se ainda está livre.
+
+#casamento2027 #noivos2027 #casamentoportugal #fotografiadecasamento #videodecasamento',
     cta: '«Escreve DATA nos comentários.» Responde a cada um por mensagem privada.',
     stories: 'Partilha o carrossel + caixa de pergunta: «Vais casar em 2027? Qual é a tua maior dúvida?» (fundo pronto abaixo).',
     storiesFicheiros: ['/instagram/stories/2026-11-19.jpg'],

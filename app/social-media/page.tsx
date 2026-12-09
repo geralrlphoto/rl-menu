@@ -33,7 +33,7 @@ export default function SocialMediaPage() {
         </div>
         <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
         <p className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 text-[11px] tracking-[0.4em] uppercase text-white/30 [writing-mode:vertical-rl]">
-          Instagram · Anúncios · Blog · Newsletter · Vídeos · Podcast · WhatsApp · Landing
+          Instagram · Anúncios · Blog · Calendário
         </p>
 
         <div className="relative flex-1 flex flex-col pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pt-16 lg:pt-8 pb-12 lg:pb-16">
