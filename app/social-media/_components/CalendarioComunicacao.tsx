@@ -47,7 +47,17 @@ const TIPO: Record<Tipo, { nome: string; cor: string }> = {
   newsletter: { nome: 'Newsletter', cor: '#f0b429' },
   blog: { nome: 'Blog', cor: '#9fd6e0' },
 }
-const CONTA = { pessoal: 'Pessoal', colab: 'Colab', empresa: 'Empresa' } as const
+const CONTA = { pessoal: 'Marca pessoal', colab: 'Colab (pessoal + RL)', empresa: 'Marca RL' } as const
+// Cor por marca: verde = marca pessoal, dourado = RL, os dois = colab (sai nas duas contas)
+const VERDE = '#5fd38d', OURO_M = '#d8be93'
+const contaDoItem = (it: { conta?: Item['conta'] }) => it.conta ?? 'empresa'
+function estiloMarca(conta: NonNullable<Item['conta']>, fraco = false): React.CSSProperties {
+  const a = fraco ? '0' : '.11'
+  if (conta === 'pessoal') return { borderLeft: `3px solid ${VERDE}`, background: `rgba(95,211,141,${a})` }
+  if (conta === 'empresa') return { borderLeft: `3px solid ${OURO_M}`, background: `rgba(216,190,147,${a})` }
+  return { borderLeft: `3px solid ${VERDE}`, borderRight: `3px solid ${OURO_M}`, background: fraco ? 'transparent' : 'linear-gradient(90deg, rgba(95,211,141,.11), rgba(216,190,147,.11))' }
+}
+const corMarca = (conta: NonNullable<Item['conta']>) => conta === 'pessoal' ? VERDE : conta === 'empresa' ? OURO_M : '#ffffff'
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const DIA_SEMANA: Record<string, number> = { Segunda: 1, Terça: 2, Quarta: 3, Quinta: 4, Sexta: 5, Sábado: 6, Domingo: 0 }
@@ -125,10 +135,9 @@ function Chip({ it, onClick }: { it: Item; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} title={`${t.nome}: ${it.titulo}`}
       className={`w-full text-left rounded-md px-1.5 py-1 text-[11px] leading-tight truncate transition-colors hover:bg-white/10 ${fixa ? 'opacity-55' : ''}`}
-      style={{ borderLeft: `2px solid ${t.cor}`, background: fixa ? 'transparent' : 'rgba(255,255,255,.04)' }}>
-      <span className="font-semibold" style={{ color: t.cor }}>{t.nome}</span>
-      {it.conta === 'empresa' && <span className="ml-1 text-[9px] text-white/50">RL</span>}
-      {it.estado === 'publicado' && <span className="ml-1 text-[#4ade80]">✓</span>}
+      style={estiloMarca(contaDoItem(it), fixa)}>
+      <span className="font-semibold" style={{ color: corMarca(contaDoItem(it)) }}>{t.nome}</span>
+      {it.estado === 'publicado' && <span className="ml-1 text-white">✓</span>}
       <span className="block truncate text-white/70">{it.titulo}</span>
     </button>
   )
@@ -202,7 +211,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span className="rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase" style={{ color: t.cor, border: `1px solid ${t.cor}66` }}>{t.nome}</span>
-              {it.conta && <span className="rounded-full border border-white/15 px-3 py-1 text-[11px] tracking-[0.15em] uppercase text-white/60">{CONTA[it.conta]}</span>}
+              <span className="rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase" style={{ color: corMarca(contaDoItem(it)), border: `1px solid ${corMarca(contaDoItem(it))}66` }}>{CONTA[contaDoItem(it)]}</span>
               <span className={`rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase ${it.estado === 'publicado' ? 'text-[#4ade80] border border-[#4ade80]/40' : it.estado === 'pronto' ? 'text-[#d8be93] border border-[#d8be93]/40' : 'text-white/50 border border-white/15'}`}>
                 {it.estado === 'publicado' ? 'Publicado' : it.estado === 'pronto' ? 'Pronto' : 'Por fazer'}
               </span>
@@ -319,11 +328,10 @@ export default function CalendarioComunicacao({ extras = [] }: { extras?: Extra[
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-[12px] text-white/55">
-        {(['reel', 'carrossel', 'foto', 'story', 'video-mes', 'newsletter', 'blog'] as Tipo[]).map(t => (
-          <span key={t} className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: TIPO[t].cor }} />{TIPO[t].nome}</span>
-        ))}
-        <span>RL = só na conta da empresa</span>
-        <span className="text-[#4ade80]">✓ publicado</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: VERDE }} />Marca pessoal (@rui_goncalves_rl)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: OURO_M }} />Marca RL (empresa, newsletter, blog)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: `linear-gradient(90deg, ${VERDE} 50%, ${OURO_M} 50%)` }} />Colab (sai nas duas)</span>
+        <span className="text-white/80">✓ publicado</span>
         <label className="ml-auto inline-flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" checked={verFixas} onChange={e => setVerFixas(e.target.checked)} className="accent-[#d8be93]" />
           Mostrar stories fixas da semana
