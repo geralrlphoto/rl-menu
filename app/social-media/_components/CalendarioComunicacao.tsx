@@ -249,16 +249,138 @@ function AprovarStory({ it }: { it: Item }) {
     <Bloco titulo="Aprovação">
       {quando ? <p className="text-[#4ade80]">Agendada no Instagram da RL para {quando.getDate()} de {MESES[quando.getMonth()]} às {String(quando.getHours()).padStart(2, '0')}:{String(quando.getMinutes()).padStart(2, '0')}{it.musica ? `, com «${it.musica}»` : ''}.</p>
       : ok ? <>
-        <p className="text-[#4ade80]">Aprovada. Eu agendo-a no Instagram da RL para as 10:00 ou as 15:00, com uma música a condizer com o tema.</p>
+        <p className="text-[#4ade80]">Aprovada. Em baixo escolhes a música e o intervalo; eu faço o vídeo de 15 s e depois agendas para as 10:00 ou as 15:00.</p>
         <button type="button" disabled={a} onClick={() => mudar(false)} className="mt-2 text-[11px] text-white/45 underline underline-offset-4">Anular aprovação</button>
       </> : <>
-        <p>Se a story estiver bem, aprova e eu agendo-a (Instagram da RL, 10:00 ou 15:00, com música).</p>
+        <p>Se a story estiver bem, aprova. Depois escolhe a música em baixo para eu fazer o vídeo de 15 s.</p>
         <button type="button" disabled={a} onClick={() => mudar(true)}
           className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-50">
           {a ? 'A guardar…' : 'Aprovar story'}
         </button>
       </>}
     </Bloco>
+  )
+}
+
+// ── Vídeo de 15 s com música (stories que são só imagem) ─────────────────────
+// O Rui ouve a música (YouTube), marca onde começa e carrega em «Fazer vídeo».
+// O vídeo é feito no PC (story_video/fazer_videos.py) e aparece aqui para descarregar.
+type Musica = { id: string; youtube_id: string; titulo: string | null; autor: string | null; livre: boolean | null; nota: string | null }
+type PedidoVideo = { item_id: string; musica_id: string | null; inicio_seg: number; estado: string; video_url: string | null; erro: string | null }
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const deMmss = (t: string) => { const p = t.trim().split(':').map(Number); if (p.some(isNaN)) return 0; return p.length === 2 ? p[0] * 60 + p[1] : p[0] }
+
+function VideoMusica({ it }: { it: Item }) {
+  const imagem = it.imagens.find(f => !/\.(mp4|mov|webm)$/i.test(f))
+  const [musicas, setMusicas] = useState<Musica[]>([])
+  const [pedido, setPedido] = useState<PedidoVideo | null>(null)
+  const [sel, setSel] = useState<string>('')
+  const [inicio, setInicio] = useState('0:00')
+  const [agora, setAgora] = useState(0)
+  const [tocar, setTocar] = useState(0)
+  const [link, setLink] = useState('')
+  const [msg, setMsg] = useState('')
+  const [a, setA] = useState(false)
+  useEffect(() => {
+    fetch('/api/social-musicas').then(r => r.json()).then(j => setMusicas(j.musicas ?? [])).catch(() => {})
+    fetch(`/api/social-videos?item_id=${encodeURIComponent(it.id)}`).then(r => r.json()).then(j => {
+      if (j.pedido) { setPedido(j.pedido); if (j.pedido.musica_id) setSel(j.pedido.musica_id); setInicio(mmss(Number(j.pedido.inicio_seg) || 0)) }
+    }).catch(() => {})
+  }, [it.id])
+  // tempo atual do leitor do YouTube (mensagens infoDelivery)
+  useEffect(() => {
+    const f = (e: MessageEvent) => {
+      if (!String(e.origin).includes('youtube')) return
+      try { const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; const t = d?.info?.currentTime; if (typeof t === 'number') setAgora(t) } catch {}
+    }
+    window.addEventListener('message', f); return () => window.removeEventListener('message', f)
+  }, [])
+  if (!imagem) return null
+  const m = musicas.find(x => x.id === sel)
+  const ini = deMmss(inicio)
+  const juntar = async () => {
+    if (!link.trim()) return
+    setA(true); setMsg('')
+    const r = await fetch('/api/social-musicas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: link }) }).then(r => r.json()).catch(() => null)
+    if (r?.ok) { setMusicas(l => [r.musica, ...l.filter(x => x.id !== r.musica.id)]); setSel(r.musica.id); setLink('') } else setMsg(r?.error ?? 'Não consegui juntar a música.')
+    setA(false)
+  }
+  const fazer = async () => {
+    if (!m) return
+    setA(true); setMsg('')
+    const r = await fetch('/api/social-videos', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item_id: it.id, imagem, musica_id: m.id, inicio_seg: ini }) }).then(r => r.json()).catch(() => null)
+    if (r?.ok) setPedido(r.pedido); else setMsg(r?.error ?? 'Não consegui guardar o pedido.')
+    setA(false)
+  }
+  const corLivre = (l: boolean | null) => l === true ? 'text-[#4ade80] border-[#4ade80]/40' : l === false ? 'text-[#ff8a8a] border-[#ff8a8a]/40' : 'text-white/45 border-white/15'
+  const txtLivre = (l: boolean | null) => l === true ? 'Livre' : l === false ? 'Com direitos' : 'Por verificar'
+  return (
+    <div className="mt-7">
+      <Bloco titulo="Vídeo de 15 s com música">
+        <p>Escolhe a música, ouve, marca onde começa e carrega em <b className="text-white">Fazer vídeo</b>. Eu faço o vídeo com a imagem desta story e esses 15 segundos de música.</p>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+          <div>
+            <p className="text-[10.5px] tracking-[0.2em] uppercase text-white/40 mb-2">Biblioteca ({musicas.length})</p>
+            <div className="max-h-[260px] overflow-y-auto rounded-xl border border-white/10 divide-y divide-white/5">
+              {musicas.length === 0 && <p className="p-3 text-[13px] text-white/40">Ainda não há músicas. Cola um link do YouTube em baixo.</p>}
+              {musicas.map(x => (
+                <button key={x.id} type="button" onClick={() => { setSel(x.id); setTocar(0) }}
+                  className={`w-full text-left p-2.5 flex items-start gap-2 ${sel === x.id ? 'bg-[#d8be93]/10' : 'hover:bg-white/[0.04]'}`}>
+                  <img src={`https://i.ytimg.com/vi/${x.youtube_id}/default.jpg`} alt="" className="w-12 h-9 rounded object-cover shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-[13px] text-white/85 leading-snug truncate">{x.titulo ?? x.youtube_id}</span>
+                    <span className="block text-[11px] text-white/40 truncate">{x.autor}</span>
+                  </span>
+                  <span className={`ml-auto shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] tracking-[0.12em] uppercase ${corLivre(x.livre)}`}>{txtLivre(x.livre)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 flex gap-2">
+              <input value={link} onChange={e => setLink(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') juntar() }} placeholder="Link do YouTube"
+                className="min-w-0 flex-1 rounded-full bg-white/[0.04] border border-white/15 px-3 py-1.5 text-[12.5px] text-white placeholder:text-white/30" />
+              <button type="button" disabled={a} onClick={juntar} className="rounded-full border border-[#d8be93]/50 px-3 py-1.5 text-[10.5px] font-semibold tracking-[0.15em] uppercase text-[#d8be93] disabled:opacity-50">Juntar</button>
+            </div>
+          </div>
+
+          <div>
+            {m ? <>
+              <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
+                <iframe key={`${m.youtube_id}-${tocar}`} className="w-full h-full" allow="autoplay; encrypted-media"
+                  src={`https://www.youtube.com/embed/${m.youtube_id}?enablejsapi=1&rel=0${tocar ? `&autoplay=1&start=${Math.floor(ini)}&end=${Math.floor(ini) + 15}` : ''}`}
+                  onLoad={e => { const w = (e.target as HTMLIFrameElement).contentWindow; const ping = () => w?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); ping(); setTimeout(ping, 800) }} />
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <label className="text-[12px] text-white/50">Começa em</label>
+                <input value={inicio} onChange={e => setInicio(e.target.value)} className="w-[70px] rounded-full bg-white/[0.04] border border-white/15 px-3 py-1 text-[13px] text-white text-center" />
+                <span className="text-[12px] text-white/40">até {mmss(ini + 15)}</span>
+                <button type="button" onClick={() => setInicio(mmss(agora))} className="rounded-full border border-white/20 px-3 py-1 text-[10.5px] tracking-[0.12em] uppercase text-white/70">Usar {mmss(agora)}</button>
+                <button type="button" onClick={() => setTocar(t => t + 1)} className="rounded-full border border-white/20 px-3 py-1 text-[10.5px] tracking-[0.12em] uppercase text-white/70">▶ Ouvir os 15 s</button>
+              </div>
+              {m.livre === false && <p className="mt-2 text-[12.5px] text-[#ff8a8a]">Esta música tem direitos comerciais: o Instagram silencia o vídeo. Escolhe uma marcada como Livre.</p>}
+              {m.livre === null && <p className="mt-2 text-[12.5px] text-white/45">Ainda vou confirmar se esta música é livre de direitos antes de fazer o vídeo.</p>}
+              <button type="button" disabled={a || m.livre === false} onClick={fazer}
+                className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-40">
+                {a ? 'A guardar…' : pedido ? 'Refazer vídeo' : 'Fazer vídeo'}
+              </button>
+            </> : <p className="text-[13px] text-white/40">Escolhe uma música da biblioteca para a ouvir aqui.</p>}
+          </div>
+        </div>
+
+        {msg && <p className="mt-3 text-[13px] text-[#ff8a8a]">{msg}</p>}
+        {pedido && (
+          <div className="mt-4 rounded-xl border border-white/10 p-3">
+            {pedido.estado === 'feito' && pedido.video_url ? <>
+              <p className="text-[#4ade80] text-[13px] mb-2">Vídeo pronto.</p>
+              <video src={pedido.video_url} controls playsInline className="w-[200px] rounded-lg border border-white/10" />
+              <a href={pedido.video_url} download className="mt-2 inline-block text-[12px] text-[#d8be93] underline underline-offset-4">Descarregar o vídeo</a>
+            </> : pedido.estado === 'erro' ? <p className="text-[13px] text-[#ff8a8a]">{pedido.erro || 'Não consegui fazer este vídeo.'}</p>
+            : <p className="text-[13px] text-[#d8be93]">Pedido guardado: {musicas.find(x => x.id === pedido.musica_id)?.titulo ?? 'música'} a partir de {mmss(Number(pedido.inicio_seg) || 0)}. Faço o vídeo e ele aparece aqui.</p>}
+          </div>
+        )}
+      </Bloco>
+    </div>
   )
 }
 
@@ -312,6 +434,7 @@ function Detalhe({ it, fechar }: { it: Item; fechar: () => void }) {
             {it.aprovavel && <AprovarStory it={it} />}
           </div>
         </div>
+        {(it.tipo === 'story' || it.tipo === 'story-fixa') && it.estado !== 'publicado' && it.imagens.length > 0 && <VideoMusica key={`vm-${it.id}`} it={it} />}
         {it.tipo === 'blog' && it.corpo && (
           <div className="mt-7"><Bloco titulo="Artigo completo"><div className="space-y-3">{it.corpo.split(/\n+/).filter(l => l.trim()).map((l, k) => /^\*\*.+\*\*$/.test(l.trim()) ? <p key={k} className="pt-2 font-semibold text-[#d8be93]">{l.trim().slice(2, -2)}</p> : <p key={k}>{l.replace(/\*\*/g, '')}</p>)}</div></Bloco></div>
         )}
