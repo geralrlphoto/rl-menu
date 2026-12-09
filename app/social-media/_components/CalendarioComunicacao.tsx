@@ -241,7 +241,7 @@ function Previa({ it }: { it: Item }) {
     <div className="mx-auto w-full" style={{ maxWidth: vertical ? 260 : 380 }}>
       <div className="relative rounded-[14px] overflow-hidden bg-black border border-white/10" style={{ aspectRatio: vertical && it.tipo !== 'reel' ? '9 / 16' : '4 / 5' }}>
         {img.endsWith('.mp4')
-          ? <video src={img} controls playsInline className="absolute inset-0 w-full h-full object-cover" />
+          ? <video src={`${img}#t=0.8`} controls playsInline preload="metadata" className="absolute inset-0 w-full h-full object-cover" />
           : <img src={img} alt={`Imagem ${i + 1} de ${it.imagens.length}`} className="absolute inset-0 w-full h-full object-cover" />}
         {it.imagens.length > 1 && <>
           <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white/80">{i + 1}/{it.imagens.length}</span>
@@ -253,7 +253,7 @@ function Previa({ it }: { it: Item }) {
         <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
           {it.imagens.map((src, k) => (
             <button key={src} type="button" onClick={() => setI(k)} className={`shrink-0 w-11 rounded overflow-hidden border ${k === i ? 'border-[#d8be93]' : 'border-white/10 opacity-60'}`} style={{ aspectRatio: '4 / 5' }}>
-              <img src={src} alt="" className="w-full h-full object-cover" />
+              {src.endsWith('.mp4') ? <video src={`${src}#t=0.8`} muted preload="metadata" className="w-full h-full object-cover" /> : <img src={src} alt="" className="w-full h-full object-cover" />}
             </button>
           ))}
         </div>
@@ -550,10 +550,10 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
         </div>
 
         {/* Aprovações */}
-        {((it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado') || it.aprovavel) && (
+        {((it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado') || (it.aprovavel && !it.comVideo)) && (
           <div className={`mt-4 ${CARD}`}>
             {it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado' && <AprovarBlog it={it} />}
-            {it.aprovavel && <AprovarStory it={it} />}
+            {it.aprovavel && !it.comVideo && <AprovarStory it={it} />}
           </div>
         )}
 
