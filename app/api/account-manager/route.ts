@@ -265,7 +265,8 @@ export async function GET(req: NextRequest) {
     }
   }
   for (const p of projFoto) if (p.fase === 'edicao') juntar('Fotografia', p, 'edição das fotos')
-  for (const p of (video?.projetos ?? []) as any[]) if (['Aguardar', 'Em Edição', 'Em Revisão'].includes(p.fase)) juntar('Vídeo', p, p.fase === 'Aguardar' ? 'filme por começar' : p.fase === 'Em Edição' ? 'filme em edição' : 'filme em revisão')
+  // "Em Revisão" fica de fora: o editor já entregou e está do lado da RL (regra do Rui, 2026-12-10)
+  for (const p of (video?.projetos ?? []) as any[]) if (['Aguardar', 'Em Edição'].includes(p.fase)) juntar('Vídeo', p, p.fase === 'Aguardar' ? 'filme por começar' : 'filme em edição')
   const editores = [...porEditor.values()].map(e => ({ ...e, trabalhos: e.trabalhos.sort((a, b) => (a.dias ?? 999) - (b.dias ?? 999)) }))
     .sort((a, b) => b.trabalhos.length - a.trabalhos.length)
 
