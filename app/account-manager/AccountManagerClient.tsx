@@ -92,12 +92,12 @@ function Linha({ item, r, mudar }: { item: Item; r: Resposta; mudar: (r: Respost
               className={r.decisao === b.id ? 'am-seg-on' : ''}>{b.nome}</button>
           ))}
         </div>
-        <button onClick={() => setAbrirNota(v => !v)} className="am-nota-btn">{r.nota ? 'Nota ✓' : '+ Nota'}</button>
+        <button onClick={() => setAbrirNota(v => !v)} className="am-nota-btn">{r.nota ? 'Ordem dada ✓' : 'Dar ordem'}</button>
       </div>
       {(abrirNota || r.decisao === 'faz_tu') && (
         <div className="flex gap-2 mt-2.5">
           <textarea value={r.nota ?? ''} onChange={e => mudar({ ...r, nota: e.target.value })} rows={2}
-            placeholder={r.decisao === 'faz_tu' ? 'Diz-me o que tenho de fazer…' : 'Nota…'}
+            placeholder="A tua ordem: o que queres que eu faça…"
             className="flex-1 rounded-[16px] bg-white/[0.12] border border-white/25 focus:border-white/60 outline-none px-3.5 py-2 text-[15px] text-white placeholder:text-white/40" />
           <Ditado onTexto={t => mudar({ ...r, nota: r.nota ? `${r.nota} ${t}` : t })} />
         </div>
@@ -377,7 +377,7 @@ export default function AccountManagerClient() {
                   <p className="text-[12px] tracking-[0.25em] uppercase text-white/55">Fecho</p>
                   <h2 className="text-[30px] sm:text-[36px] font-light mt-1">Outros assuntos</h2>
                   <div className="flex gap-2 mt-5">
-                    <textarea value={outros} onChange={e => { setOutros(e.target.value); setEstado('') }} rows={4} placeholder="Mais alguma coisa que queiras que eu trate…"
+                    <textarea value={outros} onChange={e => { setOutros(e.target.value); setEstado('') }} rows={4} placeholder="Outras ordens: mais alguma coisa que queiras que eu faça…"
                       className="flex-1 rounded-[18px] bg-white/[0.12] border border-white/25 focus:border-white/60 outline-none px-4 py-3 text-[16px] text-white placeholder:text-white/40" />
                     <Ditado onTexto={t => setOutros(v => v ? `${v} ${t}` : t)} />
                   </div>
