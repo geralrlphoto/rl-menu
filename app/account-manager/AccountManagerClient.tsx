@@ -60,12 +60,12 @@ function GraficoFaixa({ meses }: { meses: { mes: string; entradas: number; fecha
       <text x="0" y={yB + 4} fill="rgba(255,255,255,.65)" fontSize="13">Fechos</text>
       <path d={faixa} fill="url(#amTracejado)" stroke="rgba(255,255,255,.9)" strokeWidth="1.4" />
       {[...cima, ...baixo].map(([px, py], i) => <circle key={i} cx={px} cy={py} r="3.2" fill="#fff" />)}
-      <line x1={ux} y1={uy} x2={ux} y2={yB + 28} stroke={LIMA} strokeWidth="1.6" />
-      <circle cx={ux} cy={yB + 30} r="8" fill={LIMA} style={{ filter: `drop-shadow(0 0 8px ${LIMA})` }} />
-      <rect x={ux - 64} y={Math.max(2, uy - 14)} width="52" height="28" rx="14" fill={LIMA} />
-      <text x={ux - 38} y={Math.max(2, uy - 14) + 19} fill="#1d241d" fontSize="14" fontWeight="700" textAnchor="middle">{conv}%</text>
+      <line x1={ux} y1={uy} x2={ux} y2={yB + 28} stroke={OURO} strokeWidth="1.6" />
+      <circle cx={ux} cy={yB + 30} r="8" fill={OURO} style={{ filter: `drop-shadow(0 0 8px ${OURO})` }} />
+      <rect x={ux - 64} y={Math.max(2, uy - 14)} width="52" height="28" rx="14" fill={OURO} />
+      <text x={ux - 38} y={Math.max(2, uy - 14) + 19} fill="#0b0b0b" fontSize="14" fontWeight="700" textAnchor="middle">{conv}%</text>
       {meses.map((m, i) => (
-        <text key={m.mes} x={x(i)} y={H - 6} fill={i === meses.length - 1 ? LIMA : 'rgba(255,255,255,.75)'} fontSize="14" textAnchor="middle">
+        <text key={m.mes} x={x(i)} y={H - 6} fill={i === meses.length - 1 ? OURO : 'rgba(255,255,255,.75)'} fontSize="14" textAnchor="middle">
           {MES_CURTO[Number(m.mes.slice(5, 7)) - 1]}
         </text>
       ))}
@@ -115,7 +115,7 @@ function PedirEditores({ editores, hoje }: { editores: Editor[]; hoje: string })
               <button onClick={() => setAberto(a => a === e.nome ? null : e.nome)} className="am-nota-btn">{aberto === e.nome ? 'Fechar' : 'Ver mensagem'}</button>
               {tel ? (
                 <a href={`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" onClick={() => marcar(e.nome)}
-                  className="rounded-full px-4 py-2 text-[14px] font-semibold" style={enviados[e.nome] ? { background: 'rgba(255,255,255,.14)', color: '#fff' } : { background: LIMA, color: '#1d241d' }}>
+                  className="rounded-full px-4 py-2 text-[14px] font-semibold" style={enviados[e.nome] ? { background: 'rgba(255,255,255,.14)', color: '#fff' } : { background: OURO, color: '#0b0b0b' }}>
                   {enviados[e.nome] ? 'Pedido hoje ✓' : 'Pedir no WhatsApp'}
                 </a>
               ) : <span className="text-[13px] text-amber-200">Sem telefone na ficha</span>}
@@ -135,7 +135,7 @@ type Decisao = 'tratado' | 'por_tratar' | 'faz_tu' | 'eu_faco'
 type Item = { chave: string; topico: string; titulo: string; detalhe: string; link?: string | null; urgente?: boolean }
 type Resposta = { decisao?: Decisao; nota?: string }
 
-const LIMA = '#D7F25B'
+const OURO = '#C9A84C' // dourado RL, o mesmo da app
 const BOTOES: { id: Decisao; nome: string }[] = [
   { id: 'tratado', nome: 'Tratado' },
   { id: 'por_tratar', nome: 'Por tratar' },
@@ -178,7 +178,7 @@ function Linha({ item, r, mudar }: { item: Item; r: Resposta; mudar: (r: Respost
   return (
     <div className={`am-linha ${r.decisao === 'tratado' ? 'opacity-60' : ''}`}>
       <div className="flex items-start gap-3">
-        {item.urgente && <span className="mt-2 w-2 h-2 rounded-full shrink-0" style={{ background: LIMA, boxShadow: `0 0 10px ${LIMA}` }} />}
+        {item.urgente && <span className="mt-2 w-2 h-2 rounded-full shrink-0" style={{ background: OURO, boxShadow: `0 0 10px ${OURO}` }} />}
         <div className="min-w-0 flex-1">
           <p className="text-[17px] font-medium text-white leading-snug">{item.titulo}</p>
           {item.detalhe && <p className="text-[14.5px] text-white/65 mt-0.5">{item.detalhe}</p>}
@@ -220,7 +220,7 @@ function Topico({ id, sobre, titulo, contador, itens, respostas, mudar, children
         </div>
         <div className="text-right shrink-0">
           {contador && <p className="text-white text-[40px] font-light leading-none">{contador}</p>}
-          {itens.length > 0 && <p className="text-[13px] mt-1" style={{ color: feitos === itens.length ? LIMA : 'rgba(255,255,255,.55)' }}>{feitos}/{itens.length} respondidos</p>}
+          {itens.length > 0 && <p className="text-[13px] mt-1" style={{ color: feitos === itens.length ? OURO : 'rgba(255,255,255,.55)' }}>{feitos}/{itens.length} respondidos</p>}
         </div>
       </div>
       {children}
@@ -378,7 +378,7 @@ export default function AccountManagerClient() {
             <button onClick={async () => { try { await navigator.clipboard.writeText('ponto de situação') } catch { /* */ } setCopiado(true); setTimeout(() => setCopiado(false), 5000) }}
               className="am-redondo" title={copiado ? 'Copiado: cola no Claude Code' : 'Pedir análise ao Claude'}>
               {copiado
-                ? <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke={LIMA} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+                ? <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke={OURO} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
                 : <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>}
             </button>
             <button onClick={atualizar} disabled={aCarregar} className="am-redondo" title="Atualizar">
@@ -435,7 +435,7 @@ export default function AccountManagerClient() {
                 </div>
                 <div className="am-sombra" />
                 <p className="mt-5 text-[13px] tracking-[0.3em] uppercase text-white/75 flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: LIMA }} /> Passa o rato para acelerar
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: OURO }} /> Passa o rato para acelerar
                 </p>
               </div>
 
@@ -447,7 +447,7 @@ export default function AccountManagerClient() {
                     {[{ n: nFoto, t: 'Fotografia' }, { n: nVideo, t: 'Vídeo' }, { n: nLeads, t: 'Leads' }].map((k, i) => (
                       <div key={k.t} className={i === 2 ? 'text-right' : i === 1 ? 'text-center' : ''}>
                         <p className="am-numero text-[46px]">{k.n}<sup>{pct(k.n)}</sup></p>
-                        <p className="text-[14px] mt-1" style={{ color: i === 0 ? LIMA : 'rgba(255,255,255,.65)' }}>{k.t}</p>
+                        <p className="text-[14px] mt-1" style={{ color: i === 0 ? OURO : 'rgba(255,255,255,.65)' }}>{k.t}</p>
                       </div>
                     ))}
                   </div>
@@ -473,7 +473,7 @@ export default function AccountManagerClient() {
                     <div className="am-barras mt-auto">
                       {dias14.map((x, i) => (
                         <span key={x.dia} title={`${x.dia}: ${x.n}`}
-                          style={{ height: `${18 + (x.n / maxDia) * 82}%`, background: i === dias14.length - 1 ? LIMA : 'rgba(255,255,255,.9)', boxShadow: i === dias14.length - 1 ? `0 0 12px ${LIMA}` : 'none' }} />
+                          style={{ height: `${18 + (x.n / maxDia) * 82}%`, background: i === dias14.length - 1 ? OURO : 'rgba(255,255,255,.9)', boxShadow: i === dias14.length - 1 ? `0 0 12px ${OURO}` : 'none' }} />
                       ))}
                     </div>
                   </div>
@@ -555,7 +555,7 @@ export default function AccountManagerClient() {
             {estado === 'gravada'
               ? <button onClick={limpar} className="rounded-full bg-white/15 px-5 py-2.5 text-[15px] font-semibold">Nova reunião</button>
               : <button onClick={gravar} disabled={estado === 'a gravar' || (!respondidos && !outros.trim())}
-                  className="rounded-full px-6 py-2.5 text-[15px] font-semibold text-[#1d241d] disabled:opacity-50" style={{ background: LIMA }}>
+                  className="rounded-full px-6 py-2.5 text-[15px] font-semibold text-[#0b0b0b] disabled:opacity-50" style={{ background: OURO }}>
                   {estado === 'a gravar' ? 'A gravar…' : 'Gravar reunião'}
                 </button>}
           </div>
@@ -571,22 +571,22 @@ export default function AccountManagerClient() {
         .am-busca { display: flex; flex-wrap: wrap; gap: 2px; padding: 5px; border-radius: 9999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(12px); }
         .am-busca button { padding: 8px 15px; border-radius: 9999px; font-size: 14.5px; color: rgba(255,255,255,.85); transition: all .2s; }
         .am-busca button:hover { background: rgba(255,255,255,.12); }
-        .am-busca .am-busca-on { background: #fff; color: #1d241d; font-weight: 600; }
-        .am-tag { border: 1.5px solid ${LIMA}; color: ${LIMA}; background: rgba(215,242,91,.12); border-radius: 9999px; padding: 6px 18px; font-size: 16px; }
+        .am-busca .am-busca-on { background: #fff; color: #0b0b0b; font-weight: 600; }
+        .am-tag { border: 1.5px solid ${OURO}; color: ${OURO}; background: rgba(201,168,76,.12); border-radius: 9999px; padding: 6px 18px; font-size: 16px; }
         .am-seta { width: 38px; height: 38px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); flex-shrink: 0; transition: all .2s; }
-        a:hover > .am-seta { background: #fff; color: #1d241d; }
+        a:hover > .am-seta { background: #fff; color: #0b0b0b; }
         .am-segmento { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9999px; background: rgba(255,255,255,.9); }
-        .am-segmento button { padding: 6px 13px; border-radius: 9999px; font-size: 13.5px; font-weight: 600; color: #2a332a; transition: all .2s; }
+        .am-segmento button { padding: 6px 13px; border-radius: 9999px; font-size: 13.5px; font-weight: 600; color: #1a1a1a; transition: all .2s; }
         .am-segmento button:hover { background: rgba(0,0,0,.06); }
-        .am-segmento .am-seg-on, .am-segmento .am-seg-on:hover { background: ${LIMA}; color: #1d241d; box-shadow: 0 0 18px -4px ${LIMA}; }
+        .am-segmento .am-seg-on, .am-segmento .am-seg-on:hover { background: ${OURO}; color: #0b0b0b; box-shadow: 0 0 18px -4px ${OURO}; }
         .am-segmento-grande { display: flex; width: 100%; padding: 4px; }
         .am-segmento-grande button { flex: 1; padding: 10px; font-size: 15px; }
         .am-nota-btn { padding: 6px 13px; border-radius: 9999px; font-size: 13.5px; color: rgba(255,255,255,.85); border: 1px solid rgba(255,255,255,.3); }
         .am-nota-btn:hover { background: rgba(255,255,255,.12); }
         .am-linha { border-radius: 20px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); padding: 14px 16px; transition: opacity .3s; }
         .am-mic { width: 42px; height: 42px; flex-shrink: 0; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); }
-        .am-mic-on { background: ${LIMA}; color: #1d241d; animation: amPulso 1.4s infinite; }
-        @keyframes amPulso { 0% { box-shadow: 0 0 0 0 rgba(215,242,91,.6) } 100% { box-shadow: 0 0 0 16px rgba(215,242,91,0) } }
+        .am-mic-on { background: ${OURO}; color: #0b0b0b; animation: amPulso 1.4s infinite; }
+        @keyframes amPulso { 0% { box-shadow: 0 0 0 0 rgba(201,168,76,.6) } 100% { box-shadow: 0 0 0 16px rgba(201,168,76,0) } }
         .am-barras { display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; height: 70px; }
         .am-barras span { width: 5px; border-radius: 4px; }
         .am-redondo-escuro { background: #000; border-color: rgba(255,255,255,.12); width: 56px; height: 56px; }
@@ -598,7 +598,7 @@ export default function AccountManagerClient() {
         .am-divisor { width: 1px; height: 26px; background: rgba(255,255,255,.2); margin: 0 12px; }
         .am-procurar { background: #fff; color: #111; font-weight: 600; font-size: 16px; padding: 11px 30px; border-radius: 9999px; transition: transform .2s; }
         .am-procurar:hover { transform: scale(1.03); }
-        .am-ponto { position: absolute; top: 9px; right: 11px; width: 9px; height: 9px; border-radius: 9999px; background: ${LIMA}; box-shadow: 0 0 8px ${LIMA}; }
+        .am-ponto { position: absolute; top: 9px; right: 11px; width: 9px; height: 9px; border-radius: 9999px; background: ${OURO}; box-shadow: 0 0 8px ${OURO}; }
         .am-contador { height: 56px; padding: 0 18px; border-radius: 9999px; background: #000; display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; }
         .am-cartao-escuro { border-radius: 28px; background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); }
         .am-numero { font-weight: 300; line-height: 1; letter-spacing: .04em; }
@@ -618,8 +618,8 @@ export default function AccountManagerClient() {
           background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%, rgba(0,0,0,.4) 100%);
           border: 1px solid rgba(255,255,255,.45); backdrop-filter: blur(16px); box-shadow: inset 0 -20px 40px rgba(0,0,0,.45), 0 40px 70px -30px rgba(0,0,0,.8); }
         .am-anel { position: absolute; inset: 0; border-radius: 9999px; border: 1px solid rgba(255,255,255,.4); }
-        .am-anel1 { transform: rotateX(70deg); animation: amGira 9s linear infinite; border-top-color: ${LIMA}; }
-        .am-anel2 { inset: -18px; transform: rotateY(70deg); animation: amGira2 13s linear infinite; border-left-color: ${LIMA}; }
+        .am-anel1 { transform: rotateX(70deg); animation: amGira 9s linear infinite; border-top-color: ${OURO}; }
+        .am-anel2 { inset: -18px; transform: rotateY(70deg); animation: amGira2 13s linear infinite; border-left-color: ${OURO}; }
         .am-orbe-wrap:hover .am-anel1 { animation-duration: 2s } .am-orbe-wrap:hover .am-anel2 { animation-duration: 3s }
         @keyframes amGira { from { transform: rotateX(70deg) rotateZ(0) } to { transform: rotateX(70deg) rotateZ(360deg) } }
         @keyframes amGira2 { from { transform: rotateY(70deg) rotateZ(0) } to { transform: rotateY(70deg) rotateZ(360deg) } }
