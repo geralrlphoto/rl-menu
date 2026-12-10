@@ -9,4 +9,6 @@ export const STORIES_RL: StoryRL[] = [
   // 10/12: feito sem o Rui (animação), a partir do guião do reel «Não faças isto. Faz isto.» (22/12), para a conta da RL.
   { id: 'rl-2026-12-19-nao-facas', data: '2026-12-19', titulo: 'Não faças isto. Faz isto. (animação 34 s)', ficheiro: '/instagram/2026-12-19/nao-facas-story.mp4',
     texto: 'Story animada 9:16 com as 6 regras do guião (galeria completa, foto e vídeo juntos, pré-wedding, pôr do sol, lista das pessoas importantes, álbum). Cada regra: «não» riscado, «faz» a dourado e o porquê. Sem música: escolhe-a em baixo e eu junto-a. Se gostares, o reel a falar de 22/12 pode ficar só para a pessoal.' },
+  { id: 'rl-2026-12-26-datas', data: '2026-12-26', titulo: 'Datas de 2027 (story animada 17 s)', ficheiro: '/instagram/2026-12-22/datas-2027/datas-story.mp4',
+    texto: '2.ª partilha do carrossel «Datas de 2027» (o plano pede 22 e 26): os sábados de abril a outubro aparecem mês a mês, os reservados riscam-se e no fim «18 sábados ainda livres» + «Qual é a vossa data?». Põe a caixa de perguntas por cima no telemóvel. Mesmos números do carrossel: confirma no CRM antes.' },
 ]
