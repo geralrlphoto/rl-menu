@@ -102,6 +102,63 @@ function Cabecalho({ sobre, titulo, texto, direita }: { sobre: string; titulo: s
   )
 }
 
+/* Sugestões de ação por tipo de card: cada uma vira uma ordem "Faz tu".
+   Mensagens aos noivos/clientes ficam preparadas em whatsapp_sugestoes e só
+   seguem depois do Rui aprovar o texto. */
+function sugestoes(item: Item): string[] {
+  const nome = item.titulo.split(' · ')[0]
+  const resto = item.titulo.split(' · ').slice(1).join(' · ')
+  const editor = item.detalhe.split(' · ').find(x => /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ ]{4,}$|^[A-Z][a-zà-ú]+ [A-Z]/.test(x) && x !== 'sem editor')
+  const t = item.topico
+  if (t === 'Fotografia') {
+    if (/Seleção dos noivos/i.test(resto)) return [
+      `Preparar WhatsApp aos noivos ${nome} a lembrar a seleção das fotos`,
+      `Enviar email aos noivos ${nome} com o link da galeria para seleção`,
+      `Criar tarefa para eu ligar aos noivos ${nome}`,
+    ]
+    return [
+      editor ? `Pedir ponto de situação ao ${editor} sobre ${nome}` : `Sugerir editor para ${nome}`,
+      `Preparar WhatsApp aos noivos ${nome} com o ponto das fotos`,
+      `Rever o prazo de ${nome} e dizer-me se está certo`,
+    ]
+  }
+  if (t === 'Vídeo') {
+    if (/Por atribuir/i.test(resto)) return [
+      `Sugerir o editor mais livre para ${nome}`,
+      `Preparar WhatsApp aos noivos ${nome} a dizer que o filme vai entrar em edição`,
+    ]
+    return [
+      editor ? `Pedir ponto de situação ao ${editor} sobre ${nome}` : `Sugerir editor para ${nome}`,
+      `Preparar WhatsApp aos noivos ${nome} com o ponto do filme`,
+      `Enviar email aos noivos ${nome} com a previsão de entrega`,
+    ]
+  }
+  if (t === 'Leads') {
+    if (/follow-up/i.test(item.detalhe)) return [
+      `Preparar WhatsApp de follow-up a ${nome}`,
+      `Enviar email de follow-up a ${nome}`,
+      `Marcar ${nome} como NÃO FECHOU`,
+    ]
+    return [
+      `Preparar primeira mensagem de WhatsApp a ${nome}`,
+      `Enviar email de apresentação com o portal a ${nome}`,
+      `Marcar ${nome} como NÃO FECHOU`,
+    ]
+  }
+  if (t === 'Fotos dos convidados') return [
+    `Preparar WhatsApp ao convidado (${item.titulo}) com o estado da encomenda`,
+    `Ver o que falta nesta encomenda e resolver`,
+    `Marcar como entregue`,
+  ]
+  if (t === 'Equipas') return [
+    `Sugerir freelancers livres para ${nome}`,
+    `Preparar mensagem aos freelancers a pedir disponibilidade para ${nome}`,
+  ]
+  if (t === 'WhatsApp') return [`Sugerir resposta a ${nome.replace(/ à espera de resposta$/, '')}`, `Arquivar a conversa`]
+  if (t === 'Tarefas') return [`Concluir a tarefa "${item.titulo}"`, `Adiar a tarefa "${item.titulo}" uma semana`, `Apagar a tarefa "${item.titulo}"`]
+  return [`Preparar as mensagens necessárias para: ${item.titulo}`, `Criar tarefa para: ${item.titulo}`, `Explica-me melhor este ponto`]
+}
+
 /* Uma linha: assunto à esquerda, decisão à direita (como o ranking dos editores) */
 function Linha({ n, item, r, decidir }: { n: number; item: Item; r: Resposta; decidir: (item: Item, d: Decisao | null, texto?: string) => void }) {
   const [aberta, setAberta] = useState(false)
@@ -120,7 +177,12 @@ function Linha({ n, item, r, decidir }: { n: number; item: Item; r: Resposta; de
           </p>
           {r.nota && <p className="mt-1.5 text-[12.5px] italic" style={{ color: '#d8be93' }}>Ordem: {r.nota}</p>}
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button onClick={() => setAberta(v => !v)} title="Sugestões e ordem"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[18px] leading-none transition-colors"
+            style={aberta ? { color: '#0b0b0b', background: OURO } : { color: OURO, border: `1px solid ${OURO}66`, background: `${OURO}14` }}>
+            {aberta ? '×' : '+'}
+          </button>
           {ORDEM_BOTOES.map(b => {
             const on = r.decisao === b
             return (
@@ -141,16 +203,27 @@ function Linha({ n, item, r, decidir }: { n: number; item: Item; r: Resposta; de
         </div>
       </div>
       {aberta && !feito && (
-        <div className="mt-4 pt-4 border-t border-white/[0.06] flex gap-2 items-center">
-          <input autoFocus value={texto} onChange={e => setTexto(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && texto.trim()) { decidir(item, 'faz_tu', texto.trim()); setAberta(false); setTexto('') } }}
-            placeholder="O que queres que eu faça?"
-            className="flex-1 h-10 rounded-full bg-[#0b0b0b] border border-white/[0.12] focus:border-[#C9A84C]/60 outline-none px-4 text-sm text-white placeholder:text-white/30" />
-          <Ditado onTexto={t => setTexto(v => v ? `${v} ${t}` : t)} />
-          <button disabled={!texto.trim()} onClick={() => { decidir(item, 'faz_tu', texto.trim()); setAberta(false); setTexto('') }}
-            className="h-10 rounded-full px-5 text-[12px] font-semibold tracking-[0.15em] uppercase text-[#0b0b0b] disabled:opacity-40" style={{ background: OURO }}>
-            Enviar
-          </button>
+        <div className="mt-4 pt-4 border-t border-white/[0.06]">
+          <p className="text-[10px] font-semibold tracking-[0.25em] uppercase" style={{ color: OURO }}>Sugestões</p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {sugestoes(item).map(s => (
+              <button key={s} onClick={() => { decidir(item, 'faz_tu', s); setAberta(false) }}
+                className="text-left rounded-[14px] border border-white/[0.1] bg-[#0b0b0b] px-3.5 py-2 text-[13px] text-white/80 hover:text-white hover:border-[#C9A84C]/60 hover:bg-[#C9A84C]/[0.06] transition-colors">
+                {s} <span style={{ color: OURO }}>›</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 flex gap-2 items-center">
+            <input value={texto} onChange={e => setTexto(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && texto.trim()) { decidir(item, 'faz_tu', texto.trim()); setAberta(false); setTexto('') } }}
+              placeholder="Ou dá-me uma ordem direta…"
+              className="flex-1 h-10 rounded-full bg-[#0b0b0b] border border-white/[0.12] focus:border-[#C9A84C]/60 outline-none px-4 text-sm text-white placeholder:text-white/30" />
+            <Ditado onTexto={t => setTexto(v => v ? `${v} ${t}` : t)} />
+            <button disabled={!texto.trim()} onClick={() => { decidir(item, 'faz_tu', texto.trim()); setAberta(false); setTexto('') }}
+              className="h-10 rounded-full px-5 text-[12px] font-semibold tracking-[0.15em] uppercase text-[#0b0b0b] disabled:opacity-40" style={{ background: OURO }}>
+              Enviar
+            </button>
+          </div>
         </div>
       )}
     </li>
