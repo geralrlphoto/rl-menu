@@ -13,6 +13,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { sugerirMusica, type Sugestao } from './musicaSugerida'
 import { POSTS, STORIES, STORIES_FICHEIROS, contaDe, type Post } from '../instagram/_data/plano'
 import { GUIOES, type Guiao } from '../12-meses-12-videos/_data/guioes'
 import { PODCAST_STORIES } from '../instagram/_data/podcast'
@@ -407,6 +408,25 @@ type PedidoVideo = { item_id: string; musica_id: string | null; inicio_seg: numb
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const deMmss = (t: string) => { const p = t.trim().split(':').map(Number); if (p.some(isNaN)) return 0; return p.length === 2 ? p[0] * 60 + p[1] : p[0] }
 
+// Música sugerida (da biblioteca), com «Usar esta» quando há seletor de música.
+function SugestaoMusica({ it, usar }: { it: Item; usar?: (s: Sugestao) => void }) {
+  const [a, b] = sugerirMusica(it)
+  return (
+    <div className="rounded-xl border border-[#d8be93]/25 bg-[#d8be93]/[0.05] p-3">
+      <p className="text-[10px] font-semibold tracking-[0.22em] uppercase text-[#d8be93]/85">Música sugerida</p>
+      {[a, b].map((x, i) => (
+        <div key={x.titulo} className={`flex flex-wrap items-start gap-x-3 gap-y-1 ${i ? 'mt-2 pt-2 border-t border-white/5' : 'mt-1.5'}`}>
+          <div className="min-w-0 flex-1">
+            <p className={`text-[14px] ${i ? 'text-white/70' : 'text-white'}`}>{i ? 'Alternativa: ' : ''}<b className="font-semibold">{x.titulo}</b> <span className="text-white/45">· {x.autor}</span>{x.inicio && <span className="text-[#d8be93]/80"> · a partir de {x.inicio}</span>}</p>
+            <p className="text-[12.5px] text-white/50 leading-snug">{x.porque}{!x.inicio && ' Começa no refrão.'}</p>
+          </div>
+          {usar && <button type="button" onClick={() => usar(x)} className="shrink-0 rounded-full border border-[#d8be93]/50 px-3 py-1 text-[10px] font-semibold tracking-[0.15em] uppercase text-[#d8be93] hover:bg-[#d8be93]/10">Usar esta</button>}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
   const imagem = fonte ?? it.imagens.find(f => !/\.(mp4|mov|webm)$/i.test(f))
   const deVideo = !!imagem && /\.(mp4|mov|webm)$/i.test(imagem)
@@ -446,6 +466,12 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
     v.onloadedmetadata = () => setDurVideo(Math.round(v.duration || 0))
   }, [deVideo, imagem])
   if (!imagem) return null
+  const usarSugestao = (x: Sugestao) => {
+    const achada = musicas.find(y => (y.titulo ?? '').toLowerCase() === x.titulo.toLowerCase())
+    if (!achada) { setMsg(`«${x.titulo}» não está na biblioteca: cola o link do YouTube em baixo.`); return }
+    setSel(achada.id); setTocar(0); setMsg('')
+    if (x.inicio) { setInicio(x.inicio); setFim('') }
+  }
   const m = musicas.find(x => x.id === sel)
   const ini = deMmss(inicio)
   const alvo = deVideo ? (durVideo || 15) : 15
@@ -473,6 +499,7 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
   return (
     <div className="mt-4">
       <div className="text-[14px] text-white/75 leading-relaxed">
+        <div className="mb-4"><SugestaoMusica it={it} usar={usarSugestao} /></div>
         <p>Escolhe a música, ouve, marca onde começa e carrega em <b className="text-white">Fazer vídeo</b>. {deVideo ? 'Marca o início e o fim do intervalo: eu junto esse pedaço de música ao vídeo (os cliques ficam baixinhos por baixo).' : 'Marca o início e o fim do intervalo: eu faço o vídeo com a imagem desta story e esse pedaço de música.'}</p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -685,6 +712,11 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
             <div className={CARD}><Bloco titulo="Notas de gravação">{g.nota}</Bloco></div>
             <div className={CARD}><Bloco titulo="Teleponto"><div className="space-y-2">{g.teleponto.map((par, k) => <p key={k}>{par.label && <b className="text-white">{par.label} </b>}{par.text}</p>)}</div></Bloco></div>
           </div>
+        )}
+
+        {/* Música sugerida para o que se publica com música no Instagram (quando não há o seletor em baixo) */}
+        {!podeVideoMusica && (it.tipo === 'reel' || it.tipo === 'story' || it.tipo === 'carrossel' || it.tipo === 'foto') && it.estado !== 'publicado' && (
+          <div className="mt-4"><SugestaoMusica it={it} /></div>
         )}
 
         {/* Vídeo com música (fechado se o vídeo já está feito) */}
