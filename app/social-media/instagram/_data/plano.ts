@@ -638,6 +638,27 @@ export const POSTS: Post[] = ([
     cta: '«Identifica os teus amigos que casaram este ano.»',
     stories: 'Partilhar e pedir aos casais para repartilharem.',
     nota: 'Só empresa. Complementa o «2026 em números» da pessoal (28 dez).' },
+  // 10/12: as animações n.º 1 e n.º 2 (aprovadas a 9/12) entram nos dias livres da conta da empresa
+  { data: '2026-12-16', conta: 'empresa', tipo: 'reel', serie: 'Animação RL', ep: 'n.º 1', apareces: 'não', duracao: '31 s', funil: 'conexão', pronto: true,
+    titulo: 'Do primeiro olá, ao grande dia.',
+    gancho: 'O telemóvel a encher-se de perguntas: «Ainda têm a data livre?»',
+    guiao: ['Contacto → reunião → proposta → reserva → preparação → o dia, com a linha do tempo por capítulos.', 'Fecho só com o logótipo animado.'],
+    visual: 'Animação n.º 1 («beat by beat»), 4:5, sem música: escolhe um áudio calmo em tendência no Instagram.',
+    ficheiros: ['/instagram/2026-12-16/processo.mp4'],
+    legenda: 'Do primeiro olá ao grande dia: é assim que trabalhamos convosco. Uma reunião para nos conhecermos, uma proposta feita para vocês, o portal onde preparamos tudo juntos e, no dia, estamos lá do início ao fim. Casam em 2027? Escrevam DATA nos comentários.',
+    cta: '«Escrevam DATA nos comentários.» Responder por mensagem privada.',
+    stories: 'Partilhar o reel com a pergunta: «Em que passo estão?»',
+    nota: 'Só empresa. Já está feito: aprovas, escolhes a música no Instagram e agendas.' },
+  { data: '2026-12-26', conta: 'empresa', tipo: 'reel', serie: 'Animação RL', ep: 'n.º 2', apareces: 'não', duracao: '14 s', funil: 'alcance', pronto: true,
+    titulo: 'O nosso portefólio, numa grelha',
+    gancho: 'Capturas do site a deslizar sobre fotos do portefólio.',
+    guiao: ['Grelha do rlphotovideo.pt: fotografia, filmes, pré-wedding, álbuns, batizados, testemunhos.'],
+    visual: 'Animação n.º 2 («grelha do site»), sem música: escolhe a música no Instagram.',
+    ficheiros: ['/instagram/2026-12-26/grelha-site.mp4'],
+    legenda: 'Fotografia, filmes, pré-wedding, álbuns. Está tudo em rlphotovideo.pt, com casamentos inteiros para verem do início ao fim. Link na bio.',
+    cta: '«Link na bio.»',
+    stories: 'Partilhar com o sticker de link para o site.',
+    nota: 'Só empresa. Dia depois do Natal: conteúdo leve para quem está a planear nas férias.' },
 ] satisfies Post[]).sort((a, b) => a.data.localeCompare(b.data)) // ordem por data, mesmo que se mova uma publicação de dia
 
 export const STORIES_FICHEIROS: Record<string, string[]> = {
