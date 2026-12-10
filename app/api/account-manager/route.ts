@@ -267,6 +267,9 @@ export async function GET(req: NextRequest) {
   for (const p of projFoto) if (p.fase === 'edicao') juntar('Fotografia', p, 'edição das fotos')
   // "Em Revisão" fica de fora: o editor já entregou e está do lado da RL (regra do Rui, 2026-12-10)
   for (const p of (video?.projetos ?? []) as any[]) if (['Aguardar', 'Em Edição'].includes(p.fase)) juntar('Vídeo', p, p.fase === 'Aguardar' ? 'filme por começar' : 'filme em edição')
+  // Trabalhos que não estão na app (casamentos antigos, etc.), em account_manager_trabalhos_extra
+  const { data: extras } = await sb.from('account_manager_trabalhos_extra').select('editor, dept, cliente, fase').eq('ativo', true)
+  for (const x of extras ?? []) juntar(x.dept, { editores: [x.editor], cliente: x.cliente, data: '', diasPrazo: null }, x.fase)
   const editores = [...porEditor.values()].map(e => ({ ...e, trabalhos: e.trabalhos.sort((a, b) => (a.dias ?? 999) - (b.dias ?? 999)) }))
     .sort((a, b) => b.trabalhos.length - a.trabalhos.length)
 

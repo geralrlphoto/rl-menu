@@ -42,7 +42,7 @@ function mensagemEditor(e: Editor, hoje: string) {
     const iso = new Date(new Date(hoje + 'T12:00:00Z').getTime() + d * 86400000).toISOString()
     return d < 0 ? `, o prazo era ${dia(iso)}` : `, prazo ${dia(iso)}`
   }
-  const linhas = e.trabalhos.map((t, i) => `${i + 1}. ${t.cliente} (casamento a ${dia(t.data)}): ${t.fase}${prazoDe(t.dias)}`)
+  const linhas = e.trabalhos.map((t, i) => `${i + 1}. ${t.cliente}${t.data ? ` (casamento a ${dia(t.data)})` : ''}: ${t.fase}${prazoDe(t.dias)}`)
   return `Olá ${nomeP}, tudo bem?\n\nPonto de situação das edições contigo:\n\n${linhas.join('\n')}\n\nConsegues dizer-me em que ponto está cada um e quando contas entregar?\n\nUm abraço grande,\nRL PhotoVideo\nVisite-nos: www.rlphotovideo.pt`
 }
 const telWa = (t: string | null) => {
