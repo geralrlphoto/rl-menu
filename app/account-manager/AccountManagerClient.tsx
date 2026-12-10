@@ -136,6 +136,7 @@ type Item = { chave: string; topico: string; titulo: string; detalhe: string; li
 type Resposta = { decisao?: Decisao; nota?: string }
 
 const OURO = '#C9A84C' // dourado RL, o mesmo da app
+const NOME_DECISAO: Record<Decisao, string> = { tratado: 'Tratado', por_tratar: 'Depois', faz_tu: 'Faz tu', eu_faco: 'Eu faço' }
 const BOTOES: { id: Decisao; nome: string }[] = [
   { id: 'tratado', nome: 'Tratado' },
   { id: 'por_tratar', nome: 'Por tratar' },
@@ -254,7 +255,6 @@ export default function AccountManagerClient() {
   const [erro, setErro] = useState('')
   const [respostas, setRespostas] = useState<Record<string, Resposta>>({})
   const [outros, setOutros] = useState('')
-  const [estado, setEstado] = useState<'' | 'a gravar' | 'gravada'>('')
   const [filtro, setFiltro] = useState('Tudo')
   const [copiado, setCopiado] = useState(false)
 
@@ -286,7 +286,7 @@ export default function AccountManagerClient() {
     if (chaveLocal) localStorage.setItem(chaveLocal, JSON.stringify({ respostas, outros }))
   }, [chaveLocal, respostas, outros])
 
-  const mudar = useCallback((k: string, r: Resposta) => { setRespostas(v => ({ ...v, [k]: r })); setEstado('') }, [])
+  const mudar = useCallback((k: string, r: Resposta) => { setRespostas(v => ({ ...v, [k]: r })) }, [])
 
   const topicos = useMemo(() => {
     if (!dados) return null
@@ -327,22 +327,46 @@ export default function AccountManagerClient() {
   const todos = useMemo(() => topicos ? Object.values(topicos).flat() : [], [topicos])
   const respondidos = todos.filter(i => respostas[i.chave]?.decisao || respostas[i.chave]?.nota?.trim()).length
 
-  async function gravar() {
-    setEstado('a gravar'); setErro('')
-    try {
-      const lista = todos.filter(i => respostas[i.chave]?.decisao || respostas[i.chave]?.nota?.trim())
-        .map(i => ({ topico: i.topico, titulo: i.titulo, decisao: respostas[i.chave]?.decisao ?? null, resposta: respostas[i.chave]?.nota ?? '', link: i.link ?? null }))
-      const r = await fetch('/api/account-manager/reuniao', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nota_id: dados?.nota?.id ?? null, respostas: lista, notas_livres: outros }),
-      })
-      const j = await r.json()
-      if (!r.ok || !j.ok) throw new Error(j.error ?? 'erro')
-      setEstado('gravada')
-    } catch (e) { setEstado(''); setErro(e instanceof Error ? e.message : 'erro') }
+  // Cada decisão é gravada logo (uma linha em account_manager_reunioes), sem botão Gravar.
+  // "Depois" fica só no browser: sai da fila de hoje e não vai para o Claude.
+  const [ordem, setOrdem] = useState(false)
+  const [textoOrdem, setTextoOrdem] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [ultima, setUltima] = useState<{ chave: string; titulo: string; decisao: Decisao; id: string | null } | null>(null)
+
+  async function gravarLinha(item: { topico: string; titulo: string; link?: string | null }, decisao: Decisao | null, resposta: string, notas = '') {
+    const r = await fetch('/api/account-manager/reuniao', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nota_id: dados?.nota?.id ?? null, notas_livres: notas, respostas: item.titulo ? [{ topico: item.topico, titulo: item.titulo, decisao, resposta, link: item.link ?? null }] : [] }),
+    })
+    const j = await r.json()
+    if (!r.ok || !j.ok) throw new Error(j.error ?? 'erro')
+    return j.reuniao?.id as string
   }
 
-  function limpar() { setRespostas({}); setOutros(''); setEstado('') }
+  async function decidir(item: Item, decisao: Decisao, texto = '') {
+    setRespostas(v => ({ ...v, [item.chave]: { decisao, nota: texto } }))
+    setOrdem(false); setTextoOrdem(''); setErro('')
+    let id: string | null = null
+    if (decisao !== 'por_tratar') {
+      try { id = await gravarLinha(item, decisao, texto) }
+      catch (e) { setRespostas(v => { const n = { ...v }; delete n[item.chave]; return n }); setErro(e instanceof Error ? e.message : 'erro'); return }
+    }
+    setUltima({ chave: item.chave, titulo: item.titulo, decisao, id })
+    setAviso(decisao === 'faz_tu' ? 'Ordem enviada. Trato dela às 9h, 13h ou 18h, ou já, se me disseres "lê a reunião".' : '')
+  }
+
+  async function desfazer() {
+    if (!ultima) return
+    if (ultima.id) await fetch(`/api/account-manager/reuniao?id=${ultima.id}`, { method: 'DELETE' }).catch(() => null)
+    setRespostas(v => { const n = { ...v }; delete n[ultima.chave]; return n })
+    setUltima(null); setAviso('')
+  }
+
+  async function enviarOutra() {
+    try { await gravarLinha({ topico: 'Outros', titulo: '' }, null, '', outros); setOutros(''); setAviso('Ordem enviada.') }
+    catch (e) { setErro(e instanceof Error ? e.message : 'erro') }
+  }
 
   const d = dados
   const FILTROS = ['Tudo', 'Prioridades', 'Editores', 'Fotografia', 'Vídeo', 'Leads', 'Convidados', 'Equipas', 'Tarefas']
@@ -488,84 +512,112 @@ export default function AccountManagerClient() {
           )
         })()}
 
-        {d && topicos && (
-          <>
+        {d && topicos && (() => {
+          // Fila do modo "um de cada vez": só o que pede decisão hoje
+          const fila: Item[] = [
+            ...topicos.prioridades,
+            ...topicos.fotografia.filter(i => { const p = d.departamentos.fotografia.aFazer.find(x => `Fotografia:${x.cliente}:${x.fase}` === i.chave); return p && p.dias !== null && p.dias <= 7 }),
+            ...topicos.video.filter(i => { const p = d.departamentos.video.aFazer.find(x => `Vídeo:${x.cliente}:${x.fase}` === i.chave); return p && p.dias !== null && p.dias <= 30 }),
+            ...topicos.leads.filter(i => !i.detalhe.startsWith('nova')),
+            ...topicos.convidados,
+            ...topicos.equipas,
+            ...topicos.tarefas.filter(i => !/atrasada (\d+)/.test(i.detalhe) || Number(i.detalhe.match(/atrasada (\d+)/)![1]) <= 30),
+          ]
+          const GRUPOS: { nome: string; de: (i: Item) => boolean }[] = [
+            { nome: 'Tudo', de: () => true },
+            { nome: 'Prioridades', de: i => i.topico === 'Prioridades' },
+            { nome: 'Fotografia', de: i => i.topico === 'Fotografia' },
+            { nome: 'Vídeo', de: i => i.topico === 'Vídeo' },
+            { nome: 'Leads', de: i => i.topico === 'Leads' },
+            { nome: 'Convidados', de: i => i.topico === 'Fotos dos convidados' },
+            { nome: 'Equipas', de: i => i.topico === 'Equipas' },
+            { nome: 'Tarefas', de: i => i.topico === 'Tarefas' || i.topico === 'WhatsApp' },
+          ]
+          const grupo = GRUPOS.find(g => g.nome === filtro) ?? GRUPOS[0]
+          const porVer = (g: typeof GRUPOS[number]) => fila.filter(i => g.de(i) && !respostas[i.chave]?.decisao)
+          const lista = porVer(grupo)
+          const totalGrupo = fila.filter(grupo.de).length
+          const atual = lista[0]
+          return (
+            <section id="topicos" className="mt-12 scroll-mt-6 max-w-[880px] mx-auto">
+              {/* tópicos com quantos faltam */}
+              <div className="flex flex-wrap justify-center gap-2">
+                {GRUPOS.map(g => {
+                  const n = porVer(g).length
+                  if (g.nome !== 'Tudo' && !fila.some(g.de)) return null
+                  return (
+                    <button key={g.nome} onClick={() => { setFiltro(g.nome); setOrdem(false) }}
+                      className={`am-chip ${filtro === g.nome ? 'am-chip-on' : ''}`}>
+                      {g.nome}<span>{n}</span>
+                    </button>
+                  )
+                })}
+                <button onClick={() => setFiltro('Editores')} className={`am-chip ${filtro === 'Editores' ? 'am-chip-on' : ''}`}>Editores<span>{d.editores.length}</span></button>
+              </div>
 
-            {/* ── Tópicos ──────────────────────────────────────────── */}
-            <div id="topicos" className="grid lg:grid-cols-2 gap-6 mt-10 items-start scroll-mt-6">
-              {ver('Prioridades') && <Topico id="Prioridades" sobre="Análise do Account Manager" titulo="Prioridades" contador={String(topicos.prioridades.length)} itens={topicos.prioridades} respostas={respostas} mudar={mudar}>
-                  <p className="mt-4 text-[16px] leading-relaxed text-white/75 whitespace-pre-line">{d.nota?.resumo ?? 'Sem análise escrita. Carrega no ícone do envelope e cola no Claude Code.'}</p>
-                </Topico>}
-              {ver('Editores') && (
-                <section id="Editores" className={`${vidro} p-6 sm:p-8 scroll-mt-24`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-[12px] tracking-[0.25em] uppercase text-white/55">Fotografia e vídeo</p>
-                      <h2 className="text-white text-[30px] sm:text-[36px] font-light leading-tight mt-1">Pedir ponto aos editores</h2>
-                      <p className="text-[14.5px] text-white/60 mt-2">Uma mensagem por editor com todos os trabalhos dele. Abre o WhatsApp com o texto pronto; só tens de carregar em enviar.</p>
-                    </div>
-                    <p className="text-white text-[40px] font-light leading-none shrink-0">{d.editores.length}</p>
-                  </div>
+              {filtro === 'Editores' ? (
+                <div className="am-foco mt-6">
+                  <p className="text-[13px] tracking-[0.25em] uppercase text-white/45">Pedir ponto aos editores</p>
                   <PedirEditores editores={d.editores} hoje={d.hoje} />
-                </section>
-              )}
-              {ver('Fotografia') && (
-                <Topico id="Fotografia" sobre="Departamento" titulo="Fotografia" contador={String(topicos.fotografia.length)} itens={topicos.fotografia} respostas={respostas} mudar={mudar}>
-                  <Fita titulo="Entregues nos últimos 30 dias" itens={d.departamentos.fotografia.entregues.map(e => ({ nome: e.cliente, sub: dataPT(e.em), link: e.link }))} />
-                </Topico>
-              )}
-              {ver('Vídeo') && (
-                <Topico id="Vídeo" sobre="Departamento" titulo="Vídeo" contador={String(topicos.video.length)} itens={topicos.video} respostas={respostas} mudar={mudar}>
-                  <Fita titulo="Entregues nos últimos 30 dias" itens={d.departamentos.video.entregues.map(e => ({ nome: e.cliente, sub: dataPT(e.em), link: e.link }))} />
-                </Topico>
-              )}
-              {ver('Leads') && (
-                <Topico id="Leads" sobre="CRM" titulo="Leads" contador={String(topicos.leads.length)} itens={topicos.leads} respostas={respostas} mudar={mudar}>
-                  <div className="grid grid-cols-4 gap-2 mt-5">
-                    {[
-                      { n: d.leads.novas.length, t: 'Novas (7 d)' }, { n: d.leads.followUp.length, t: 'Follow-up' },
-                      { n: d.leads.fechadas.length, t: 'Fecharam (30 d)' }, { n: d.leads.perdidas.length, t: 'Não entraram (30 d)' },
-                    ].map(k => <div key={k.t} className="rounded-[18px] bg-white/[0.12] border border-white/20 px-3 py-2.5"><p className="text-[28px] font-light leading-none">{k.n}</p><p className="text-[12px] text-white/65 mt-1">{k.t}</p></div>)}
+                </div>
+              ) : atual ? (
+                <div className="am-foco mt-6" key={atual.chave}>
+                  <div className="flex items-center justify-between text-[13px] tracking-[0.2em] uppercase text-white/45">
+                    <span>{atual.topico}</span>
+                    <span>{totalGrupo - lista.length + 1} de {totalGrupo}</span>
                   </div>
-                  <Fita titulo="Fecharam" itens={d.leads.fechadas.map(l => ({ nome: l.nome, sub: l.valor ? `${l.valor} €` : '', link: l.link }))} />
-                  <Fita titulo="Não entraram" itens={d.leads.perdidas.map(l => ({ nome: l.nome, sub: l.status, link: l.link }))} />
-                </Topico>
-              )}
-              {ver('Convidados') && <Topico id="Convidados" sobre="Cuidado especial" titulo="Fotos dos convidados" contador={String(topicos.convidados.length)} itens={topicos.convidados} respostas={respostas} mudar={mudar} />}
-              {ver('Equipas') && <Topico id="Equipas" sobre="Próximos eventos" titulo="Equipas" contador={String(topicos.equipas.length)} itens={topicos.equipas} respostas={respostas} mudar={mudar} />}
-              {ver('Tarefas') && <Topico id="Tarefas" sobre="WhatsApp e tarefas" titulo="Tarefas" contador={String(topicos.tarefas.length)} itens={topicos.tarefas} respostas={respostas} mudar={mudar} />}
-              {filtro === 'Tudo' && (
-                <section className={`${vidro} p-6 sm:p-8`}>
-                  <p className="text-[12px] tracking-[0.25em] uppercase text-white/55">Fecho</p>
-                  <h2 className="text-[30px] sm:text-[36px] font-light mt-1">Outros assuntos</h2>
-                  <div className="flex gap-2 mt-5">
-                    <textarea value={outros} onChange={e => { setOutros(e.target.value); setEstado('') }} rows={4} placeholder="Outras ordens: mais alguma coisa que queiras que eu faça…"
-                      className="flex-1 rounded-[18px] bg-white/[0.12] border border-white/25 focus:border-white/60 outline-none px-4 py-3 text-[16px] text-white placeholder:text-white/40" />
-                    <Ditado onTexto={t => setOutros(v => v ? `${v} ${t}` : t)} />
-                  </div>
-                </section>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+                  <div className="am-progresso mt-3"><span style={{ width: `${((totalGrupo - lista.length) / Math.max(1, totalGrupo)) * 100}%` }} /></div>
 
-      {/* ── Barra fixa: gravar a reunião ──────────────────────────────── */}
-      {d && (
-        <div className="fixed bottom-5 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/30 bg-[#0e0e0e]/85 backdrop-blur-xl pl-6 pr-2 py-2 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
-            <p className="text-[15px] text-white/85">
-              {estado === 'gravada' ? <>Gravado. Diz-me no Claude Code: <b className="text-white">lê a reunião</b></> : `${respondidos} de ${todos.length} respondidos`}
-            </p>
-            {estado === 'gravada'
-              ? <button onClick={limpar} className="rounded-full bg-white/15 px-5 py-2.5 text-[15px] font-semibold">Nova reunião</button>
-              : <button onClick={gravar} disabled={estado === 'a gravar' || (!respondidos && !outros.trim())}
-                  className="rounded-full px-6 py-2.5 text-[15px] font-semibold text-[#0b0b0b] disabled:opacity-50" style={{ background: OURO }}>
-                  {estado === 'a gravar' ? 'A gravar…' : 'Gravar reunião'}
-                </button>}
-          </div>
-        </div>
-      )}
+                  <h2 className="text-[30px] sm:text-[40px] font-light leading-tight mt-8">{atual.titulo}</h2>
+                  {atual.detalhe && <p className="text-[17px] text-white/60 mt-3 leading-relaxed">{atual.detalhe}</p>}
+                  {atual.link && <Link href={atual.link} className="inline-block mt-4 text-[15px] text-[#C9A84C] hover:underline">Abrir ficha ›</Link>}
+
+                  {ordem ? (
+                    <div className="mt-8">
+                      <div className="flex gap-2">
+                        <textarea autoFocus value={textoOrdem} onChange={e => setTextoOrdem(e.target.value)} rows={3} placeholder="O que queres que eu faça?"
+                          className="flex-1 rounded-[18px] bg-white/[0.06] border border-white/15 focus:border-[#C9A84C]/70 outline-none px-4 py-3 text-[17px] text-white placeholder:text-white/35" />
+                        <Ditado onTexto={t => setTextoOrdem(v => v ? `${v} ${t}` : t)} />
+                      </div>
+                      <div className="flex gap-3 mt-3">
+                        <button onClick={() => { setOrdem(false); setTextoOrdem('') }} className="am-botao-sec">Cancelar</button>
+                        <button disabled={!textoOrdem.trim()} onClick={() => decidir(atual, 'faz_tu', textoOrdem)} className="am-botao flex-1">Enviar ordem</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3 mt-10">
+                      <button onClick={() => decidir(atual, 'tratado')} className="am-botao">Tratado</button>
+                      <button onClick={() => setOrdem(true)} className="am-botao-sec">Faz tu…</button>
+                      <button onClick={() => decidir(atual, 'eu_faco')} className="am-botao-sec">Eu faço</button>
+                      <button onClick={() => decidir(atual, 'por_tratar')} className="am-botao-sec">Depois</button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="am-foco mt-6 text-center py-16">
+                  <p className="text-[38px] font-light">Tudo visto</p>
+                  <p className="text-white/55 mt-3 text-[16px]">{filtro === 'Tudo' ? 'Não há mais nada para decidir hoje.' : `Não há mais nada em ${filtro}.`}</p>
+                  {filtro !== 'Tudo' && <button onClick={() => setFiltro('Tudo')} className="am-botao-sec mt-6">Ver o resto</button>}
+                </div>
+              )}
+
+              {/* ordem solta + estado */}
+              <div className="mt-6 flex gap-2 items-center">
+                <input value={outros} onChange={e => setOutros(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && outros.trim()) enviarOutra() }}
+                  placeholder="Outra ordem qualquer…" className="flex-1 h-[52px] rounded-full bg-white/[0.05] border border-white/12 focus:border-[#C9A84C]/60 outline-none px-5 text-[16px] text-white placeholder:text-white/35" />
+                <Ditado onTexto={t => setOutros(v => v ? `${v} ${t}` : t)} />
+                <button disabled={!outros.trim()} onClick={enviarOutra} className="am-botao h-[52px] px-6">Enviar</button>
+              </div>
+              {aviso && <p className="mt-4 text-center text-[15px] text-[#C9A84C]">{aviso}</p>}
+              {ultima && (
+                <p className="mt-2 text-center text-[14px] text-white/45">
+                  Última: {ultima.titulo} · {NOME_DECISAO[ultima.decisao]} <button onClick={desfazer} className="underline hover:text-white ml-1">desfazer</button>
+                </p>
+              )}
+            </section>
+          )
+        })()}
+      </div>
 
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap');
@@ -594,6 +646,19 @@ export default function AccountManagerClient() {
         @keyframes amPulso { 0% { box-shadow: 0 0 0 0 rgba(201,168,76,.6) } 100% { box-shadow: 0 0 0 16px rgba(201,168,76,0) } }
         .am-barras { display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; height: 70px; }
         .am-barras span { width: 5px; border-radius: 4px; }
+        .am-chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 9999px; font-size: 15px; color: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); transition: all .2s; }
+        .am-chip span { font-size: 12px; min-width: 22px; padding: 1px 7px; border-radius: 9999px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.8); }
+        .am-chip:hover { border-color: rgba(201,168,76,.5); color: #fff; }
+        .am-chip-on, .am-chip-on:hover { background: ${OURO}; border-color: ${OURO}; color: #0b0b0b; font-weight: 600; }
+        .am-chip-on span { background: rgba(0,0,0,.18); color: #0b0b0b; }
+        .am-foco { border-radius: 32px; padding: 36px; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9); animation: amEntra .35s ease; }
+        @keyframes amEntra { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+        .am-progresso { height: 3px; border-radius: 9999px; background: rgba(255,255,255,.1); overflow: hidden; }
+        .am-progresso span { display: block; height: 100%; background: ${OURO}; transition: width .4s ease; }
+        .am-botao { height: 64px; border-radius: 20px; background: ${OURO}; color: #0b0b0b; font-weight: 600; font-size: 18px; transition: transform .15s, filter .2s; }
+        .am-botao:hover { filter: brightness(1.08); } .am-botao:active { transform: scale(.98); } .am-botao:disabled { opacity: .4; }
+        .am-botao-sec { height: 64px; padding: 0 22px; border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 18px; transition: all .15s; }
+        .am-botao-sec:hover { border-color: rgba(201,168,76,.6); background: rgba(201,168,76,.08); } .am-botao-sec:active { transform: scale(.98); }
         .am-redondo-escuro { background: #000; border-color: rgba(255,255,255,.12); width: 56px; height: 56px; }
         .am-logo { width: 44px; height: 44px; border-radius: 9999px; background: #fff; color: #111; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; letter-spacing: .02em; }
         .am-pesquisa { display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 18px; border-radius: 9999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(14px); }

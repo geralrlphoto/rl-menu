@@ -26,6 +26,17 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ ok: true, reuniao: data ?? null })
 }
 
+// DELETE ?id= : o botão "desfazer" apaga a decisão, se o Claude ainda não a leu
+export async function DELETE(req: NextRequest) {
+  const bloqueio = exigeAdmin(req)
+  if (bloqueio) return bloqueio
+  const id = req.nextUrl.searchParams.get('id') ?? ''
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'id inválido' }, { status: 400 })
+  const { error } = await db().from('account_manager_reunioes').delete().eq('id', id).is('lida_em', null)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ ok: true })
+}
+
 // POST { nota_id, respostas: [{ topico, titulo, decisao, resposta, link }], notas_livres }
 // decisao: 'tratado' | 'por_tratar' | 'faz_tu' | 'eu_faco' (botões da página)
 const DECISOES = ['tratado', 'por_tratar', 'faz_tu', 'eu_faco']
