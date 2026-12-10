@@ -47,11 +47,11 @@ type Item = {
   /** stories do podcast: aprovação do Rui (tabela social_aprovacoes) e o que eu agendei */
   aprovavel?: boolean; agendadoPara?: string; musica?: string
   /** decisão do Rui no calendário: aprovado, ou não aprovado com as alterações que quer */
-  decisao?: 'aprovado' | 'recusado'; alteracoes?: string; alteracoesFeitas?: string
+  decisao?: 'aprovado' | 'recusado'; alteracoes?: string; alteracoesFeitas?: string; resposta?: string
 }
 
 /** Aprovações de itens que não vivem na BD (stories do podcast), por item_id. */
-export type Aprovacao = { item_id: string; approved_at: string; agendado_para: string | null; musica: string | null; decisao?: 'aprovado' | 'recusado'; alteracoes?: string | null; alteracoes_feitas_em?: string | null }
+export type Aprovacao = { item_id: string; approved_at: string; agendado_para: string | null; musica: string | null; decisao?: 'aprovado' | 'recusado'; alteracoes?: string | null; alteracoes_feitas_em?: string | null; notas?: string | null }
 
 const TIPO: Record<Tipo, { nome: string; cor: string }> = {
   reel: { nome: 'Reel', cor: '#d8be93' },
@@ -376,6 +376,7 @@ function Decisao({ it }: { it: Item }) {
         <div className="mt-2 rounded-xl border border-[#ff8a8a]/30 bg-[#ff8a8a]/[0.06] p-3">
           <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-[#ff8a8a]">{it.alteracoesFeitas ? 'Alterações feitas: vê de novo' : 'Não aprovado: alterações pedidas'}</p>
           <p className="mt-1 whitespace-pre-line text-[14px] text-white/85">{txt}</p>
+          {it.resposta && <p className="mt-2 border-t border-white/10 pt-2 whitespace-pre-line text-[13.5px] text-[#7cb7ff]"><b className="font-semibold">Resposta:</b> {it.resposta}</p>}
         </div>
       )}
       {escrever && (
@@ -767,7 +768,7 @@ export default function CalendarioComunicacao({ extras = [], aprovacoes = [], es
       const v = videos[it.id]
       const it2: Item = v ? { ...it, imagens: [v, ...it.imagens], comVideo: true } : it
       if (!ap) return it2
-      const dec = { decisao: ap.decisao ?? 'aprovado', alteracoes: ap.alteracoes ?? undefined, alteracoesFeitas: ap.alteracoes_feitas_em ?? undefined } as const
+      const dec = { decisao: ap.decisao ?? 'aprovado', alteracoes: ap.alteracoes ?? undefined, alteracoesFeitas: ap.alteracoes_feitas_em ?? undefined, resposta: ap.notas ?? undefined } as const
       return it.aprovavel && dec.decisao === 'aprovado'
         ? { ...it2, ...dec, aprovado: true, agendadoPara: ap.agendado_para ?? undefined, musica: ap.musica ?? undefined }
         : { ...it2, ...dec }

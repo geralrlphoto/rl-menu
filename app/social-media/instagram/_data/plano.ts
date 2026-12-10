@@ -452,7 +452,7 @@ export const POSTS: Post[] = ([
     titulo: 'Não faças isto. Faz isto. (casamento)',
     gancho: '«Não faças isto. Faz isto.»',
     guiao: [
-      '«Não escolhas o fotógrafo só pelo Instagram. Pede uma galeria completa de um casamento inteiro. Assim vês como trabalha do início ao fim, e não só as dez melhores fotos.»',
+      '«Não escolhas o fotógrafo só pelo Instagram. Marca uma conversa antes de decidir. Trinta minutos a falar dizem mais do que o feed inteiro: percebes como trabalha e se te sentes à vontade.»',
       '«Não deixes o vídeo para o fim. Reserva a fotografia e o vídeo ao mesmo tempo. Em 2028 só há 22 sábados entre maio e setembro, e as melhores equipas fecham primeiro.»',
       '«Não deixes a primeira vez à frente da câmara para o dia do casamento. Faz uma sessão de pré-wedding. Assim perdes a vergonha e no dia já estás à vontade.»',
       '«Não marques as fotos de casal às duas da tarde. Guarda vinte minutos ao pôr do sol. É a luz das fotos que vais pendurar na parede.»',
