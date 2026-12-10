@@ -365,6 +365,7 @@ export const POSTS: Post[] = ([
     legenda: 'Vertical para o TikTok ou horizontal para a televisão? Já me pediram as duas coisas no mesmo casamento. O que preferias?',
     cta: 'Pergunta direta (opiniões dividem: alcance).',
     stories: 'Sondagem: «Vertical / Horizontal».',
+    storiesFicheiros: ['/instagram/stories/2026-12-14.jpg'],
     nota: 'Reação a um tema quente (marca pessoal). Gravar qua 2 ou qui 3.' },
 
   { data: '2026-12-16', tipo: 'reel', serie: 'Ouvi numa reunião', ep: 'ep. 02', apareces: 'a falar', duracao: '25 a 30 s', funil: 'alcance',
@@ -381,6 +382,7 @@ export const POSTS: Post[] = ([
     legenda: 'A pessoa mais importante do corredor tem 13 anos e quatro patas. Quem leva as vossas alianças?',
     cta: '«Quem leva as vossas alianças?» (comentários e partilhas = alcance)',
     stories: 'Sondagem: «Animal no casamento: sim ou não?»',
+    storiesFicheiros: ['/instagram/stories/2026-12-16.jpg'],
     nota: 'Origem: frase n.º 10 da lista. Sem nomes. Se o casal autorizar, no dia do casamento filma-se a cadela e faz-se o ep. «o que aconteceu». O «2016 vs. 2026 ep. 02» que estava neste dia passa para janeiro.' },
 
   { data: '2026-12-17', tipo: 'reel', serie: 'Ainda Casados', ep: 'ep. 01', apareces: 'voz off', duracao: '40 s', funil: 'conexão',
@@ -425,6 +427,7 @@ export const POSTS: Post[] = ([
     legenda: 'Contador 2027, episódio 03. Começou a época dos pedidos. Já têm data? Escrevam DATA nos comentários e eu digo-vos se ainda está livre.',
     cta: '«Escreve DATA nos comentários.»',
     stories: 'Sondagem: «Achas que vais ser pedida este Natal?» (tom leve).',
+    storiesFicheiros: ['/instagram/stories/2026-12-20.jpg'],
     nota: 'Colab com a conta da empresa.' },
 
   // ---------- semana 4 · 21 a 27 dez ----------
@@ -441,6 +444,7 @@ export const POSTS: Post[] = ([
     legenda: 'Procuro um casal que nunca teve fotografias do casamento. Quero dar-lhes a sessão e o álbum que nunca tiveram. Conheces alguém? Identifica nos comentários.',
     cta: '«Identifica nos comentários ou envia-me mensagem.»',
     stories: 'Partilha 3 vezes ao longo da semana com a caixa «Nomeia um casal».',
+    storiesFicheiros: ['/instagram/stories/2026-12-21.jpg'],
     nota: 'O post para ser muito partilhado: pede aos amigos para partilhar.' },
 
   { data: '2026-12-22', tipo: 'reel', serie: 'Para noivos', ep: 'não faças isto', apareces: 'a falar', duracao: '60 s', funil: 'alcance', sugestao: true,
@@ -475,6 +479,7 @@ export const POSTS: Post[] = ([
     legenda: 'Restaurei as fotografias do casamento dos meus pais e fiz-lhes o filme que nunca tiveram. Em que ano casaram os teus?',
     cta: 'Pergunta na legenda.',
     stories: 'Bastidor do restauro + caixa: «Em que ano casaram os teus pais?»',
+    storiesFicheiros: ['/instagram/stories/2026-12-23.jpg'],
     nota: 'Precisa das fotos até 15 dez. Se não houver, troca com o 2016 vs. 2026.' },
 
   { data: '2026-12-24', tipo: 'reel', serie: 'Ouvi numa reunião', ep: 'ep. 03', apareces: 'a falar', duracao: '30 a 35 s', funil: 'conversão',
@@ -491,6 +496,7 @@ export const POSTS: Post[] = ([
     legenda: 'Fizeram as contas do casamento à minha frente e disseram o que nunca iam cortar. Estão a fazer contas para 2027? Escrevam DATA nos comentários.',
     cta: '«Escrevam DATA nos comentários.» Responder a cada um por mensagem privada.',
     stories: 'Sondagem: «Onde cortavas primeiro: lembranças ou flores?» (tom leve).',
+    storiesFicheiros: ['/instagram/stories/2026-12-24.jpg'],
     nota: 'Origem: frase n.º 11 da lista. Véspera de Natal é quando se fazem contas: bom dia para conversão. Sem autorização escrita, nada da voz nem da imagem deles.' },
 
   { data: '2026-12-25', tipo: 'foto', serie: 'Vida', ep: 'Natal', apareces: 'em foto', duracao: '1 foto', funil: 'conexão',
@@ -514,6 +520,7 @@ export const POSTS: Post[] = ([
     legenda: 'Ainda Casados, episódio 02. Fiz as mesmas duas perguntas a mais um casal.',
     cta: '«Envia a quem está casado.»',
     stories: 'Sticker «Adicionar o teu»: «Há quantos anos estão casados os teus pais?»',
+    storiesFicheiros: ['/instagram/stories/2026-12-26.jpg'],
     nota: 'Gravado sáb 12.' },
 
   { data: '2026-12-27', tipo: 'reel', serie: 'Para noivos', ep: 'Natal', apareces: 'a falar', duracao: '25 s', funil: 'conversão',
@@ -528,6 +535,7 @@ export const POSTS: Post[] = ([
     legenda: 'Foste pedida no Natal? Parabéns. Escreve DATA nos comentários quando tiverem uma data em mente.',
     cta: '«Escreve DATA nos comentários.»',
     stories: 'Caixa: «Foste pedida este Natal? Mostra o anel.»',
+    storiesFicheiros: ['/instagram/stories/2026-12-27.jpg'],
     nota: 'Gravar qua 16 ou qui 17. Colab com a conta da empresa.' },
 
   // ---------- semana 5 · 28 a 31 dez ----------
@@ -549,6 +557,7 @@ export const POSTS: Post[] = ([
     legenda: 'O nosso 2026 em números. O que mais me orgulha não cabe num número: as pessoas que confiaram em nós. Obrigado.',
     cta: '«Guarda para comparares com 2027.»',
     stories: 'Partilha + sondagem: «2026 foi um bom ano para ti?»',
+    storiesFicheiros: ['/instagram/stories/2026-12-28.jpg'],
     nota: 'Preenche com os números reais (o /photo tem os dados). Eu faço as imagens.' },
 
   { data: '2026-12-30', tipo: 'reel', serie: 'A Foto Que Nunca Tiveram', ep: 'atualização', apareces: 'a falar', duracao: '25 s', funil: 'conexão',
@@ -574,6 +583,7 @@ export const POSTS: Post[] = ([
     legenda: 'Contador 2027, episódio 04. O ano acaba aqui, a agenda de 2027 não. Datas de 2027: escreve-me. Bom ano.',
     cta: '«Datas de 2027: escreve-me.»',
     stories: 'Contagem decrescente + mensagem de ano novo.',
+    storiesFicheiros: ['/instagram/stories/2026-12-31.jpg'],
     nota: 'Regrava a frase do número no próprio dia.' },
   // ---------- só na conta da empresa (@rlphoto_fotografia.video): 1 por semana, de arquivo ----------
   { data: '2026-12-04', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'Ana | Rui', apareces: 'não', duracao: '20 a 25 s', funil: 'alcance',
@@ -594,6 +604,7 @@ export const POSTS: Post[] = ([
     legenda: 'Ana e Simão, Sesimbra. O mar ali ao lado o dia todo. Vão casar perto do mar em 2027? Contem-nos onde.',
     cta: '«Contem-nos onde vão casar.»',
     stories: 'Partilhar com sondagem: «Casamento na praia ou no campo?»',
+    storiesFicheiros: ['/instagram/stories/rl-2026-12-15.jpg'],
     nota: 'Só empresa.' },
 
   { data: '2026-12-18', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'same day edit', apareces: 'não', duracao: '30 s', funil: 'conexão',
@@ -614,7 +625,9 @@ export const POSTS: Post[] = ([
     legenda: 'Antes de o ano acabar: estas são as datas de 2027 que ainda temos. Os sábados de verão são os primeiros a fechar. Escrevam DATA nos comentários.',
     cta: '«Escrevam DATA nos comentários.»',
     stories: 'Partilhar 2 vezes (22 e 26) com a caixa «Qual é a vossa data?»',
-    nota: 'Só empresa. Usar os números reais da agenda (o mesmo número do Contador 2027).' },
+    storiesFicheiros: ['/instagram/stories/rl-2026-12-22.jpg'],
+    ficheiros: ['/instagram/2026-12-22/datas-2027/01.jpg', '/instagram/2026-12-22/datas-2027/02.jpg', '/instagram/2026-12-22/datas-2027/03.jpg', '/instagram/2026-12-22/datas-2027/04.jpg', '/instagram/2026-12-22/datas-2027/05.jpg'], pronto: true,
+    nota: 'Já feito (10/12) com a agenda real do CRM nesse dia: 18 sábados livres de abril a outubro (sábados sem nenhum casamento marcado). Confirma os números no dia antes de publicar. Só empresa. Usar os números reais da agenda (o mesmo número do Contador 2027).' },
 
   { data: '2026-12-29', conta: 'empresa', tipo: 'reel', serie: 'Arquivo RL', ep: 'casais de 2026', apareces: 'não', duracao: '30 s', funil: 'alcance',
     titulo: 'Os nossos casais de 2026',
