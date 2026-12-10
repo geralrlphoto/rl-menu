@@ -53,11 +53,14 @@ export async function GET(req: NextRequest) {
   const ano = Number(hoje.slice(0, 4))
   const daqui = (dias: number) => new Date(new Date(hoje + 'T12:00:00Z').getTime() + dias * 86400000).toISOString().slice(0, 10)
 
+  const d30 = daqui(-30)
+  const inicio6 = `${new Date(new Date(hoje + 'T12:00:00Z').setUTCMonth(new Date(hoje + 'T12:00:00Z').getUTCMonth() - 5)).toISOString().slice(0, 7)}-01`
   const [
     foto, video,
     { data: encomendas }, { data: pedidosConv },
     { data: wa }, { data: tarefas }, { data: leads },
     { data: eventos }, { data: objetivos }, { data: nota },
+    { data: leads6 }, { data: leadsRecentes }, { data: extras },
   ] = await Promise.all([
     interna(req, '/api/edicao-fotografia'),
     interna(req, '/api/edicao-video'),
@@ -69,11 +72,14 @@ export async function GET(req: NextRequest) {
     sb.from('eventos_2026').select('id, notion_id, referencia, cliente, data_evento, local, tipo_evento, valor_foto, valor_video, valor_liquido, servico_foto, servico_video').gte('data_evento', `${ano}-01-01`).order('data_evento'),
     sb.from('objetivos').select('id, label, target, ano').eq('ano', ano),
     sb.from('account_manager_notas').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    sb.from('crm_contacts').select('data_entrada, status').gte('data_entrada', inicio6),
+    sb.from('crm_contacts')
+      .select('id, nome, status, data_entrada, data_casamento, proxima_acao_data, reuniao_data, status_updated_at, data_fecho, valor_proposto, valor_fechado')
+      .or(`data_entrada.gte.${d30},status_updated_at.gte.${d30}T00:00:00,status.in.("Por Contactar","Contactado","Negociação","Reunião Agendada")`)
+      .order('data_entrada', { ascending: false }),
+    sb.from('account_manager_trabalhos_extra').select('editor, dept, cliente, fase').eq('ativo', true),
   ])
-  const d30 = daqui(-30)
   // Entradas e fechos de leads por mês (6 meses) e por dia (14 dias), para os gráficos do topo
-  const inicio6 = `${new Date(new Date(hoje + 'T12:00:00Z').setUTCMonth(new Date(hoje + 'T12:00:00Z').getUTCMonth() - 5)).toISOString().slice(0, 7)}-01`
-  const { data: leads6 } = await sb.from('crm_contacts').select('data_entrada, status').gte('data_entrada', inicio6)
   const meses: { mes: string; entradas: number; fechadas: number }[] = []
   for (let i = 5; i >= 0; i--) {
     const dt = new Date(hoje.slice(0, 7) + '-15T12:00:00Z'); dt.setUTCMonth(dt.getUTCMonth() - i)
@@ -82,10 +88,6 @@ export async function GET(req: NextRequest) {
     meses.push({ mes: m, entradas: doMes.length, fechadas: doMes.filter(l => l.status === 'Fechou').length })
   }
   const dias14 = Array.from({ length: 14 }, (_, i) => { const dia = daqui(i - 13); return { dia, n: (leads6 ?? []).filter(l => l.data_entrada === dia).length } })
-  const { data: leadsRecentes } = await sb.from('crm_contacts')
-    .select('id, nome, status, data_entrada, data_casamento, proxima_acao_data, reuniao_data, status_updated_at, data_fecho, valor_proposto, valor_fechado')
-    .or(`data_entrada.gte.${d30},status_updated_at.gte.${d30}T00:00:00,status.in.("Por Contactar","Contactado","Negociação","Reunião Agendada")`)
-    .order('data_entrada', { ascending: false })
 
   const urgentes: Alerta[] = []
 
@@ -279,7 +281,6 @@ export async function GET(req: NextRequest) {
   // "Em Revisão" fica de fora: o editor já entregou e está do lado da RL (regra do Rui, 2026-12-10)
   for (const p of (video?.projetos ?? []) as any[]) if (['Aguardar', 'Em Edição'].includes(p.fase)) juntar('Vídeo', p, p.fase === 'Aguardar' ? 'filme por começar' : 'filme em edição')
   // Trabalhos que não estão na app (casamentos antigos, etc.), em account_manager_trabalhos_extra
-  const { data: extras } = await sb.from('account_manager_trabalhos_extra').select('editor, dept, cliente, fase').eq('ativo', true)
   for (const x of extras ?? []) juntar(x.dept, { editores: [x.editor], cliente: x.cliente, data: '', diasPrazo: null }, x.fase)
   const editores = [...porEditor.values()].map(e => ({ ...e, trabalhos: e.trabalhos.sort((a, b) => (a.dias ?? 999) - (b.dias ?? 999)) }))
     .sort((a, b) => b.trabalhos.length - a.trabalhos.length)

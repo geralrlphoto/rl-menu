@@ -267,10 +267,15 @@ export default function AccountManagerClient() {
       const j = await r.json()
       if (!r.ok || !j.ok) throw new Error(j.error ?? 'erro')
       setDados(j)
+      try { localStorage.setItem('am-dados', JSON.stringify(j)) } catch { /* cheio */ }
     } catch (e) { setErro(e instanceof Error ? e.message : 'erro') }
     setACarregar(false)
   }, [])
-  useEffect(() => { atualizar() }, [atualizar])
+  // Mostra logo os últimos dados guardados no browser e atualiza por trás (a API demora 4 a 15 s)
+  useEffect(() => {
+    try { const s = localStorage.getItem('am-dados'); if (s) { const v = JSON.parse(s); if (v?.graficos && v?.editores && v?.departamentos) setDados(v) } } catch { /* */ }
+    atualizar()
+  }, [atualizar])
 
   // As decisões do dia ficam guardadas no browser até gravar (não se perdem ao atualizar)
   useEffect(() => {
