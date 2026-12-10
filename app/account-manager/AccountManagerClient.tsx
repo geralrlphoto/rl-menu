@@ -29,6 +29,65 @@ type Dados = {
   whatsapp: { cliente: string; dias: number }[]
   tarefas: { titulo: string; dias: number }[]
   objetivos: { id: string; label: string; target: number; atual: number | null }[]
+  editores: Editor[]
+}
+type Editor = { nome: string; telefone: string | null; trabalhos: { dept: string; cliente: string; data: string; fase: string; dias: number | null }[] }
+
+function mensagemEditor(e: Editor, hoje: string) {
+  const primeiro = e.nome.trim().split(/\s+/)[0]
+  const nomeP = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase()
+  const dia = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00Z').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })
+  const prazoDe = (d: number | null) => {
+    if (d === null) return ''
+    const iso = new Date(new Date(hoje + 'T12:00:00Z').getTime() + d * 86400000).toISOString()
+    return d < 0 ? `, o prazo era ${dia(iso)}` : `, prazo ${dia(iso)}`
+  }
+  const linhas = e.trabalhos.map((t, i) => `${i + 1}. ${t.cliente} (casamento a ${dia(t.data)}): ${t.fase}${prazoDe(t.dias)}`)
+  return `Olá ${nomeP}, tudo bem?\n\nPonto de situação das edições contigo:\n\n${linhas.join('\n')}\n\nConsegues dizer-me em que ponto está cada um e quando contas entregar?\n\nUm abraço grande,\nRL PhotoVideo\nVisite-nos: www.rlphotovideo.pt`
+}
+const telWa = (t: string | null) => {
+  const d = (t ?? '').replace(/\D/g, '')
+  return !d ? null : d.length === 9 ? `351${d}` : d.startsWith('00') ? d.slice(2) : d
+}
+
+function PedirEditores({ editores, hoje }: { editores: Editor[]; hoje: string }) {
+  const chave = `am-editores-${hoje}`
+  const [textos, setTextos] = useState<Record<string, string>>({})
+  const [enviados, setEnviados] = useState<Record<string, boolean>>({})
+  const [aberto, setAberto] = useState<string | null>(null)
+  useEffect(() => { try { setEnviados(JSON.parse(localStorage.getItem(chave) ?? '{}')) } catch { /* */ } }, [chave])
+  const marcar = (nome: string) => setEnviados(v => { const n = { ...v, [nome]: true }; localStorage.setItem(chave, JSON.stringify(n)); return n })
+  if (!editores.length) return <p className="mt-5 text-white/55 text-[15px]">Nenhum editor com trabalhos em aberto.</p>
+  return (
+    <div className="mt-5 space-y-2.5">
+      {editores.map(e => {
+        const texto = textos[e.nome] ?? mensagemEditor(e, hoje)
+        const tel = telWa(e.telefone)
+        const depts = [...new Set(e.trabalhos.map(t => t.dept))].join(' e ')
+        return (
+          <div key={e.nome} className="am-linha">
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="min-w-0 flex-1">
+                <p className="text-[17px] font-medium">{e.nome}</p>
+                <p className="text-[14px] text-white/60">{e.trabalhos.length} trabalho{e.trabalhos.length > 1 ? 's' : ''} em aberto · {depts}{e.trabalhos.some(t => t.dias !== null && t.dias < 0) ? ' · com atrasos' : ''}</p>
+              </div>
+              <button onClick={() => setAberto(a => a === e.nome ? null : e.nome)} className="am-nota-btn">{aberto === e.nome ? 'Fechar' : 'Ver mensagem'}</button>
+              {tel ? (
+                <a href={`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer" onClick={() => marcar(e.nome)}
+                  className="rounded-full px-4 py-2 text-[14px] font-semibold" style={enviados[e.nome] ? { background: 'rgba(255,255,255,.14)', color: '#fff' } : { background: LIMA, color: '#1d241d' }}>
+                  {enviados[e.nome] ? 'Pedido hoje ✓' : 'Pedir no WhatsApp'}
+                </a>
+              ) : <span className="text-[13px] text-amber-200">Sem telefone na ficha</span>}
+            </div>
+            {aberto === e.nome && (
+              <textarea value={texto} onChange={ev => setTextos(v => ({ ...v, [e.nome]: ev.target.value }))} rows={Math.min(16, texto.split('\n').length + 1)}
+                className="w-full mt-3 rounded-[16px] bg-white/[0.08] border border-white/20 focus:border-white/50 outline-none px-3.5 py-2.5 text-[14.5px] text-white" />
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 type Decisao = 'tratado' | 'por_tratar' | 'faz_tu' | 'eu_faco'
@@ -240,7 +299,7 @@ export default function AccountManagerClient() {
   function limpar() { setRespostas({}); setOutros(''); setEstado('') }
 
   const d = dados
-  const FILTROS = ['Tudo', 'Prioridades', 'Fotografia', 'Vídeo', 'Leads', 'Convidados', 'Equipas', 'Tarefas']
+  const FILTROS = ['Tudo', 'Prioridades', 'Editores', 'Fotografia', 'Vídeo', 'Leads', 'Convidados', 'Equipas', 'Tarefas']
   const ver = (t: string) => filtro === 'Tudo' || filtro === t
   const objFat = d?.objetivos.find(o => /fatura/i.test(o.id))
   const objCas = d?.objetivos.find(o => /casamento/i.test(o.id))
@@ -347,6 +406,19 @@ export default function AccountManagerClient() {
             {/* ── Tópicos ──────────────────────────────────────────── */}
             <div className="grid lg:grid-cols-2 gap-6 mt-10 items-start">
               {ver('Prioridades') && <Topico id="Prioridades" sobre="Análise do Account Manager" titulo="Prioridades" contador={String(topicos.prioridades.length)} itens={topicos.prioridades} respostas={respostas} mudar={mudar} />}
+              {ver('Editores') && (
+                <section id="Editores" className={`${vidro} p-6 sm:p-8 scroll-mt-24`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[12px] tracking-[0.25em] uppercase text-white/55">Fotografia e vídeo</p>
+                      <h2 className="text-white text-[30px] sm:text-[36px] font-light leading-tight mt-1">Pedir ponto aos editores</h2>
+                      <p className="text-[14.5px] text-white/60 mt-2">Uma mensagem por editor com todos os trabalhos dele. Abre o WhatsApp com o texto pronto; só tens de carregar em enviar.</p>
+                    </div>
+                    <p className="text-white text-[40px] font-light leading-none shrink-0">{d.editores.length}</p>
+                  </div>
+                  <PedirEditores editores={d.editores} hoje={d.hoje} />
+                </section>
+              )}
               {ver('Fotografia') && (
                 <Topico id="Fotografia" sobre="Departamento" titulo="Fotografia" contador={String(topicos.fotografia.length)} itens={topicos.fotografia} respostas={respostas} mudar={mudar}>
                   <Fita titulo="Entregues nos últimos 30 dias" itens={d.departamentos.fotografia.entregues.map(e => ({ nome: e.cliente, sub: dataPT(e.em), link: e.link }))} />

@@ -182,7 +182,7 @@ export async function GET(req: NextRequest) {
     refs.length ? sb.from('evento_equipa').select('referencia, fotografo, videografo').in('referencia', refs) : Promise.resolve({ data: [] as any[] }),
     refs.length ? sb.from('freelancer_casamentos').select('referencia, freelancer_id, data_confirmada, indisponivel, data_confirmada_videografo, indisponivel_videografo').in('referencia', refs) : Promise.resolve({ data: [] as any[] }),
     sb.from('freelancer_valores').select('freelancer_id, servico, valor_servico, kms, valor_ao_km'),
-    sb.from('freelancers').select('id, nome, status'),
+    sb.from('freelancers').select('id, nome, status, contato'),
   ])
   const eqPorRef = new Map((eqs ?? []).map((q: any) => [q.referencia, q]))
   const flPorNome = new Map((freelancers ?? []).map((f: any) => [norm(f.nome), f]))
@@ -254,6 +254,21 @@ export async function GET(req: NextRequest) {
         .map(p => ({ cliente: p.cliente, em: p.entregueEm, link: fichaDe(p) })),
     },
   }
+  // Trabalhos em aberto por editor (para o pedido de ponto de situação por WhatsApp)
+  const porEditor = new Map<string, { nome: string; telefone: string | null; trabalhos: { dept: string; cliente: string; data: string; fase: string; dias: number | null }[] }>()
+  const juntar = (dept: string, p: any, fase: string) => {
+    for (const nomeEd of (p.editores ?? []) as string[]) {
+      const fl: any = flPorNome.get(norm(nomeEd))
+      const k = norm(nomeEd)
+      if (!porEditor.has(k)) porEditor.set(k, { nome: fl?.nome ?? nomeEd, telefone: fl?.contato ?? null, trabalhos: [] })
+      porEditor.get(k)!.trabalhos.push({ dept, cliente: p.cliente, data: p.data, fase, dias: typeof p.diasPrazo === 'number' ? p.diasPrazo : null })
+    }
+  }
+  for (const p of projFoto) if (p.fase === 'edicao') juntar('Fotografia', p, 'edição das fotos')
+  for (const p of (video?.projetos ?? []) as any[]) if (['Aguardar', 'Em Edição', 'Em Revisão'].includes(p.fase)) juntar('Vídeo', p, p.fase === 'Aguardar' ? 'filme por começar' : p.fase === 'Em Edição' ? 'filme em edição' : 'filme em revisão')
+  const editores = [...porEditor.values()].map(e => ({ ...e, trabalhos: e.trabalhos.sort((a, b) => (a.dias ?? 999) - (b.dias ?? 999)) }))
+    .sort((a, b) => b.trabalhos.length - a.trabalhos.length)
+
   const ATIVOS = ['Por Contactar', 'Contactado', 'Negociação', 'Reunião Agendada']
   const lr = (leadsRecentes ?? []).filter(l => !/teste/i.test(l.nome ?? ''))
   const lead = (l: any) => ({
@@ -270,7 +285,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
-    ok: true, hoje, atualizado: new Date().toISOString(), departamentos, leads: leadsOut,
+    ok: true, hoje, atualizado: new Date().toISOString(), departamentos, leads: leadsOut, editores,
     whatsapp: (wa ?? []).map(w => ({ cliente: w.cliente, dias: diasEntre(w.data_mensagem ?? w.created_at, hoje) })),
     tarefas: (tarefas ?? []).map(t => ({ titulo: t.titulo, dias: diasEntre(hoje, t.data_prazo) })),
     resumo: {
