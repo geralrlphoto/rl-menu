@@ -44,10 +44,12 @@ type Item = {
   artigoId?: string; aprovado?: boolean; corpo?: string
   /** stories do podcast: aprovação do Rui (tabela social_aprovacoes) e o que eu agendei */
   aprovavel?: boolean; agendadoPara?: string; musica?: string
+  /** decisão do Rui no calendário: aprovado, ou não aprovado com as alterações que quer */
+  decisao?: 'aprovado' | 'recusado'; alteracoes?: string; alteracoesFeitas?: string
 }
 
 /** Aprovações de itens que não vivem na BD (stories do podcast), por item_id. */
-export type Aprovacao = { item_id: string; approved_at: string; agendado_para: string | null; musica: string | null }
+export type Aprovacao = { item_id: string; approved_at: string; agendado_para: string | null; musica: string | null; decisao?: 'aprovado' | 'recusado'; alteracoes?: string | null; alteracoes_feitas_em?: string | null }
 
 const TIPO: Record<Tipo, { nome: string; cor: string }> = {
   reel: { nome: 'Reel', cor: '#d8be93' },
@@ -159,6 +161,8 @@ function Chip({ it, onClick, fase, apagado }: { it: Item; onClick: () => void; f
       <span className="font-semibold" style={{ color: corMarca(contaDoItem(it)) }}>{it.post?.sugestao ? `Sugestão · ${t.nome}` : t.nome}</span>
       {fase && (!fixa || it.imagens.length > 0) && <span className="float-right mt-[3px] w-2 h-2 rounded-full" style={{ background: COR_FASE[fase] }} title={FASES.find(f => f.k === fase)!.nome} />}
       {it.estado === 'publicado' && <span className="ml-1 text-white">✓</span>}
+      {it.decisao === 'aprovado' && it.estado !== 'publicado' && <span className="ml-1 rounded bg-[#4ade80]/20 px-1 text-[9px] font-semibold uppercase tracking-wider text-[#4ade80]">Aprovado</span>}
+      {it.decisao === 'recusado' && <span className={`ml-1 rounded px-1 text-[9px] font-semibold uppercase tracking-wider ${it.alteracoesFeitas ? 'bg-[#7cb7ff]/20 text-[#7cb7ff]' : 'bg-[#ff8a8a]/20 text-[#ff8a8a]'}`}>{it.alteracoesFeitas ? 'Alterado' : 'Alterar'}</span>}
       <span className="block truncate text-white/70">{(it.comVideo || it.imagens[0]?.endsWith('.mp4')) && <span className="mr-1 rounded bg-white/15 px-1 text-[9px] font-semibold uppercase tracking-wider text-white">Vídeo</span>}{it.titulo}</span>
     </button>
   )
@@ -299,31 +303,53 @@ function AprovarBlog({ it }: { it: Item }) {
 }
 
 // Stories do podcast: o Rui aprova aqui; eu agendo no Instagram da RL às 10:00 ou às 15:00, com música a condizer.
-function AprovarStory({ it }: { it: Item }) {
-  const [ok, setOk] = useState(!!it.aprovado)
+// Aprovar / Não aprovar (com as alterações que o Rui quer). Grava em social_aprovacoes.
+function Decisao({ it }: { it: Item }) {
+  const [dec, setDec] = useState<'aprovado' | 'recusado' | null>(it.decisao ?? null)
+  const [txt, setTxt] = useState(it.alteracoes ?? '')
+  const [escrever, setEscrever] = useState(false)
   const [a, setA] = useState(false)
-  const mudar = async (aprovar: boolean) => {
-    setA(true)
+  const [msg, setMsg] = useState('')
+  const guardar = async (d: 'aprovado' | 'recusado' | null, alteracoes?: string) => {
+    if (d === 'recusado' && !alteracoes?.trim()) { setMsg('Escreve o que queres mudar.'); return }
+    setA(true); setMsg('')
     const r = await fetch('/api/social-aprovacoes', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item_id: it.id, aprovar }) }).catch(() => null)
-    if (r?.ok) setOk(aprovar)
+      body: JSON.stringify({ item_id: it.id, decisao: d, alteracoes }) }).then(r => r.json()).catch(() => null)
+    if (r?.ok) { setDec(d); setEscrever(false); if (d !== 'recusado') setTxt('') } else setMsg(r?.error ?? 'Não consegui guardar.')
     setA(false)
   }
   const quando = it.agendadoPara ? new Date(it.agendadoPara) : null
+  const BT = 'rounded-full px-6 py-2.5 text-[11.5px] font-semibold tracking-[0.18em] uppercase disabled:opacity-40 transition-colors'
   return (
-    <Bloco titulo="Aprovação">
-      {quando ? <p className="text-[#4ade80]">Agendada no Instagram da RL para {quando.getDate()} de {MESES[quando.getMonth()]} às {String(quando.getHours()).padStart(2, '0')}:{String(quando.getMinutes()).padStart(2, '0')}{it.musica ? `, com «${it.musica}»` : ''}.</p>
-      : ok ? <>
-        <p className="text-[#4ade80]">Aprovada. Sem música: eu agendo-a no Instagram da RL para as 10:00 ou as 15:00. Se escolheres música em baixo, faço o vídeo de 15 s e agendas tu.</p>
-        <button type="button" disabled={a} onClick={() => mudar(false)} className="mt-2 text-[11px] text-white/45 underline underline-offset-4">Anular aprovação</button>
-      </> : <>
-        <p>Aprova só a imagem e eu agendo-a (Instagram da RL, 10:00 ou 15:00). Ou escolhe música em baixo para eu fazer o vídeo de 15 s, e agendas tu.</p>
-        <button type="button" disabled={a} onClick={() => mudar(true)}
-          className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-50">
-          {a ? 'A guardar…' : 'Aprovar story'}
-        </button>
-      </>}
-    </Bloco>
+    <div>
+      <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]/80">A tua decisão</p>
+      {quando && <p className="mt-2 text-[14px] text-[#4ade80]">Agendada para {quando.getDate()} de {MESES[quando.getMonth()]} às {String(quando.getHours()).padStart(2, '0')}:{String(quando.getMinutes()).padStart(2, '0')}{it.musica ? `, com «${it.musica}»` : ''}.</p>}
+      {dec === 'aprovado' && !escrever && <p className="mt-2 text-[15px] text-[#4ade80]">Aprovado.{it.aprovavel && !quando ? ' Sem música, eu agendo-a no Instagram da RL (10:00 ou 15:00); com música, faço o vídeo e agendas tu.' : ' Pronto para agendar.'}</p>}
+      {dec === 'recusado' && !escrever && (
+        <div className="mt-2 rounded-xl border border-[#ff8a8a]/30 bg-[#ff8a8a]/[0.06] p-3">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-[#ff8a8a]">{it.alteracoesFeitas ? 'Alterações feitas: vê de novo' : 'Não aprovado: alterações pedidas'}</p>
+          <p className="mt-1 whitespace-pre-line text-[14px] text-white/85">{txt}</p>
+        </div>
+      )}
+      {escrever && (
+        <div className="mt-3">
+          <textarea value={txt} onChange={e => setTxt(e.target.value)} rows={4} autoFocus placeholder="O que queres mudar? Ex.: tira a frase do fim, usa outra foto, o título mais curto…"
+            className="w-full rounded-xl border border-white/15 bg-white/[0.04] p-3 text-[14px] text-white placeholder:text-white/30 outline-none focus:border-[#ff8a8a]/60" />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={a} onClick={() => guardar('recusado', txt)} className={`${BT} bg-[#ff8a8a] text-[#1a0f0f] hover:bg-[#ff9f9f]`}>{a ? 'A guardar…' : 'Enviar alterações'}</button>
+            <button type="button" disabled={a} onClick={() => { setEscrever(false); setTxt(it.alteracoes ?? '') }} className={`${BT} border border-white/20 text-white/70`}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {!escrever && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {dec !== 'aprovado' && <button type="button" disabled={a} onClick={() => guardar('aprovado')} className={`${BT} bg-[#4ade80] text-[#0b1a10] hover:bg-[#6ee79a]`}>✓ Aprovar</button>}
+          <button type="button" disabled={a} onClick={() => setEscrever(true)} className={`${BT} border border-[#ff8a8a]/60 text-[#ff8a8a] hover:bg-[#ff8a8a]/10`}>{dec === 'recusado' ? 'Editar alterações' : '✕ Não aprovar'}</button>
+          {dec && <button type="button" disabled={a} onClick={() => guardar(null)} className="px-2 text-[11px] text-white/45 underline underline-offset-4">Limpar decisão</button>}
+        </div>
+      )}
+      {msg && <p className="mt-2 text-[13px] text-[#ff8a8a]">{msg}</p>}
+    </div>
   )
 }
 
@@ -547,6 +573,9 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
         </div>
 
         {it.data && <div className="mt-5"><Fases it={it} marcado={marcado} marcar={marcar} /></div>}
+        {it.tipo !== 'blog' && it.tipo !== 'newsletter' && it.estado !== 'publicado' && marcado !== 'publicado' && (
+          <div className={`mt-4 ${CARD}`}><Decisao key={`dc-${it.id}`} it={it} /></div>
+        )}
 
         {/* Destaque: o ficheiro para publicar */}
         <div className={`mt-5 ${CARD} grid gap-6 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] items-start`}>
@@ -585,11 +614,8 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
         </div>
 
         {/* Aprovações */}
-        {((it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado') || (it.aprovavel && !it.comVideo)) && (
-          <div className={`mt-4 ${CARD}`}>
-            {it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado' && <AprovarBlog it={it} />}
-            {it.aprovavel && !it.comVideo && <AprovarStory it={it} />}
-          </div>
+        {it.tipo === 'blog' && it.artigoId && it.estado !== 'publicado' && (
+          <div className={`mt-4 ${CARD}`}><AprovarBlog it={it} /></div>
         )}
 
         {/* Plano do post */}
@@ -659,10 +685,14 @@ export default function CalendarioComunicacao({ extras = [], aprovacoes = [], es
 
   const fixos = useMemo(() => [
     ...itensFixos().map(it => {
-      const ap = it.aprovavel ? aprovacoes.find(x => x.item_id === it.id) : undefined
+      const ap = aprovacoes.find(x => x.item_id === it.id)
       const v = videos[it.id]
-      const it2 = v ? { ...it, imagens: [v, ...it.imagens], comVideo: true } : it
-      return ap ? { ...it2, aprovado: true, agendadoPara: ap.agendado_para ?? undefined, musica: ap.musica ?? undefined } : it2
+      const it2: Item = v ? { ...it, imagens: [v, ...it.imagens], comVideo: true } : it
+      if (!ap) return it2
+      const dec = { decisao: ap.decisao ?? 'aprovado', alteracoes: ap.alteracoes ?? undefined, alteracoesFeitas: ap.alteracoes_feitas_em ?? undefined } as const
+      return it.aprovavel && dec.decisao === 'aprovado'
+        ? { ...it2, ...dec, aprovado: true, agendadoPara: ap.agendado_para ?? undefined, musica: ap.musica ?? undefined }
+        : { ...it2, ...dec }
     }),
     ...extras.filter(e => e.data).map(e => ({ ...e, data: e.data as string, imagens: [] as string[] })),
     ...extras.filter(e => e.tipo === 'blog' && e.data && (e.estado !== 'publicado' || e.storyImg)).map((e): Item => ({

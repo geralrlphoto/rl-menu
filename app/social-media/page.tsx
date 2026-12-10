@@ -46,7 +46,7 @@ async function extras(): Promise<Extra[]> {
 async function aprovacoes(): Promise<Aprovacao[]> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return []
-  const { data } = await createClient(url, key).from('social_aprovacoes').select('item_id, approved_at, agendado_para, musica')
+  const { data } = await createClient(url, key).from('social_aprovacoes').select('item_id, approved_at, agendado_para, musica, decisao, alteracoes, alteracoes_feitas_em')
   return (data ?? []) as Aprovacao[]
 }
 
