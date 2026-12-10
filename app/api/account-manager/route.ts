@@ -70,6 +70,11 @@ export async function GET(req: NextRequest) {
     sb.from('objetivos').select('id, label, target, ano').eq('ano', ano),
     sb.from('account_manager_notas').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
+  const d30 = daqui(-30)
+  const { data: leadsRecentes } = await sb.from('crm_contacts')
+    .select('id, nome, status, data_entrada, data_casamento, proxima_acao_data, reuniao_data, status_updated_at, data_fecho, valor_proposto, valor_fechado')
+    .or(`data_entrada.gte.${d30},status_updated_at.gte.${d30}T00:00:00,status.in.("Por Contactar","Contactado","Negociação","Reunião Agendada")`)
+    .order('data_entrada', { ascending: false })
 
   const urgentes: Alerta[] = []
 
@@ -229,8 +234,45 @@ export async function GET(req: NextRequest) {
     return { id: o.id, label: o.label, target: Number(o.target), atual, fonte: /fatura/i.test(o.id) ? 'Soma dos valores dos eventos do ano na app (os eventos sem valor preenchido contam 0)' : 'Eventos do ano marcados como casamento' }
   })
 
+  // ── Departamentos e leads (para os tópicos da reunião) ───────────────────
+  const fichaDe = (p: any) => `/eventos-2026/${p.fichaId ?? p.id}`
+  const departamentos = {
+    fotografia: {
+      aFazer: projFoto.filter(p => p.fase !== 'entregue').map(p => ({
+        cliente: p.cliente, data: p.data, fase: FASE_FOTO[p.fase] ?? p.fase, dias: p.diasPrazo ?? null,
+        editores: p.editores ?? [], alertaOff: !!p.alertaOff, link: fichaDe(p),
+      })).sort((a, b) => (a.dias ?? 999) - (b.dias ?? 999)),
+      entregues: projFoto.filter(p => p.fase === 'entregue' && String(p.enviadas?.entregue ?? '').slice(0, 10) >= d30)
+        .map(p => ({ cliente: p.cliente, em: String(p.enviadas.entregue).slice(0, 10), link: fichaDe(p) })),
+    },
+    video: {
+      aFazer: ((video?.projetos ?? []) as any[]).filter(p => !['Entregue', 'Sem registo'].includes(p.fase)).map(p => ({
+        cliente: p.cliente, data: p.data, fase: p.fase, dias: typeof p.diasPrazo === 'number' ? p.diasPrazo : null,
+        editores: p.editores ?? [], link: fichaDe(p),
+      })).sort((a, b) => (a.dias ?? 999) - (b.dias ?? 999)),
+      entregues: ((video?.projetos ?? []) as any[]).filter(p => p.fase === 'Entregue' && (p.entregueEm ?? '') >= d30)
+        .map(p => ({ cliente: p.cliente, em: p.entregueEm, link: fichaDe(p) })),
+    },
+  }
+  const ATIVOS = ['Por Contactar', 'Contactado', 'Negociação', 'Reunião Agendada']
+  const lr = (leadsRecentes ?? []).filter(l => !/teste/i.test(l.nome ?? ''))
+  const lead = (l: any) => ({
+    id: l.id, nome: l.nome, status: l.status, entrada: l.data_entrada, casamento: l.data_casamento,
+    proxima: l.proxima_acao_data ?? l.reuniao_data ?? null, dias: l.data_entrada ? diasEntre(l.data_entrada, hoje) : null,
+    valor: Number(l.valor_fechado ?? l.valor_proposto ?? 0) || null, link: `/crm/${l.id}`,
+  })
+  const leadsOut = {
+    novas: lr.filter(l => l.data_entrada && l.data_entrada >= daqui(-7)).map(lead),
+    porContactar: lr.filter(l => l.status === 'Por Contactar').map(lead),
+    followUp: lr.filter(l => ATIVOS.includes(l.status) && l.status !== 'Por Contactar').map(lead),
+    fechadas: lr.filter(l => l.status === 'Fechou' && String(l.status_updated_at ?? l.data_fecho ?? '').slice(0, 10) >= d30).map(lead),
+    perdidas: lr.filter(l => ['NÃO FECHOU', 'Sem resposta', 'Encerrado'].includes(l.status) && String(l.status_updated_at ?? '').slice(0, 10) >= d30).map(lead),
+  }
+
   return NextResponse.json({
-    ok: true, hoje, atualizado: new Date().toISOString(),
+    ok: true, hoje, atualizado: new Date().toISOString(), departamentos, leads: leadsOut,
+    whatsapp: (wa ?? []).map(w => ({ cliente: w.cliente, dias: diasEntre(w.data_mensagem ?? w.created_at, hoje) })),
+    tarefas: (tarefas ?? []).map(t => ({ titulo: t.titulo, dias: diasEntre(hoje, t.data_prazo) })),
     resumo: {
       alto: urgentes.filter(u => u.nivel === 'alto').length,
       medio: urgentes.filter(u => u.nivel === 'medio').length,

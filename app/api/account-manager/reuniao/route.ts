@@ -26,16 +26,24 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ ok: true, reuniao: data ?? null })
 }
 
-// POST { nota_id, respostas: [{ titulo, resposta }], notas_livres }
+// POST { nota_id, respostas: [{ topico, titulo, decisao, resposta, link }], notas_livres }
+// decisao: 'tratado' | 'por_tratar' | 'faz_tu' | 'eu_faco' (botões da página)
+const DECISOES = ['tratado', 'por_tratar', 'faz_tu', 'eu_faco']
 export async function POST(req: NextRequest) {
   const bloqueio = exigeAdmin(req)
   if (bloqueio) return bloqueio
   const b = await req.json().catch(() => ({}))
-  const respostas = (Array.isArray(b.respostas) ? b.respostas : [])
-    .map((r: any) => ({ titulo: String(r?.titulo ?? '').slice(0, 300), resposta: String(r?.resposta ?? '').trim().slice(0, 4000) }))
-    .filter((r: { titulo: string }) => r.titulo)
+  const respostas = (Array.isArray(b.respostas) ? b.respostas : []).slice(0, 300)
+    .map((r: any) => ({
+      topico: String(r?.topico ?? '').slice(0, 80) || null,
+      titulo: String(r?.titulo ?? '').slice(0, 300),
+      decisao: DECISOES.includes(r?.decisao) ? r.decisao : null,
+      resposta: String(r?.resposta ?? '').trim().slice(0, 4000),
+      link: typeof r?.link === 'string' ? r.link.slice(0, 300) : null,
+    }))
+    .filter((r: { titulo: string; decisao: string | null; resposta: string }) => r.titulo && (r.decisao || r.resposta))
   const notas = String(b.notas_livres ?? '').trim().slice(0, 8000) || null
-  if (!respostas.some((r: { resposta: string }) => r.resposta) && !notas) {
+  if (!respostas.length && !notas) {
     return NextResponse.json({ error: 'A reunião não tem respostas.' }, { status: 400 })
   }
   const { data, error } = await db().from('account_manager_reunioes')
