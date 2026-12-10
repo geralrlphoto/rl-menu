@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /* Reunião por voz com o Account Manager, sem custos:
-   - a página lê o resumo e cada prioridade em voz alta (speechSynthesis do browser);
+   - a página mostra por escrito o resumo e cada prioridade (sem voz: o Rui não gosta da voz do browser);
    - o Rui responde a falar (reconhecimento de voz do Chrome, pt-PT);
    - no fim grava a ata em /api/account-manager/reuniao.
    Depois, no Claude Code, "lê a reunião" executa o que ficou decidido. */
@@ -20,7 +20,6 @@ export default function ReuniaoVoz({ notaId, resumo, prioridades, onFechar }: Pr
   const [passo, setPasso] = useState(-1)
   const [respostas, setRespostas] = useState<string[]>(() => prioridades.map(() => ''))
   const [notasLivres, setNotasLivres] = useState('')
-  const [aFalar, setAFalar] = useState(false)   // a página está a ler
   const [aOuvir, setAOuvir] = useState(false)   // o microfone está ligado
   const [parcial, setParcial] = useState('')
   const [estado, setEstado] = useState<'' | 'a gravar' | 'gravada' | 'erro'>('')
@@ -30,13 +29,6 @@ export default function ReuniaoVoz({ notaId, resumo, prioridades, onFechar }: Pr
   passoRef.current = passo
 
   const semVoz = typeof window !== 'undefined' && !('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)
-
-  const textoDoPasso = useCallback((p: number) => {
-    if (p === -1) return `Bom dia Rui. Vamos à reunião. ${resumo} Temos ${n} pontos. Em cada um, responde a falar e diz "seguinte" para avançar.`
-    if (p >= 0 && p < n) return `Ponto ${p + 1}. ${prioridades[p].titulo}. ${prioridades[p].detalhe ?? ''}`
-    if (p === n) return 'Mais alguma coisa que queiras que eu trate?'
-    return 'Reunião terminada. Grava a ata e diz-me no Claude Code: lê a reunião.'
-  }, [resumo, prioridades, n])
 
   const pararOuvir = useCallback(() => {
     try { recRef.current?.stop() } catch { /* já parado */ }
@@ -80,36 +72,20 @@ export default function ReuniaoVoz({ notaId, resumo, prioridades, onFechar }: Pr
     try { rec.start(); setAOuvir(true) } catch { /* já a ouvir */ }
   }, [semVoz, juntar, pararOuvir])
 
-  const falar = useCallback((p: number) => {
-    pararOuvir()
-    const s = window.speechSynthesis
-    s.cancel()
-    const u = new SpeechSynthesisUtterance(textoDoPasso(p))
-    const vozes = s.getVoices()
-    u.voice = vozes.find(v => v.lang === 'pt-PT') ?? vozes.find(v => v.lang?.startsWith('pt')) ?? null
-    u.lang = 'pt-PT'
-    u.rate = 1.02
-    u.onstart = () => setAFalar(true)
-    u.onend = () => { setAFalar(false); if (p <= n && passoRef.current === p) ouvir() }
-    u.onerror = () => setAFalar(false)
-    s.speak(u)
-  }, [textoDoPasso, ouvir, pararOuvir, n])
-
-  // Cada passo novo é lido em voz alta (as vozes do Chrome carregam com atraso)
+  // Sem voz (o Rui não quer a voz do browser): cada passo aparece por escrito
+  // e o microfone liga-se sozinho nos passos com resposta.
   useEffect(() => {
-    const s = window.speechSynthesis
-    const iniciar = () => falar(passo)
-    if (s.getVoices().length) { iniciar(); return }
-    const t = setTimeout(iniciar, 500)
+    pararOuvir()
+    if (passo < 0 || passo > n) return
+    const t = setTimeout(ouvir, 400)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passo])
 
-  useEffect(() => () => { window.speechSynthesis.cancel(); try { recRef.current?.stop() } catch { /* */ } }, [])
+  useEffect(() => () => { try { recRef.current?.stop() } catch { /* */ } }, [])
 
   async function gravar() {
     pararOuvir()
-    window.speechSynthesis.cancel()
     setEstado('a gravar')
     try {
       const r = await fetch('/api/account-manager/reuniao', {
@@ -136,7 +112,7 @@ export default function ReuniaoVoz({ notaId, resumo, prioridades, onFechar }: Pr
       <div className="max-w-3xl mx-auto px-6 py-10 sm:py-16 min-h-full flex flex-col">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[12px] font-medium tracking-[0.3em] uppercase" style={{ color: OURO }}>Reunião · Account Manager</p>
-          <button onClick={() => { window.speechSynthesis.cancel(); pararOuvir(); onFechar() }} className="text-white/45 hover:text-white text-[15px]">Fechar ✕</button>
+          <button onClick={() => { pararOuvir(); onFechar() }} className="text-white/45 hover:text-white text-[15px]">Fechar ✕</button>
         </div>
 
         {/* progresso */}
@@ -149,10 +125,10 @@ export default function ReuniaoVoz({ notaId, resumo, prioridades, onFechar }: Pr
 
         {/* orbe a falar / a ouvir */}
         <div className="flex justify-center mt-12">
-          <div className={`am-orbe ${aFalar ? 'am-fala' : aOuvir ? 'am-ouve' : ''}`} />
+          <div className={`am-orbe ${aOuvir ? 'am-ouve' : ''}`} />
         </div>
         <p className="text-center mt-5 text-[14px] tracking-[0.15em] uppercase text-white/45">
-          {aFalar ? 'A ler…' : aOuvir ? 'A ouvir-te… diz "seguinte" para avançar' : passo > n ? '' : 'Em pausa'}
+          {aOuvir ? 'A ouvir-te… diz "seguinte" para avançar' : passo === -1 ? 'Lê o resumo e carrega em Seguinte' : passo > n ? '' : 'Microfone desligado'}
         </p>
 
         <div className="mt-10">
@@ -188,7 +164,6 @@ export default function ReuniaoVoz({ notaId, resumo, prioridades, onFechar }: Pr
         <div className="mt-auto pt-10 flex flex-wrap gap-2.5 justify-center">
           {passo <= n && <>
             <button onClick={() => irPara(passo - 1)} disabled={passo === -1} className={`${pilula} border-white/15 text-white/70 hover:border-white/35`}>‹ Anterior</button>
-            <button onClick={() => falar(passo)} className={`${pilula} border-white/15 text-white/70 hover:border-white/35`}>Repetir</button>
             {!semVoz && (aOuvir
               ? <button onClick={pararOuvir} className={`${pilula} border-red-400/50 text-red-200`}>Parar microfone</button>
               : <button onClick={ouvir} className={`${pilula} border-[#C9A84C]/50 text-white`}>Falar</button>)}
