@@ -309,8 +309,8 @@ export const POSTS: Post[] = ([
     visual: 'Mesmo enquadramento do ep. 01 (a repetição é intencional). 2 planos de reuniões com noivos.',
     legenda: 'Contador 2027, episódio 02. Datas fechadas, uma perdida. E o que aprendi com isso.',
     cta: 'Sem pedido.',
-    stories: 'Sondagem: «Já escolheste um fornecedor só pelo preço?» Sim / Não (fundo pronto abaixo).',
-    storiesFicheiros: ['/instagram/stories/2026-12-03.jpg'],
+    stories: '4 cartões seguidos, publicar no telemóvel (a sondagem não dá no Business Suite). 1) Sondagem Sim / Não por baixo de «só pelo preço?». 2) «eu percebo.» 3) «esta semana perdi uma data» (liga ao reel). 4) «a pergunta certa não é quanto custa?»: menção ou link para o reel de hoje.',
+    storiesFicheiros: ['/instagram/stories/2026-12-03.jpg', '/instagram/stories/2026-12-03-2.jpg', '/instagram/stories/2026-12-03-3.jpg', '/instagram/stories/2026-12-03-4.jpg'],
     nota: 'Momento vulnerável (marca pessoal). Se a realidade mudar, regrava a frase do número.' },
 
   { data: '2026-12-13', tipo: 'reel', serie: 'Para noivos', ep: '', apareces: 'não', duracao: '21 s', pronto: true, funil: 'conversão',
