@@ -331,7 +331,7 @@ function AprovarStory({ it }: { it: Item }) {
 // O Rui ouve a música (YouTube), marca onde começa e carrega em «Fazer vídeo».
 // O vídeo é feito no PC (story_video/fazer_videos.py) e aparece aqui para descarregar.
 type Musica = { id: string; youtube_id: string; titulo: string | null; autor: string | null; livre: boolean | null; nota: string | null }
-type PedidoVideo = { item_id: string; musica_id: string | null; inicio_seg: number; estado: string; video_url: string | null; erro: string | null }
+type PedidoVideo = { item_id: string; musica_id: string | null; inicio_seg: number; duracao_seg?: number | null; estado: string; video_url: string | null; erro: string | null }
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const deMmss = (t: string) => { const p = t.trim().split(':').map(Number); if (p.some(isNaN)) return 0; return p.length === 2 ? p[0] * 60 + p[1] : p[0] }
 
@@ -342,6 +342,8 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
   const [pedido, setPedido] = useState<PedidoVideo | null>(null)
   const [sel, setSel] = useState<string>('')
   const [inicio, setInicio] = useState('0:00')
+  const [fim, setFim] = useState('')
+  const [durVideo, setDurVideo] = useState(0)
   const [agora, setAgora] = useState(0)
   const [tocar, setTocar] = useState(0)
   const [link, setLink] = useState('')
@@ -350,7 +352,11 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
   useEffect(() => {
     fetch('/api/social-musicas').then(r => r.json()).then(j => setMusicas(j.musicas ?? [])).catch(() => {})
     fetch(`/api/social-videos?item_id=${encodeURIComponent(it.id)}`).then(r => r.json()).then(j => {
-      if (j.pedido) { setPedido(j.pedido); if (j.pedido.musica_id) setSel(j.pedido.musica_id); setInicio(mmss(Number(j.pedido.inicio_seg) || 0)) }
+      if (j.pedido) {
+        setPedido(j.pedido); if (j.pedido.musica_id) setSel(j.pedido.musica_id)
+        const i0 = Number(j.pedido.inicio_seg) || 0; setInicio(mmss(i0))
+        if (Number(j.pedido.duracao_seg) > 0) setFim(mmss(i0 + Number(j.pedido.duracao_seg)))
+      }
     }).catch(() => {})
   }, [it.id])
   // tempo atual do leitor do YouTube (mensagens infoDelivery)
@@ -361,9 +367,19 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
     }
     window.addEventListener('message', f); return () => window.removeEventListener('message', f)
   }, [])
+  // duração do vídeo (quando a fonte é um vídeo nosso), para sugerir o fim do intervalo
+  useEffect(() => {
+    if (!deVideo || !imagem) return
+    const v = document.createElement('video'); v.preload = 'metadata'; v.src = imagem
+    v.onloadedmetadata = () => setDurVideo(Math.round(v.duration || 0))
+  }, [deVideo, imagem])
   if (!imagem) return null
   const m = musicas.find(x => x.id === sel)
   const ini = deMmss(inicio)
+  const alvo = deVideo ? (durVideo || 15) : 15
+  const fimS = fim.trim() ? deMmss(fim) : ini + alvo
+  const total = Math.round(fimS - ini)
+  const totalOk = total >= 3 && total <= 90
   const juntar = async () => {
     if (!link.trim()) return
     setA(true); setMsg('')
@@ -373,9 +389,10 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
   }
   const fazer = async () => {
     if (!m) return
+    if (!totalOk) { setMsg('O intervalo tem de ter entre 3 e 90 segundos.'); return }
     setA(true); setMsg('')
     const r = await fetch('/api/social-videos', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item_id: it.id, imagem, musica_id: m.id, inicio_seg: ini, duracao_seg: deVideo ? 0 : 15 }) }).then(r => r.json()).catch(() => null)
+      body: JSON.stringify({ item_id: it.id, imagem, musica_id: m.id, inicio_seg: ini, duracao_seg: total }) }).then(r => r.json()).catch(() => null)
     if (r?.ok) setPedido(r.pedido); else setMsg(r?.error ?? 'Não consegui guardar o pedido.')
     setA(false)
   }
@@ -384,7 +401,7 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
   return (
     <div className="mt-4">
       <div className="text-[14px] text-white/75 leading-relaxed">
-        <p>Escolhe a música, ouve, marca onde começa e carrega em <b className="text-white">Fazer vídeo</b>. {deVideo ? 'Eu junto a música ao vídeo, a partir desse ponto e durante o vídeo todo (os cliques ficam baixinhos por baixo).' : 'Eu faço o vídeo com a imagem desta story e esses 15 segundos de música.'}</p>
+        <p>Escolhe a música, ouve, marca onde começa e carrega em <b className="text-white">Fazer vídeo</b>. {deVideo ? 'Marca o início e o fim do intervalo: eu junto esse pedaço de música ao vídeo (os cliques ficam baixinhos por baixo).' : 'Marca o início e o fim do intervalo: eu faço o vídeo com a imagem desta story e esse pedaço de música.'}</p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
           <div>
@@ -414,16 +431,30 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
             {m ? <>
               <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
                 <iframe key={`${m.youtube_id}-${tocar}`} className="w-full h-full" allow="autoplay; encrypted-media"
-                  src={`https://www.youtube.com/embed/${m.youtube_id}?enablejsapi=1&rel=0${tocar ? `&autoplay=1&start=${Math.floor(ini)}&end=${Math.floor(ini) + 15}` : ''}`}
+                  src={`https://www.youtube.com/embed/${m.youtube_id}?enablejsapi=1&rel=0${tocar ? `&autoplay=1&start=${Math.floor(ini)}&end=${Math.ceil(fimS)}` : ''}`}
                   onLoad={e => { const w = (e.target as HTMLIFrameElement).contentWindow; const ping = () => w?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); ping(); setTimeout(ping, 800) }} />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <label className="text-[12px] text-white/50">Começa em</label>
-                <input value={inicio} onChange={e => setInicio(e.target.value)} className="w-[70px] rounded-full bg-white/[0.04] border border-white/15 px-3 py-1 text-[13px] text-white text-center" />
-                <span className="text-[12px] text-white/40">até {mmss(ini + 15)}</span>
-                <button type="button" onClick={() => setInicio(mmss(agora))} className="rounded-full border border-white/20 px-3 py-1 text-[10.5px] tracking-[0.12em] uppercase text-white/70">Usar {mmss(agora)}</button>
-                <button type="button" onClick={() => setTocar(t => t + 1)} className="rounded-full border border-white/20 px-3 py-1 text-[10.5px] tracking-[0.12em] uppercase text-white/70">▶ Ouvir os 15 s</button>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+                  <p className="text-[9.5px] tracking-[0.2em] uppercase text-white/40">Início</p>
+                  <input value={inicio} onChange={e => setInicio(e.target.value)} className="mt-1 w-full bg-transparent text-[20px] text-white outline-none" />
+                  <button type="button" onClick={() => setInicio(mmss(agora))} className="mt-1 text-[10.5px] tracking-[0.1em] uppercase text-[#d8be93]/80">Usar {mmss(agora)}</button>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+                  <p className="text-[9.5px] tracking-[0.2em] uppercase text-white/40">Fim</p>
+                  <input value={fim.trim() ? fim : mmss(fimS)} onChange={e => setFim(e.target.value)} className="mt-1 w-full bg-transparent text-[20px] text-white outline-none" />
+                  <button type="button" onClick={() => setFim(mmss(agora))} className="mt-1 text-[10.5px] tracking-[0.1em] uppercase text-[#d8be93]/80">Usar {mmss(agora)}</button>
+                </div>
+                <div className={`rounded-xl border p-2.5 ${totalOk ? 'border-[#d8be93]/40 bg-[#d8be93]/[0.06]' : 'border-[#ff8a8a]/50 bg-[#ff8a8a]/[0.06]'}`}>
+                  <p className="text-[9.5px] tracking-[0.2em] uppercase text-white/40">Total</p>
+                  <p className={`mt-1 text-[20px] ${totalOk ? 'text-[#d8be93]' : 'text-[#ff8a8a]'}`}>{total} s</p>
+                  {deVideo && durVideo > 0 && <button type="button" onClick={() => setFim(mmss(ini + durVideo))} className="mt-1 text-[10.5px] tracking-[0.1em] uppercase text-white/55">Igual ao vídeo ({durVideo} s)</button>}
+                </div>
               </div>
+              {deVideo && durVideo > 0 && totalOk && total !== durVideo && (
+                <p className="mt-2 text-[12px] text-white/50">{total < durVideo ? `O vídeo tem ${durVideo} s: a música acaba ${durVideo - total} s antes e desvanece; o resto fica só com os cliques.` : `O vídeo tem ${durVideo} s: corto a música no fim do vídeo.`}</p>
+              )}
+              <button type="button" onClick={() => setTocar(t => t + 1)} className="mt-2 rounded-full border border-white/20 px-3 py-1 text-[10.5px] tracking-[0.12em] uppercase text-white/70">▶ Ouvir o intervalo ({total} s)</button>
               {m.livre === false && <p className="mt-2 text-[12.5px] text-[#ff8a8a]/85">Música com direitos comerciais: o Instagram pode silenciar o vídeo ou dar aviso à conta.</p>}
               <button type="button" disabled={a} onClick={fazer}
                 className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-40">
@@ -441,7 +472,7 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
               <video src={pedido.video_url} controls playsInline className="w-[200px] rounded-lg border border-white/10" />
               <a href={pedido.video_url} download className="mt-2 inline-block text-[12px] text-[#d8be93] underline underline-offset-4">Descarregar o vídeo</a>
             </> : pedido.estado === 'erro' ? <p className="text-[13px] text-[#ff8a8a]">{pedido.erro || 'Não consegui fazer este vídeo.'}</p>
-            : <p className="text-[13px] text-[#d8be93]">Pedido guardado: {musicas.find(x => x.id === pedido.musica_id)?.titulo ?? 'música'} a partir de {mmss(Number(pedido.inicio_seg) || 0)}. Faço o vídeo e ele aparece aqui.</p>}
+            : <p className="text-[13px] text-[#d8be93]">Pedido guardado: {musicas.find(x => x.id === pedido.musica_id)?.titulo ?? 'música'} de {mmss(Number(pedido.inicio_seg) || 0)} a {mmss((Number(pedido.inicio_seg) || 0) + (Number(pedido.duracao_seg) || 15))}. Faço o vídeo e ele aparece aqui.</p>}
           </div>
         )}
       </div>
