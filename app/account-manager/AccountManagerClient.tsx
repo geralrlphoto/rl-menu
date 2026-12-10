@@ -62,8 +62,8 @@ function GraficoFaixa({ meses }: { meses: { mes: string; entradas: number; fecha
       {[...cima, ...baixo].map(([px, py], i) => <circle key={i} cx={px} cy={py} r="3.2" fill="#fff" />)}
       <line x1={ux} y1={uy} x2={ux} y2={yB + 28} stroke={LIMA} strokeWidth="1.6" />
       <circle cx={ux} cy={yB + 30} r="8" fill={LIMA} style={{ filter: `drop-shadow(0 0 8px ${LIMA})` }} />
-      <rect x={ux - 30} y={Math.max(2, uy + 6)} width="52" height="28" rx="14" fill={LIMA} />
-      <text x={ux - 4} y={Math.max(2, uy + 6) + 19} fill="#1d241d" fontSize="14" fontWeight="700" textAnchor="middle">{conv}%</text>
+      <rect x={ux - 64} y={Math.max(2, uy - 14)} width="52" height="28" rx="14" fill={LIMA} />
+      <text x={ux - 38} y={Math.max(2, uy - 14) + 19} fill="#1d241d" fontSize="14" fontWeight="700" textAnchor="middle">{conv}%</text>
       {meses.map((m, i) => (
         <text key={m.mes} x={x(i)} y={H - 6} fill={i === meses.length - 1 ? LIMA : 'rgba(255,255,255,.75)'} fontSize="14" textAnchor="middle">
           {MES_CURTO[Number(m.mes.slice(5, 7)) - 1]}
@@ -417,7 +417,7 @@ export default function AccountManagerClient() {
               <div className="flex flex-col">
                 <div className="relative">
                   <h1 className="text-[60px] sm:text-[96px] font-light leading-[0.92] tracking-[-0.01em]">PONTO DE<br />SITUAÇÃO</h1>
-                  <span className="am-tag absolute left-[300px] sm:left-[470px] top-3 sm:top-5 hidden sm:inline-block">Account Manager</span>
+                  <span className="am-tag whitespace-nowrap absolute left-[300px] sm:left-[440px] top-3 sm:top-6 hidden sm:inline-block">Account Manager</span>
                 </div>
                 <div className="am-cartao-escuro p-6 mt-6 flex-1">
                   <div className="flex items-center justify-between">
