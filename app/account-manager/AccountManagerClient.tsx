@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import ReuniaoVoz from './ReuniaoVoz'
 
 type Nivel = 'alto' | 'medio' | 'baixo'
 type Alerta = { area: string; titulo: string; detalhe: string; dias: number | null; nivel: Nivel; link: string | null }
@@ -23,7 +24,7 @@ type Dados = {
   fotosConvidados: { encomendas: Encomenda[]; pedidos: PedidoConv[]; galeriasAtrasadas: { cliente: string; data: string; dias: number; link: string }[] }
   equipas: Equipa[]
   objetivos: { id: string; label: string; target: number; atual: number | null; fonte: string }[]
-  nota: { created_at: string; resumo: string; prioridades: Prioridade[] } | null
+  nota: { id: string; created_at: string; resumo: string; prioridades: Prioridade[] } | null
 }
 
 const OURO = '#C9A84C'
@@ -63,6 +64,7 @@ export default function AccountManagerClient() {
   const [erro, setErro] = useState('')
   const [area, setArea] = useState<string>('Todas')
   const [copiado, setCopiado] = useState(false)
+  const [reuniao, setReuniao] = useState(false)
 
   const atualizar = useCallback(async () => {
     setACarregar(true)
@@ -107,6 +109,15 @@ export default function AccountManagerClient() {
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <Link href="/freelancers" className="text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ Voltar à Equipa</Link>
             <div className="flex flex-wrap items-center gap-2">
+              {dados?.nota && (
+                <button onClick={() => setReuniao(true)}
+                  className={`${pilula} text-black border border-[#C9A84C] shadow-[0_0_28px_-10px_rgba(201,168,76,0.8)]`} style={{ background: OURO }}>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" />
+                  </svg>
+                  Começar reunião
+                </button>
+              )}
               <button onClick={pedirAnalise}
                 className={`${pilula} text-white/80 border border-white/[0.16] hover:border-white/35 bg-[#0e0e0e]/80 backdrop-blur-md`}>
                 {copiado ? 'Copiado: cola no Claude Code' : 'Pedir análise ao Claude'}
@@ -349,6 +360,10 @@ export default function AccountManagerClient() {
           </>
         )}
       </div>
+
+      {reuniao && dados?.nota && (
+        <ReuniaoVoz notaId={dados.nota.id ?? null} resumo={dados.nota.resumo} prioridades={dados.nota.prioridades ?? []} onFechar={() => setReuniao(false)} />
+      )}
 
       <style>{`
         .am-cartao { transition: border-color .4s ease, box-shadow .4s ease, transform .4s cubic-bezier(.19,1,.22,1); }
