@@ -71,6 +71,17 @@ export async function GET(req: NextRequest) {
     sb.from('account_manager_notas').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ])
   const d30 = daqui(-30)
+  // Entradas e fechos de leads por mês (6 meses) e por dia (14 dias), para os gráficos do topo
+  const inicio6 = `${new Date(new Date(hoje + 'T12:00:00Z').setUTCMonth(new Date(hoje + 'T12:00:00Z').getUTCMonth() - 5)).toISOString().slice(0, 7)}-01`
+  const { data: leads6 } = await sb.from('crm_contacts').select('data_entrada, status').gte('data_entrada', inicio6)
+  const meses: { mes: string; entradas: number; fechadas: number }[] = []
+  for (let i = 5; i >= 0; i--) {
+    const dt = new Date(hoje.slice(0, 7) + '-15T12:00:00Z'); dt.setUTCMonth(dt.getUTCMonth() - i)
+    const m = dt.toISOString().slice(0, 7)
+    const doMes = (leads6 ?? []).filter(l => String(l.data_entrada).startsWith(m))
+    meses.push({ mes: m, entradas: doMes.length, fechadas: doMes.filter(l => l.status === 'Fechou').length })
+  }
+  const dias14 = Array.from({ length: 14 }, (_, i) => { const dia = daqui(i - 13); return { dia, n: (leads6 ?? []).filter(l => l.data_entrada === dia).length } })
   const { data: leadsRecentes } = await sb.from('crm_contacts')
     .select('id, nome, status, data_entrada, data_casamento, proxima_acao_data, reuniao_data, status_updated_at, data_fecho, valor_proposto, valor_fechado')
     .or(`data_entrada.gte.${d30},status_updated_at.gte.${d30}T00:00:00,status.in.("Por Contactar","Contactado","Negociação","Reunião Agendada")`)
@@ -289,7 +300,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
-    ok: true, hoje, atualizado: new Date().toISOString(), departamentos, leads: leadsOut, editores,
+    ok: true, hoje, atualizado: new Date().toISOString(), departamentos, leads: leadsOut, editores, graficos: { meses, dias14 },
     whatsapp: (wa ?? []).map(w => ({ cliente: w.cliente, dias: diasEntre(w.data_mensagem ?? w.created_at, hoje) })),
     tarefas: (tarefas ?? []).map(t => ({ titulo: t.titulo, dias: diasEntre(hoje, t.data_prazo) })),
     resumo: {

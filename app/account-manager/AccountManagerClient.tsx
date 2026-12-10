@@ -30,6 +30,47 @@ type Dados = {
   tarefas: { titulo: string; dias: number }[]
   objetivos: { id: string; label: string; target: number; atual: number | null }[]
   editores: Editor[]
+  graficos: { meses: { mes: string; entradas: number; fechadas: number }[]; dias14: { dia: string; n: number }[] }
+}
+
+const MES_CURTO = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+
+/* Gráfico de faixa tracejada (como o "Salary expectations" da referência):
+   linha de cima = leads que entraram, linha de baixo = as que fecharam. */
+function GraficoFaixa({ meses }: { meses: { mes: string; entradas: number; fechadas: number }[] }) {
+  const W = 520, H = 210, x0 = 70, x1 = 500, yT = 20, yB = 150
+  const max = Math.max(1, ...meses.map(m => m.entradas))
+  const x = (i: number) => x0 + (i * (x1 - x0)) / Math.max(1, meses.length - 1)
+  const y = (v: number) => yB - (v / max) * (yB - yT)
+  const cima = meses.map((m, i) => [x(i), y(m.entradas)] as const)
+  const baixo = meses.map((m, i) => [x(i), y(m.fechadas)] as const)
+  const faixa = `M${cima.map(p => p.join(',')).join(' L')} L${[...baixo].reverse().map(p => p.join(',')).join(' L')} Z`
+  const ult = meses[meses.length - 1]
+  const conv = ult && ult.entradas ? Math.round((ult.fechadas / ult.entradas) * 100) : 0
+  const [ux, uy] = cima[cima.length - 1] ?? [x1, yB]
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full mt-4" role="img" aria-label="Leads por mês">
+      <defs>
+        <pattern id="amTracejado" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,.75)" strokeWidth="1.6" />
+        </pattern>
+      </defs>
+      <text x="0" y={yT + 4} fill="rgba(255,255,255,.65)" fontSize="13">Entradas</text>
+      <text x="0" y={(yT + yB) / 2 + 4} fill="rgba(255,255,255,.65)" fontSize="13">Média</text>
+      <text x="0" y={yB + 4} fill="rgba(255,255,255,.65)" fontSize="13">Fechos</text>
+      <path d={faixa} fill="url(#amTracejado)" stroke="rgba(255,255,255,.9)" strokeWidth="1.4" />
+      {[...cima, ...baixo].map(([px, py], i) => <circle key={i} cx={px} cy={py} r="3.2" fill="#fff" />)}
+      <line x1={ux} y1={uy} x2={ux} y2={yB + 28} stroke={LIMA} strokeWidth="1.6" />
+      <circle cx={ux} cy={yB + 30} r="8" fill={LIMA} style={{ filter: `drop-shadow(0 0 8px ${LIMA})` }} />
+      <rect x={ux - 30} y={Math.max(2, uy + 6)} width="52" height="28" rx="14" fill={LIMA} />
+      <text x={ux - 4} y={Math.max(2, uy + 6) + 19} fill="#1d241d" fontSize="14" fontWeight="700" textAnchor="middle">{conv}%</text>
+      {meses.map((m, i) => (
+        <text key={m.mes} x={x(i)} y={H - 6} fill={i === meses.length - 1 ? LIMA : 'rgba(255,255,255,.75)'} fontSize="14" textAnchor="middle">
+          {MES_CURTO[Number(m.mes.slice(5, 7)) - 1]}
+        </text>
+      ))}
+    </svg>
+  )
 }
 type Editor = { nome: string; telefone: string | null; trabalhos: { dept: string; cliente: string; data: string; fase: string; dias: number | null }[] }
 
@@ -301,111 +342,155 @@ export default function AccountManagerClient() {
   const d = dados
   const FILTROS = ['Tudo', 'Prioridades', 'Editores', 'Fotografia', 'Vídeo', 'Leads', 'Convidados', 'Equipas', 'Tarefas']
   const ver = (t: string) => filtro === 'Tudo' || filtro === t
-  const objFat = d?.objetivos.find(o => /fatura/i.test(o.id))
-  const objCas = d?.objetivos.find(o => /casamento/i.test(o.id))
-  const pendentes = todos.length
 
   return (
     <div className="am-fundo min-h-screen text-white" style={{ fontFamily: "'Urbanist', system-ui, sans-serif" }}>
       <div className="max-w-[1480px] mx-auto px-4 sm:px-8 lg:px-10 pt-6 pb-40">
 
-        {/* ── Barra de topo ─────────────────────────────────────────── */}
-        <div className="flex items-center justify-between gap-3 flex-wrap">
+        {/* ── Barra de topo (como a referência: logótipo, pesquisa ao centro, ícones redondos) ── */}
+        <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <Link href="/freelancers" className="am-redondo" aria-label="Voltar">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+            <Link href="/freelancers" className="am-redondo am-redondo-escuro" aria-label="Voltar">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
             </Link>
-            <p className="text-[22px] tracking-[0.12em] font-medium">RL · ACCOUNT MANAGER</p>
+            <span className="am-logo">RL</span>
+            <p className="text-[24px] tracking-[0.08em] font-medium">ACCOUNT MANAGER</p>
           </div>
-          <div className="am-busca">
-            {FILTROS.map(f => <button key={f} onClick={() => setFiltro(f)} className={filtro === f ? 'am-busca-on' : ''}>{f}</button>)}
+          <div className="am-pesquisa">
+            <label className="am-campo">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+              <select value={filtro} onChange={e => setFiltro(e.target.value)}>
+                {FILTROS.map(f => <option key={f} value={f}>{f === 'Tudo' ? 'Todos os tópicos' : f}</option>)}
+              </select>
+            </label>
+            <span className="am-divisor" />
+            <label className="am-campo">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+              <span className="text-[16px] text-white/85 pr-6">{d ? dataPT(d.hoje) : 'Hoje'}</span>
+            </label>
+            <button onClick={() => document.getElementById('topicos')?.scrollIntoView({ behavior: 'smooth' })} className="am-procurar">Ver tópicos</button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <Link href="/social-media/whatsapp" className="am-redondo relative" title="WhatsApp por responder">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" /></svg>
+              {!!d?.whatsapp.length && <span className="am-ponto" />}
+            </Link>
             <button onClick={async () => { try { await navigator.clipboard.writeText('ponto de situação') } catch { /* */ } setCopiado(true); setTimeout(() => setCopiado(false), 5000) }}
-              className="am-pilula" title="Copia o comando para o Claude Code">{copiado ? 'Copiado ✓' : 'Pedir análise'}</button>
-            <button onClick={atualizar} disabled={aCarregar} className="am-redondo" title="Atualizar">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={aCarregar ? 'animate-spin' : ''}><path d="M4 4v6h6M20 20v-6h-6M5.5 15a7 7 0 0011.9 2.5L20 14M18.5 9A7 7 0 006.6 6.5L4 10" /></svg>
+              className="am-redondo" title={copiado ? 'Copiado: cola no Claude Code' : 'Pedir análise ao Claude'}>
+              {copiado
+                ? <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke={LIMA} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+                : <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>}
             </button>
+            <button onClick={atualizar} disabled={aCarregar} className="am-redondo" title="Atualizar">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={aCarregar ? 'animate-spin' : ''}><path d="M4 4v6h6M20 20v-6h-6M5.5 15a7 7 0 0011.9 2.5L20 14M18.5 9A7 7 0 006.6 6.5L4 10" /></svg>
+            </button>
+            <span className="am-contador" title="Tópicos respondidos">
+              {respondidos}
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+            </span>
           </div>
         </div>
 
         {erro && <p className="mt-6 text-red-100 bg-red-900/30 rounded-xl px-4 py-2">Erro: {erro}</p>}
-        {!d && !erro && <p className="mt-16 text-white/70 text-[18px]">A preparar a reunião…</p>}
+        {!d && !erro && (
+          <div className="mt-24 flex flex-col items-center gap-4 text-white/60">
+            <img src="/account-manager/camera.svg" alt="" className="w-28 am-flutua opacity-80" />
+            <p className="text-[15px] tracking-[0.3em] uppercase">A preparar a reunião…</p>
+          </div>
+        )}
 
-        {d && topicos && (
-          <>
-            {/* ── Hero ─────────────────────────────────────────────── */}
-            <div className="grid lg:grid-cols-[1.05fr_0.9fr_1fr] gap-6 mt-10 items-stretch">
+        {d && topicos && (() => {
+          const nFoto = d.departamentos.fotografia.aFazer.length
+          const nVideo = d.departamentos.video.aFazer.length
+          const nLeads = d.leads.porContactar.length + d.leads.followUp.length
+          const total = Math.max(1, nFoto + nVideo + nLeads)
+          const pct = (n: number) => `${Math.round((n / total) * 100)}%`
+          const abertos = [...d.departamentos.fotografia.aFazer, ...d.departamentos.video.aFazer].filter(p => p.dias !== null)
+          const atrasados = abertos.filter(p => (p.dias ?? 0) < 0).length
+          const indice = abertos.length ? (abertos.length - atrasados) / abertos.length : 1
+          const dias14 = d.graficos.dias14
+          const leads14 = dias14.reduce((s, x) => s + x.n, 0)
+          const maxDia = Math.max(1, ...dias14.map(x => x.n))
+          return (
+            <div className="grid lg:grid-cols-[1.05fr_0.95fr_1fr] gap-6 mt-10 items-stretch">
+              {/* coluna esquerda: título + gráfico */}
               <div className="flex flex-col">
-                <div className="flex items-start gap-4 flex-wrap">
-                  <h1 className="text-[64px] sm:text-[92px] font-light leading-[0.9] tracking-tight">PONTO DE<br />SITUAÇÃO</h1>
-                  <span className="am-tag mt-3">{dataPT(d.hoje)}</span>
+                <div className="relative">
+                  <h1 className="text-[60px] sm:text-[96px] font-light leading-[0.92] tracking-[-0.01em]">PONTO DE<br />SITUAÇÃO</h1>
+                  <span className="am-tag absolute left-[300px] sm:left-[470px] top-3 sm:top-5 hidden sm:inline-block">Account Manager</span>
                 </div>
-                <div className={`${vidro} !bg-white/[0.05] p-6 mt-6 flex-1`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-[22px] font-light">Resumo do dia</p>
-                    <span className="text-[13px] text-white/55">{d.nota ? horaPT(d.nota.created_at) : ''}</span>
+                <div className="am-cartao-escuro p-6 mt-6 flex-1">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[24px] font-light">Leads por mês</p>
+                    <Seta href="/crm" />
                   </div>
-                  <p className="mt-3 text-[16px] leading-relaxed text-white/80 whitespace-pre-line">{d.nota?.resumo ?? 'Sem análise escrita. Carrega em "Pedir análise" e cola no Claude Code.'}</p>
+                  <GraficoFaixa meses={d.graficos.meses} />
                 </div>
               </div>
 
-              {/* orbe central */}
-              <div className="flex flex-col items-center justify-center min-h-[360px]">
-                <div className="am-orbe-wrap">
-                  <div className="am-anel am-anel1" /><div className="am-anel am-anel2" />
-                  <div className="am-orbe">
-                    <p className="text-[76px] font-light leading-none">{pendentes}</p>
-                    <p className="text-[13px] tracking-[0.2em] uppercase text-white/75 mt-1">tópicos</p>
-                  </div>
+              {/* centro: objeto a flutuar */}
+              <div className="flex flex-col items-center justify-center min-h-[380px]">
+                <div className="am-palco">
+                  <img src="/account-manager/camera.svg" alt="" className="am-objeto" />
                 </div>
-                <p className="mt-8 text-[13px] tracking-[0.3em] uppercase text-white/75 flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: LIMA }} /> {respondidos} de {pendentes} respondidos
+                <div className="am-sombra" />
+                <p className="mt-5 text-[13px] tracking-[0.3em] uppercase text-white/75 flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: LIMA }} /> Passa o rato para acelerar
                 </p>
               </div>
 
+              {/* coluna direita: cartões de números */}
               <div className="flex flex-col gap-5">
                 <div className={`${vidro} p-6`}>
-                  <div className="flex items-center justify-between"><p className="text-[22px] font-light">Departamentos</p><Seta href="/edicao-video" /></div>
-                  <div className="grid grid-cols-3 gap-2 mt-4">
-                    {[
-                      { n: d.departamentos.fotografia.aFazer.length, t: 'Fotografia' },
-                      { n: d.departamentos.video.aFazer.length, t: 'Vídeo' },
-                      { n: d.leads.porContactar.length + d.leads.followUp.length, t: 'Leads' },
-                    ].map((k, i) => (
+                  <div className="flex items-center justify-between"><p className="text-[24px] font-light">Projetos em aberto</p><Seta href="/edicao-video" /></div>
+                  <div className="grid grid-cols-3 gap-2 mt-5">
+                    {[{ n: nFoto, t: 'Fotografia' }, { n: nVideo, t: 'Vídeo' }, { n: nLeads, t: 'Leads' }].map((k, i) => (
                       <div key={k.t} className={i === 2 ? 'text-right' : i === 1 ? 'text-center' : ''}>
-                        <p className="text-[44px] font-light leading-none">{k.n}</p>
-                        <p className="text-[13px] mt-1" style={{ color: i === 0 ? LIMA : 'rgba(255,255,255,.7)' }}>{k.t}</p>
+                        <p className="am-numero text-[46px]">{k.n}<sup>{pct(k.n)}</sup></p>
+                        <p className="text-[14px] mt-1" style={{ color: i === 0 ? LIMA : 'rgba(255,255,255,.65)' }}>{k.t}</p>
                       </div>
                     ))}
                   </div>
                   <div className="am-segmento am-segmento-grande mt-5">
-                    {['Fotografia', 'Vídeo', 'Leads'].map(t => <button key={t} onClick={() => { setFiltro(t); document.getElementById(t)?.scrollIntoView({ behavior: 'smooth' }) }} className={filtro === t ? 'am-seg-on' : ''}>{t}</button>)}
+                    {['Fotografia', 'Vídeo', 'Leads'].map(t => (
+                      <button key={t} onClick={() => { setFiltro(t); setTimeout(() => document.getElementById(t)?.scrollIntoView({ behavior: 'smooth' }), 50) }}
+                        className={filtro === t || (filtro === 'Tudo' && t === 'Fotografia') ? 'am-seg-on' : ''}>{t}</button>
+                    ))}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-5">
-                  <div className={`${vidro} p-5`}>
-                    <p className="text-[18px] font-light">Entregues</p>
-                    <p className="text-[46px] font-light leading-none mt-3">{d.departamentos.fotografia.entregues.length + d.departamentos.video.entregues.length}<sup className="text-[12px] ml-1 text-white/70">30 d</sup></p>
-                    <p className="text-[13px] text-white/65 mt-2">{d.departamentos.fotografia.entregues.length} fotos · {d.departamentos.video.entregues.length} vídeos</p>
+                <div className="grid grid-cols-2 gap-5 flex-1">
+                  <div className={`${vidro} p-5 flex flex-col`}>
+                    <div className="flex items-center justify-between"><p className="text-[22px] font-light">Índice RL</p><Seta /></div>
+                    <p className="am-numero text-[48px] mt-3">{indice.toFixed(2).replace('.', ',')}<sup>{atrasados} atras.</sup></p>
+                    <div className="mt-auto">
+                      <div className="flex justify-between text-[14px] text-white/65"><span>No prazo</span><span>Atrasados</span></div>
+                      <div className="am-trilho mt-2"><span style={{ left: `calc(${(1 - indice) * 100}% - 7px)` }} /></div>
+                    </div>
                   </div>
-                  <div className={`${vidro} p-5`}>
-                    <p className="text-[18px] font-light">Objetivos</p>
-                    <p className="text-[46px] font-light leading-none mt-3">{objCas?.atual ?? '—'}<sup className="text-[12px] ml-1 text-white/70">/{objCas?.target ?? '?'}</sup></p>
-                    <div className="am-barras mt-3">
-                      {Array.from({ length: 12 }).map((_, i) => {
-                        const pct = objFat?.atual && objFat.target ? objFat.atual / objFat.target : 0
-                        return <span key={i} style={{ height: `${30 + ((i * 37) % 60)}%`, background: i / 12 < pct ? LIMA : 'rgba(255,255,255,.85)' }} />
-                      })}
+                  <div className={`${vidro} p-5 flex flex-col`}>
+                    <div className="flex items-center justify-between"><p className="text-[22px] font-light">Leads</p><Seta href="/crm" /></div>
+                    <p className="am-numero text-[48px] mt-3">{leads14}<sup>14 dias</sup></p>
+                    <div className="am-barras mt-auto">
+                      {dias14.map((x, i) => (
+                        <span key={x.dia} title={`${x.dia}: ${x.n}`}
+                          style={{ height: `${18 + (x.n / maxDia) * 82}%`, background: i === dias14.length - 1 ? LIMA : 'rgba(255,255,255,.9)', boxShadow: i === dias14.length - 1 ? `0 0 12px ${LIMA}` : 'none' }} />
+                      ))}
                     </div>
                   </div>
                 </div>
               </div>
             </div>
+          )
+        })()}
+
+        {d && topicos && (
+          <>
 
             {/* ── Tópicos ──────────────────────────────────────────── */}
-            <div className="grid lg:grid-cols-2 gap-6 mt-10 items-start">
-              {ver('Prioridades') && <Topico id="Prioridades" sobre="Análise do Account Manager" titulo="Prioridades" contador={String(topicos.prioridades.length)} itens={topicos.prioridades} respostas={respostas} mudar={mudar} />}
+            <div id="topicos" className="grid lg:grid-cols-2 gap-6 mt-10 items-start scroll-mt-6">
+              {ver('Prioridades') && <Topico id="Prioridades" sobre="Análise do Account Manager" titulo="Prioridades" contador={String(topicos.prioridades.length)} itens={topicos.prioridades} respostas={respostas} mudar={mudar}>
+                  <p className="mt-4 text-[16px] leading-relaxed text-white/75 whitespace-pre-line">{d.nota?.resumo ?? 'Sem análise escrita. Carrega no ícone do envelope e cola no Claude Code.'}</p>
+                </Topico>}
               {ver('Editores') && (
                 <section id="Editores" className={`${vidro} p-6 sm:p-8 scroll-mt-24`}>
                   <div className="flex items-start justify-between gap-4">
@@ -465,7 +550,7 @@ export default function AccountManagerClient() {
         <div className="fixed bottom-5 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
           <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/30 bg-[#0e0e0e]/85 backdrop-blur-xl pl-6 pr-2 py-2 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
             <p className="text-[15px] text-white/85">
-              {estado === 'gravada' ? <>Gravado. Diz-me no Claude Code: <b className="text-white">lê a reunião</b></> : `${respondidos} de ${pendentes} respondidos`}
+              {estado === 'gravada' ? <>Gravado. Diz-me no Claude Code: <b className="text-white">lê a reunião</b></> : `${respondidos} de ${todos.length} respondidos`}
             </p>
             {estado === 'gravada'
               ? <button onClick={limpar} className="rounded-full bg-white/15 px-5 py-2.5 text-[15px] font-semibold">Nova reunião</button>
@@ -502,8 +587,32 @@ export default function AccountManagerClient() {
         .am-mic { width: 42px; height: 42px; flex-shrink: 0; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); }
         .am-mic-on { background: ${LIMA}; color: #1d241d; animation: amPulso 1.4s infinite; }
         @keyframes amPulso { 0% { box-shadow: 0 0 0 0 rgba(215,242,91,.6) } 100% { box-shadow: 0 0 0 16px rgba(215,242,91,0) } }
-        .am-barras { display: flex; align-items: flex-end; gap: 5px; height: 46px; }
-        .am-barras span { width: 4px; border-radius: 4px; }
+        .am-barras { display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; height: 70px; }
+        .am-barras span { width: 5px; border-radius: 4px; }
+        .am-redondo-escuro { background: #000; border-color: rgba(255,255,255,.12); width: 56px; height: 56px; }
+        .am-logo { width: 44px; height: 44px; border-radius: 9999px; background: #fff; color: #111; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; letter-spacing: .02em; }
+        .am-pesquisa { display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 18px; border-radius: 9999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(14px); }
+        .am-campo { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.85); }
+        .am-campo select { appearance: none; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 4px center; padding: 8px 28px 8px 0; font-size: 16px; color: #fff; outline: none; min-width: 190px; cursor: pointer; }
+        .am-campo select option { background: #111; }
+        .am-divisor { width: 1px; height: 26px; background: rgba(255,255,255,.2); margin: 0 12px; }
+        .am-procurar { background: #fff; color: #111; font-weight: 600; font-size: 16px; padding: 11px 30px; border-radius: 9999px; transition: transform .2s; }
+        .am-procurar:hover { transform: scale(1.03); }
+        .am-ponto { position: absolute; top: 9px; right: 11px; width: 9px; height: 9px; border-radius: 9999px; background: ${LIMA}; box-shadow: 0 0 8px ${LIMA}; }
+        .am-contador { height: 56px; padding: 0 18px; border-radius: 9999px; background: #000; display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; }
+        .am-cartao-escuro { border-radius: 28px; background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); }
+        .am-numero { font-weight: 300; line-height: 1; letter-spacing: .04em; }
+        .am-numero sup { font-size: 11px; letter-spacing: 0; margin-left: 4px; top: -2.4em; color: rgba(255,255,255,.75); font-weight: 500; }
+        .am-trilho { position: relative; height: 16px; border-radius: 9999px; background: rgba(255,255,255,.12); }
+        .am-trilho::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 50%; border-radius: 9999px; background: #fff; }
+        .am-trilho span { position: absolute; top: 3px; width: 10px; height: 10px; border-radius: 9999px; background: #111; z-index: 1; }
+        .am-palco { perspective: 900px; width: 320px; height: 340px; display: flex; align-items: center; justify-content: center; animation: amFlutua 6s ease-in-out infinite; }
+        .am-objeto { width: 270px; filter: drop-shadow(0 0 30px rgba(156,122,69,.35)); animation: amRoda 10s ease-in-out infinite; -webkit-mask-image: linear-gradient(90deg, #000 75%, transparent 100%); mask-image: linear-gradient(90deg, #000 75%, transparent 100%); }
+        .am-palco:hover .am-objeto { animation-duration: 2.5s; }
+        .am-sombra { width: 220px; height: 26px; border-radius: 9999px; background: radial-gradient(ellipse, rgba(0,0,0,.9), transparent 70%); margin-top: -10px; animation: amSombra 6s ease-in-out infinite; }
+        .am-flutua { animation: amFlutua 4s ease-in-out infinite; }
+        @keyframes amRoda { 0%,100% { transform: rotateY(-28deg) rotateX(6deg) } 50% { transform: rotateY(28deg) rotateX(-4deg) } }
+        @keyframes amSombra { 0%,100% { transform: scale(1); opacity: .9 } 50% { transform: scale(.8); opacity: .6 } }
         .am-orbe-wrap { position: relative; width: 280px; height: 280px; display: flex; align-items: center; justify-content: center; animation: amFlutua 6s ease-in-out infinite; }
         .am-orbe { width: 210px; height: 210px; border-radius: 9999px; display: flex; flex-direction: column; align-items: center; justify-content: center;
           background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%, rgba(0,0,0,.4) 100%);
