@@ -335,8 +335,9 @@ type PedidoVideo = { item_id: string; musica_id: string | null; inicio_seg: numb
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const deMmss = (t: string) => { const p = t.trim().split(':').map(Number); if (p.some(isNaN)) return 0; return p.length === 2 ? p[0] * 60 + p[1] : p[0] }
 
-function VideoMusica({ it }: { it: Item }) {
-  const imagem = it.imagens.find(f => !/\.(mp4|mov|webm)$/i.test(f))
+function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
+  const imagem = fonte ?? it.imagens.find(f => !/\.(mp4|mov|webm)$/i.test(f))
+  const deVideo = !!imagem && /\.(mp4|mov|webm)$/i.test(imagem)
   const [musicas, setMusicas] = useState<Musica[]>([])
   const [pedido, setPedido] = useState<PedidoVideo | null>(null)
   const [sel, setSel] = useState<string>('')
@@ -374,7 +375,7 @@ function VideoMusica({ it }: { it: Item }) {
     if (!m) return
     setA(true); setMsg('')
     const r = await fetch('/api/social-videos', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item_id: it.id, imagem, musica_id: m.id, inicio_seg: ini }) }).then(r => r.json()).catch(() => null)
+      body: JSON.stringify({ item_id: it.id, imagem, musica_id: m.id, inicio_seg: ini, duracao_seg: deVideo ? 0 : 15 }) }).then(r => r.json()).catch(() => null)
     if (r?.ok) setPedido(r.pedido); else setMsg(r?.error ?? 'Não consegui guardar o pedido.')
     setA(false)
   }
@@ -383,7 +384,7 @@ function VideoMusica({ it }: { it: Item }) {
   return (
     <div className="mt-4">
       <div className="text-[14px] text-white/75 leading-relaxed">
-        <p>Escolhe a música, ouve, marca onde começa e carrega em <b className="text-white">Fazer vídeo</b>. Eu faço o vídeo com a imagem desta story e esses 15 segundos de música.</p>
+        <p>Escolhe a música, ouve, marca onde começa e carrega em <b className="text-white">Fazer vídeo</b>. {deVideo ? 'Eu junto a música ao vídeo, a partir desse ponto e durante o vídeo todo (os cliques ficam baixinhos por baixo).' : 'Eu faço o vídeo com a imagem desta story e esses 15 segundos de música.'}</p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
           <div>
@@ -489,7 +490,10 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
   const video = it.imagens.find(f => f.endsWith('.mp4'))
   const imagens = it.imagens.filter(f => !f.endsWith('.mp4'))
   const historia = it.tipo === 'story' || it.tipo === 'story-fixa'
-  const podeVideoMusica = historia && it.estado !== 'publicado' && imagens.length > 0
+  // vídeo feito por nós (ficheiro em /public) sem música: também se pode escolher a música aqui
+  const videoBase = it.imagens.find(f => /\.mp4$/i.test(f) && f.startsWith('/'))
+  const fonteMusica = historia && imagens.length > 0 ? imagens[0] : videoBase
+  const podeVideoMusica = it.estado !== 'publicado' && !!fonteMusica && (fonteMusica !== videoBase || !marcado)
   const fase = faseDe(it, marcado)
   return (
     <div className="fixed inset-0 z-[80] flex justify-end bg-black/70 backdrop-blur-sm" onClick={fechar}>
@@ -582,12 +586,12 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
 
         {/* Vídeo com música (fechado se o vídeo já está feito) */}
         {podeVideoMusica && (
-          <details className={`mt-4 ${CARD} group`} open={!it.comVideo}>
+          <details className={`mt-4 ${CARD} group`} open={!it.comVideo || fonteMusica === videoBase}>
             <summary className="cursor-pointer list-none flex items-center justify-between">
-              <span className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]/80">{it.comVideo ? 'Refazer o vídeo com outra música' : 'Fazer vídeo de 15 s com música'}</span>
+              <span className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]/80">{fonteMusica === videoBase && !(historia && imagens.length) ? 'Escolher a música do vídeo' : it.comVideo ? 'Refazer o vídeo com outra música' : 'Fazer vídeo de 15 s com música'}</span>
               <span className="w-8 h-8 rounded-full border border-white/10 grid place-items-center text-white/60 group-open:rotate-90 transition-transform">→</span>
             </summary>
-            <VideoMusica key={`vm-${it.id}`} it={it} />
+            <VideoMusica key={`vm-${it.id}`} it={it} fonte={fonteMusica} />
           </details>
         )}
 

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const inicio = Math.max(0, Number(x.inicio_seg) || 0)
   if (!item || !imagem || !x.musica_id) return NextResponse.json({ ok: false, error: 'dados em falta' }, { status: 400 })
   const { data, error } = await db().from('social_videos_pedidos').upsert({
-    item_id: item, imagem, musica_id: x.musica_id, inicio_seg: inicio, duracao_seg: 15,
+    item_id: item, imagem, musica_id: x.musica_id, inicio_seg: inicio, duracao_seg: x.duracao_seg === 0 ? 0 : 15,   // 0 = vídeo nosso: a música acompanha o vídeo todo
     estado: 'pedido', video_url: null, erro: null, pedido_em: new Date().toISOString(), feito_em: null,
   }).select(CAMPOS).single()
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
