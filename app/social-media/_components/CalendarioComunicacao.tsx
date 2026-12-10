@@ -12,6 +12,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { POSTS, STORIES, STORIES_FICHEIROS, contaDe, type Post } from '../instagram/_data/plano'
 import { GUIOES, type Guiao } from '../12-meses-12-videos/_data/guioes'
 import { PODCAST_STORIES } from '../instagram/_data/podcast'
@@ -184,6 +185,50 @@ function faseDe(it: Item, marcado?: 'agendado' | 'publicado'): Fase {
 }
 
 // Painel no topo: quanto há em cada fase no mês e o que vem a seguir
+// Caixa «Para aprovar»: tudo o que já está feito e ainda não tem a decisão do Rui (ou que alterei depois de ele pedir).
+function ParaAprovar({ itens, hoje, abrir, marcados }: { itens: Item[]; hoje: string; abrir: (it: Item) => void; marcados: Record<string, 'agendado' | 'publicado'> }) {
+  const lista = itens.filter(i => i.tipo !== 'story-fixa' && i.tipo !== 'blog' && i.tipo !== 'newsletter' && i.data >= hoje && faseDe(i, marcados[i.id]) === 'agendar'
+    && (i.decisao !== 'aprovado') && (i.decisao !== 'recusado' || !!i.alteracoesFeitas)).sort((a, b) => a.data.localeCompare(b.data))
+  const espera = itens.filter(i => i.decisao === 'recusado' && !i.alteracoesFeitas).length
+  const [todos, setTodos] = useState(false)
+  if (!lista.length && !espera) return null
+  const ver = todos ? lista : lista.slice(0, 12)
+  const fmt = (d: string) => { const x = new Date(d + 'T12:00:00'); return `${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}` }
+  return (
+    <div className="mb-8 rounded-[22px] border border-[#d8be93]/30 bg-gradient-to-b from-[#d8be93]/[0.07] to-transparent p-5">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]">Para aprovar</p>
+          <p className="mt-1 text-[22px] font-light text-white">{lista.length} {lista.length === 1 ? 'coisa feita' : 'coisas feitas'} à espera da tua decisão</p>
+        </div>
+        {espera > 0 && <p className="text-[12.5px] text-[#ff8a8a]">{espera} com alterações pedidas: diz-me «rever alterações»</p>}
+      </div>
+      {lista.length > 0 && (
+        <div className="mt-4 grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          {ver.map(it => {
+            const f = it.imagens[0]; const vid = f && /\.(mp4|mov|webm)$/i.test(f)
+            return (
+              <button key={it.id} type="button" onClick={() => abrir(it)} className="group text-left rounded-2xl border border-white/10 bg-black/30 overflow-hidden hover:border-[#d8be93]/60 transition-colors">
+                <div className="relative aspect-[4/5] bg-black overflow-hidden">
+                  {f && (vid ? <video src={`${f}#t=0.8`} preload="metadata" muted playsInline className="w-full h-full object-cover" />
+                    : <img src={f} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform" />)}
+                  {vid && <span className="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white">Vídeo</span>}
+                  {it.alteracoesFeitas && <span className="absolute top-2 right-2 rounded bg-[#7cb7ff] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#0b1220]">Alterado</span>}
+                </div>
+                <div className="p-2.5">
+                  <p className="text-[10px] uppercase tracking-[0.14em]" style={{ color: corMarca(contaDoItem(it)) }}>{fmt(it.data)} · {TIPO[it.tipo].nome}</p>
+                  <p className="mt-0.5 text-[12.5px] leading-snug text-white/85 line-clamp-2">{it.titulo}</p>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {lista.length > 12 && <button type="button" onClick={() => setTodos(v => !v)} className="mt-3 text-[12px] text-[#d8be93] underline underline-offset-4">{todos ? 'Ver menos' : `Ver as ${lista.length}`}</button>}
+    </div>
+  )
+}
+
 function Painel({ itens, hoje, filtro, setFiltro, abrir, marcados }: { itens: Item[]; hoje: string; filtro: Fase | null; setFiltro: (f: Fase | null) => void; abrir: (it: Item) => void; marcados: Record<string, 'agendado' | 'publicado'> }) {
   const por = (f: Fase) => itens.filter(i => faseDe(i, marcados[i.id]) === f).sort((a, b) => a.data.localeCompare(b.data))
   const total = itens.length || 1
@@ -305,6 +350,7 @@ function AprovarBlog({ it }: { it: Item }) {
 // Stories do podcast: o Rui aprova aqui; eu agendo no Instagram da RL às 10:00 ou às 15:00, com música a condizer.
 // Aprovar / Não aprovar (com as alterações que o Rui quer). Grava em social_aprovacoes.
 function Decisao({ it }: { it: Item }) {
+  const router = useRouter()
   const [dec, setDec] = useState<'aprovado' | 'recusado' | null>(it.decisao ?? null)
   const [txt, setTxt] = useState(it.alteracoes ?? '')
   const [escrever, setEscrever] = useState(false)
@@ -315,7 +361,7 @@ function Decisao({ it }: { it: Item }) {
     setA(true); setMsg('')
     const r = await fetch('/api/social-aprovacoes', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ item_id: it.id, decisao: d, alteracoes }) }).then(r => r.json()).catch(() => null)
-    if (r?.ok) { setDec(d); setEscrever(false); if (d !== 'recusado') setTxt('') } else setMsg(r?.error ?? 'Não consegui guardar.')
+    if (r?.ok) { setDec(d); setEscrever(false); if (d !== 'recusado') setTxt(''); router.refresh() } else setMsg(r?.error ?? 'Não consegui guardar.')
     setA(false)
   }
   const quando = it.agendadoPara ? new Date(it.agendadoPara) : null
@@ -750,6 +796,8 @@ ${e.href}`
           <button type="button" onClick={() => mudar(1)} aria-label="Mês seguinte" className="w-10 h-10 rounded-full border border-white/15 text-white/70 hover:text-[#d8be93]">›</button>
         </div>
       </div>
+
+      {hoje && <ParaAprovar itens={[...fixos]} hoje={hoje} abrir={setAberto} marcados={marcados} />}
 
       {hoje && <Painel itens={doMesItens} hoje={hoje} filtro={filtro} setFiltro={setFiltro} abrir={setAberto} marcados={marcados} />}
 
