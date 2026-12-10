@@ -43,7 +43,7 @@ const BOTOES: { id: Decisao; nome: string }[] = [
   { id: 'eu_faco', nome: 'Eu faço' },
 ]
 
-const vidro = 'rounded-[28px] border border-white/25 bg-white/[0.10] backdrop-blur-xl shadow-[0_20px_60px_-30px_rgba(20,30,20,0.6)]'
+const vidro = 'rounded-[28px] border border-white/15 bg-white/[0.06] backdrop-blur-xl shadow-[0_20px_60px_-30px_rgba(0,0,0,0.8)]'
 const dataPT = (iso: string | null) => iso ? new Date(iso.slice(0, 10) + 'T12:00:00Z').toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) : ''
 const horaPT = (iso: string) => new Date(iso).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const prazo = (d: number | null) => d === null ? 'sem prazo' : d < 0 ? `atrasado ${-d} d` : d === 0 ? 'prazo hoje' : `faltam ${d} d`
@@ -282,7 +282,7 @@ export default function AccountManagerClient() {
                   <h1 className="text-[64px] sm:text-[92px] font-light leading-[0.9] tracking-tight">PONTO DE<br />SITUAÇÃO</h1>
                   <span className="am-tag mt-3">{dataPT(d.hoje)}</span>
                 </div>
-                <div className={`${vidro} !bg-[#2f3a2f]/55 p-6 mt-6 flex-1`}>
+                <div className={`${vidro} !bg-white/[0.05] p-6 mt-6 flex-1`}>
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-[22px] font-light">Resumo do dia</p>
                     <span className="text-[13px] text-white/55">{d.nota ? horaPT(d.nota.created_at) : ''}</span>
@@ -391,7 +391,7 @@ export default function AccountManagerClient() {
       {/* ── Barra fixa: gravar a reunião ──────────────────────────────── */}
       {d && (
         <div className="fixed bottom-5 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/30 bg-[#2c372c]/75 backdrop-blur-xl pl-6 pr-2 py-2 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/30 bg-[#0e0e0e]/85 backdrop-blur-xl pl-6 pr-2 py-2 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
             <p className="text-[15px] text-white/85">
               {estado === 'gravada' ? <>Gravado. Diz-me no Claude Code: <b className="text-white">lê a reunião</b></> : `${respondidos} de ${pendentes} respondidos`}
             </p>
@@ -407,7 +407,7 @@ export default function AccountManagerClient() {
 
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap');
-        .am-fundo { background: radial-gradient(ellipse at 50% 30%, #a3b09f 0%, #869483 40%, #66745f 100%); background-attachment: fixed; }
+        .am-fundo { background: #070707; }
         .am-redondo { width: 48px; height: 48px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(12px); transition: background .2s; }
         .am-redondo:hover { background: rgba(255,255,255,.26); }
         .am-pilula { height: 48px; padding: 0 20px; border-radius: 9999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(12px); font-weight: 600; font-size: 15px; }
@@ -434,8 +434,8 @@ export default function AccountManagerClient() {
         .am-barras span { width: 4px; border-radius: 4px; }
         .am-orbe-wrap { position: relative; width: 280px; height: 280px; display: flex; align-items: center; justify-content: center; animation: amFlutua 6s ease-in-out infinite; }
         .am-orbe { width: 210px; height: 210px; border-radius: 9999px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-          background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%, rgba(40,55,40,.35) 100%);
-          border: 1px solid rgba(255,255,255,.45); backdrop-filter: blur(16px); box-shadow: inset 0 -20px 40px rgba(30,45,30,.35), 0 40px 70px -30px rgba(20,30,20,.7); }
+          background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%, rgba(0,0,0,.4) 100%);
+          border: 1px solid rgba(255,255,255,.45); backdrop-filter: blur(16px); box-shadow: inset 0 -20px 40px rgba(0,0,0,.45), 0 40px 70px -30px rgba(0,0,0,.8); }
         .am-anel { position: absolute; inset: 0; border-radius: 9999px; border: 1px solid rgba(255,255,255,.4); }
         .am-anel1 { transform: rotateX(70deg); animation: amGira 9s linear infinite; border-top-color: ${LIMA}; }
         .am-anel2 { inset: -18px; transform: rotateY(70deg); animation: amGira2 13s linear infinite; border-left-color: ${LIMA}; }
