@@ -55,23 +55,23 @@ export default function FunilFluxo() {
   }, [eventos, leads, periodo])
 
   return (
-    <div className="bg-white/3 border border-white/8 rounded-2xl p-6 mb-6">
+    <section className="cv-panel cv-bloco">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-2">Fluxo da lead</h2>
-          <p className="text-white/20 text-[10px] tracking-wider">Desde o envio das Boas-vindas. A percentagem ao lado compara com o passo anterior.</p>
+          <h2 className="cv-h2">Fluxo da lead</h2>
+          <p className="cv-nota" style={{ margin: '6px 0 0' }}>Desde o envio das Boas-vindas. A percentagem ao lado compara com o passo anterior.</p>
         </div>
         <div className="flex gap-1.5">
           {PERIODOS.map(([v, t]) => (
             <button key={v} type="button" onClick={() => setPeriodo(v)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] border transition-colors ${periodo === v ? 'border-[#C9A84C]/60 bg-[#C9A84C]/15 text-white' : 'border-white/10 text-white/45 hover:text-white/80'}`}>
+              className={`cv-chip ${periodo === v ? 'on' : ''}`}>
               {t}
             </button>
           ))}
         </div>
       </div>
-      {!passos ? <p className="text-white/20 text-xs">A carregar…</p> : passos[0][1] === 0 ? (
-        <p className="text-white/20 text-xs">Ainda sem Boas-vindas enviadas neste período.</p>
+      {!passos ? <p className="cv-vazio">A carregar…</p> : passos[0][1] === 0 ? (
+        <p className="cv-vazio">Ainda sem Boas-vindas enviadas neste período.</p>
       ) : (
         <div className="flex flex-col gap-3">
           {passos.map(([nome, n], i) => {
@@ -79,19 +79,19 @@ export default function FunilFluxo() {
             const anterior = i > 0 ? passos[i - 1][1] : 0
             return (
               <div key={nome} className="grid grid-cols-[150px_1fr_90px] sm:grid-cols-[190px_1fr_110px] items-center gap-3">
-                <span className="text-[12px] text-white/60">{nome}</span>
-                <div className="h-7 rounded-md bg-white/5 overflow-hidden">
-                  <div className="h-full rounded-md" style={{ width: `${Math.max(2, (n / total) * 100)}%`, background: 'linear-gradient(90deg, #C9A84C, #8a6d2c)' }} />
+                <span className="text-[12px] text-[#f3ede2]/70">{nome}</span>
+                <div className="h-7 rounded-lg bg-white/[0.05] overflow-hidden">
+                  <div className="h-full rounded-lg" style={{ width: `${Math.max(2, (n / total) * 100)}%`, background: 'linear-gradient(90deg, #9c7c47, #efe2c8)' }} />
                 </div>
                 <span className="text-right">
-                  <span className="text-lg font-extralight text-white">{n}</span>
-                  {i > 0 && <span className="text-[11px] text-white/40"> · {anterior ? Math.round((n / anterior) * 100) : 0}%</span>}
+                  <span className="text-lg font-semibold text-[#f3ede2]">{n}</span>
+                  {i > 0 && <span className="text-[11px] text-[#d8be93]/70"> · {anterior ? Math.round((n / anterior) * 100) : 0}%</span>}
                 </span>
               </div>
             )
           })}
         </div>
       )}
-    </div>
+    </section>
   )
 }

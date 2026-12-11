@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabaseAdmin'
 import FunilFluxo from './FunilFluxo'
+import '../crm-vidro.css'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
@@ -26,16 +27,18 @@ type Contact = {
 
 type Historico = { contact_id: string; status_de: string | null; status_para: string | null; created_at: string }
 
+// Cores no tom do portal: dourados, salva (fechou) e rosa (não fechou)
 const STATUS_COLORS: Record<string, string> = {
-  'Fechou': '#4ade80', 'Negociação': '#facc15', 'Follow Up 1': '#fbbf24', 'Follow Up 2': '#f59e0b', 'Follow Up 3': '#ea580c', 'Por Contactar': '#f87171',
-  'Contactado': '#60a5fa', 'Reunião Agendada': '#c084fc', 'NÃO FECHOU': '#9ca3af',
-  'Agendar Reunião': '#fb923c', 'Sem resposta': '#6b7280', 'Encerrado': '#4b5563',
-  'Cancelado': '#991b1b', 'Iniciar': '#ffffff33',
+  'Fechou': '#9db58b', 'Negociação': '#e6c98f', 'Follow Up 1': '#d8be93', 'Follow Up 2': '#c4a26e', 'Follow Up 3': '#a9864f', 'Por Contactar': '#efe2c8',
+  'Contactado': '#b9a888', 'Reunião Agendada': '#e0b78a', 'NÃO FECHOU': '#d8a59b',
+  'Agendar Reunião': '#cfa978', 'Sem resposta': '#8b7d6b', 'Encerrado': '#6b604f',
+  'Cancelado': '#9c6b5e', 'Iniciar': 'rgba(243,237,226,.25)',
 }
 const STATUS_ORDEM = ['Por Contactar','Iniciar','Contactado','Agendar Reunião','Reunião Agendada','Negociação','Follow Up 1','Follow Up 2','Follow Up 3']
-const MOTIVO_COLORS = ['#f87171','#fb923c','#facc15','#60a5fa','#c084fc','#9ca3af','#4b5563']
-const COMO_COLORS = ['#C9A84C','#a07c3a','#e6c46a','#f5dfa0','#8a6a2e','#d4a853','#7a5c22','#c49040','#ffe0a0','#b8882e']
-const PRIO_COLORS: Record<string, string> = { 'Alta': '#f87171', 'Médio': '#facc15', 'Baixa': '#4ade80', 'Não def.': '#6b7280' }
+const MOTIVO_COLORS = ['#d8a59b','#e0b78a','#d8be93','#c4a26e','#b9a888','#a9864f','#8b7d6b']
+const PRIO_COLORS: Record<string, string> = { 'Alta': '#d8a59b', 'Médio': '#d8be93', 'Baixa': '#9db58b', 'QUENTE': '#efe2c8', 'MORNA': '#c4a26e', 'FRIA': '#8b7d6b', 'Não def.': '#6b604f' }
+const COR_LEADS = 'rgba(243,237,226,.26)'
+const COR_FECHOS = '#d8be93'
 const MONTH_LABELS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
 const clean = (v: string) => (v || '').replace(/[\[\]"]/g, '').trim() || 'Não indicado'
@@ -44,8 +47,8 @@ const parseOrc = (v: string) => { const n = parseFloat((v || '').replace(/[^\d.,
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-[#1a1a1a] border border-white/10 rounded-xl px-4 py-3 shadow-xl">
-      <p className="text-white/50 text-xs tracking-wider mb-2">{label}</p>
+    <div className="cv-dica-graf">
+      <p className="cv-dg-t">{label}</p>
       {payload.map((p: any) => (
         <div key={p.name} className="flex items-center gap-2 text-sm">
           <span className="w-2 h-2 rounded-full" style={{ background: p.fill || p.color }} />
@@ -60,22 +63,54 @@ function CustomTooltip({ active, payload, label }: any) {
 function PieTooltip({ active, payload }: any) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-[#1a1a1a] border border-white/10 rounded-xl px-4 py-3 shadow-xl">
+    <div className="cv-dica-graf">
       <p className="text-white font-semibold">{payload[0].name}</p>
-      <p className="text-gold">{payload[0].value}</p>
+      <p className="text-[#d8be93]">{payload[0].value}</p>
     </div>
   )
 }
 
-function KPI({ label, value, sub, color = 'text-white', border = 'border-white/8' }: {
-  label: string; value: string | number; sub?: string; color?: string; border?: string
-}) {
+function TabelaTaxa({ titulo, linhas, corTaxa }: { titulo: string; linhas: { name: string; leads: number; fechos: number; taxa: number }[]; corTaxa: (t: number) => string }) {
   return (
-    <div className={`bg-white/3 border ${border} rounded-2xl p-5`}>
-      <p className="text-white/25 text-[10px] tracking-[0.3em] uppercase mb-3">{label}</p>
-      <p className={`text-3xl font-extralight ${color}`}>{value}</p>
-      {sub && <p className="text-white/20 text-[10px] mt-1 tracking-wider">{sub}</p>}
+    <div className="cv-tabela-scroll">
+      <table className="cv-tabela">
+        <thead><tr><th>{titulo}</th><th>Leads</th><th>Fechos</th><th>Taxa</th></tr></thead>
+        <tbody>
+          {linhas.map(row => (
+            <tr key={row.name}>
+              <td className="cv-nome">{row.name}</td>
+              <td>{row.leads}</td>
+              <td className="cv-ok">{row.fechos || '—'}</td>
+              <td><b className={corTaxa(row.taxa)}>{row.taxa > 0 ? `${row.taxa}%` : '—'}</b></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
+  )
+}
+
+// Barra da esquerda (a mesma família do /crm)
+const RAIL: [string, string, string][] = [
+  ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
+  ['/crm', 'CRM', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['/crm/nova', 'Nova Lead', 'M12 5v14M5 12h14'],
+  ['/crm/follow-up', 'Follow Up', 'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+  ['/crm/stats', 'Estatísticas', 'M4 20h16M7 16V10M12 16V5M17 16v-4'],
+  ['/crm/portais', 'Portais', 'M4 5a1 1 0 011-1h5v7H4V5zM14 4h5a1 1 0 011 1v4h-6V4zM14 13h6v6a1 1 0 01-1 1h-5v-7zM4 15h6v5H5a1 1 0 01-1-1v-4z'],
+  ['/crm/analises', 'Análise Reuniões', 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6'],
+  ['/crm/nps', 'NPS', 'M12 17.3l-5.5 3.2 1.5-6.2L3 10.1l6.4-.5L12 3.7l2.6 5.9 6.4.5-5 4.2 1.5 6.2z'],
+]
+function RailStats() {
+  return (
+    <nav className="cv-rail" aria-label="Atalhos do CRM">
+      {RAIL.map(([href, tip, d], i) => [
+        <Link key={href} href={href} data-tip={tip} className={href === '/crm/stats' ? 'on' : ''}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+        </Link>,
+        i === 0 ? <span key="sep" className="cv-rail-sep" /> : null,
+      ])}
+    </nav>
   )
 }
 
@@ -99,8 +134,9 @@ export default function StatsPage() {
   }, [])
 
   if (loading) return (
-    <main className="min-h-screen flex items-center justify-center">
-      <p className="text-white/20 tracking-[0.4em] text-xs uppercase">A carregar...</p>
+    <main className="crm-v">
+      <div className="cv-fundo" aria-hidden />
+      <div className="cv-loading" style={{ position: 'relative', paddingTop: '40vh' }}>A carregar…</div>
     </main>
   )
 
@@ -242,306 +278,251 @@ export default function StatsPage() {
     .filter(s => passoDias[s]?.length)
     .map(s => ({ name: s, dias: Math.round((passoDias[s].reduce((a, b) => a + b, 0) / passoDias[s].length) * 10) / 10, n: passoDias[s].length }))
 
+  const eur = (n: number) => n > 0 ? Math.round(n).toLocaleString('pt-PT') + ' €' : '—'
+  const corTaxa = (t: number) => t >= 50 ? 'cv-ok' : t >= 25 ? 'cv-ouro' : 'cv-fraco'
+  const eixo = { fill: 'rgba(243,237,226,.45)', fontSize: 10, fontFamily: 'RL Montserrat' }
+  const eixo2 = { fill: 'rgba(243,237,226,.3)', fontSize: 10, fontFamily: 'RL Montserrat' }
+  const legenda = (v: string) => <span style={{ color: 'rgba(243,237,226,.6)', fontSize: 11 }}>{v}</span>
+  const KPIS = [
+    { l: 'Total leads', v: String(total) },
+    { l: 'Fecharam', v: String(fechados.length), c: 'cv-ok' },
+    { l: 'Taxa de fecho', v: `${taxaFecho}%`, barra: taxaFecho },
+    { l: 'Valor fechado', v: eur(valorFechado), c: 'cv-ouro' },
+    { l: 'Valor médio', v: eur(valorMedio), s: fechadosComOrc.length > 0 ? `${fechadosComOrc.length} contratos` : undefined },
+    { l: 'Pipeline ativo', v: eur(pipelineAtivo), c: 'cv-ouro' },
+  ]
+
   return (
-    <main className="min-h-screen px-4 sm:px-6 py-10 max-w-[1400px] mx-auto">
+    <main className="crm-v">
+      <div className="cv-fundo" aria-hidden />
+      <RailStats />
 
-      {/* ── HEADER ── */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-12">
-        <div>
-          <Link href="/crm" className="text-xs tracking-[0.3em] text-white/20 hover:text-gold transition-colors uppercase">‹ CRM</Link>
-          <h1 className="text-4xl sm:text-5xl font-extralight tracking-[0.2em] text-white uppercase mt-3">Estatísticas</h1>
-          <p className="text-white/20 text-xs tracking-[0.3em] mt-2 uppercase">{total} leads analisadas</p>
-        </div>
-        <select value={yearFilter} onChange={e => setYearFilter(e.target.value)}
-          className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white/70 focus:outline-none focus:border-gold/40 tracking-wide">
-          {years.map(y => <option key={y} value={y} className="bg-zinc-900">{y === 'Todos' ? 'Todos os anos' : y}</option>)}
-        </select>
-      </div>
-
-      {/* ── KPI CARDS ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4 mb-14">
-        <KPI label="Total Leads" value={total} />
-        <KPI label="Fecharam" value={fechados.length} color="text-green-400" />
-        <KPI label="Taxa de Fecho" value={`${taxaFecho}%`} color="text-green-300" border="border-green-500/15" />
-        <KPI label="Valor Fechado" value={valorFechado > 0 ? valorFechado.toLocaleString('pt-PT') + ' €' : '—'} color="text-gold" border="border-gold/15" />
-        <KPI label="Valor Médio" value={valorMedio > 0 ? Math.round(valorMedio).toLocaleString('pt-PT') + ' €' : '—'} sub={fechadosComOrc.length > 0 ? `${fechadosComOrc.length} contratos` : undefined} />
-        <KPI label="Pipeline Ativo" value={pipelineAtivo > 0 ? pipelineAtivo.toLocaleString('pt-PT') + ' €' : '—'} color="text-blue-300" border="border-blue-500/15" />
-      </div>
-
-      {/* ── MÉTRICAS SECUNDÁRIAS ── */}
-      {(tempoMedio !== null || leadTimeMedio !== null) && (
-        <div className="grid grid-cols-2 gap-4 mb-10">
-          {tempoMedio !== null && (
-            <div className="bg-white/3 border border-white/8 rounded-2xl p-5 flex items-center gap-4">
-              <div className="text-3xl font-extralight text-yellow-300">{tempoMedio}d</div>
-              <div>
-                <p className="text-white/25 text-[10px] tracking-[0.3em] uppercase">Tempo Médio até Fecho</p>
-                <p className="text-white/40 text-xs mt-0.5">dias entre entrada e fecho</p>
-              </div>
-            </div>
-          )}
-          {leadTimeMedio !== null && (
-            <div className="bg-white/3 border border-white/8 rounded-2xl p-5 flex items-center gap-4">
-              <div className="text-3xl font-extralight text-purple-300">{leadTimeMedio}m</div>
-              <div>
-                <p className="text-white/25 text-[10px] tracking-[0.3em] uppercase">Lead Time Médio</p>
-                <p className="text-white/40 text-xs mt-0.5">meses antes do casamento que reservam</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ── FLUXO DA LEAD (portal com calendário primeiro) ── */}
-      <FunilFluxo />
-
-      {/* ── LEADS & FECHOS POR MÊS ── */}
-      {monthlyData.length > 0 && (
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6 mb-6">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-6">Leads & Fechos por Mês</h2>
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={monthlyData} margin={{ left: 0, right: 10, bottom: 24 }}>
-              <XAxis dataKey="label" tick={{ fill: '#ffffff50', fontSize: 10 }} axisLine={false} tickLine={false} angle={-30} textAnchor="end" interval={0} />
-              <YAxis tick={{ fill: '#ffffff30', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: '#ffffff05' }} />
-              <Bar dataKey="leads" name="Leads" fill="#60a5fa" radius={[4,4,0,0]} />
-              <Bar dataKey="fechos" name="Fechos" fill="#4ade80" radius={[4,4,0,0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      {/* ── TABELA MENSAL ── */}
-      {monthlyData.length > 0 && (
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6 mb-6 overflow-x-auto">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-6">Detalhe Mensal</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-[10px] tracking-[0.3em] uppercase text-white/25 border-b border-white/5">
-                <th className="pb-3 font-normal">Mês</th>
-                <th className="pb-3 font-normal text-right">Leads</th>
-                <th className="pb-3 font-normal text-right">Fechados</th>
-                <th className="pb-3 font-normal text-right">Taxa</th>
-                <th className="pb-3 font-normal text-right">Valor €</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...monthlyData].reverse().map(row => (
-                <tr key={row.key} className="border-b border-white/5 hover:bg-white/2 transition-colors">
-                  <td className="py-3 text-white/60">{row.label}</td>
-                  <td className="py-3 text-right text-white/80">{row.leads}</td>
-                  <td className="py-3 text-right text-green-400 font-semibold">{row.fechos || '—'}</td>
-                  <td className="py-3 text-right">
-                    <span className={`font-bold ${row.taxa >= 50 ? 'text-green-400' : row.taxa >= 25 ? 'text-yellow-400' : 'text-white/30'}`}>
-                      {row.taxa > 0 ? `${row.taxa}%` : '—'}
-                    </span>
-                  </td>
-                  <td className="py-3 text-right text-gold">{row.valor > 0 ? row.valor.toLocaleString('pt-PT') + ' €' : '—'}</td>
-                </tr>
-              ))}
-              <tr className="border-t border-white/10 bg-white/3">
-                <td className="py-3 text-white/40 text-xs tracking-widest uppercase font-semibold">Total</td>
-                <td className="py-3 text-right text-white font-bold">{total}</td>
-                <td className="py-3 text-right text-green-400 font-bold">{fechados.length}</td>
-                <td className="py-3 text-right text-green-300 font-bold">{taxaFecho}%</td>
-                <td className="py-3 text-right text-gold font-bold">{valorFechado > 0 ? valorFechado.toLocaleString('pt-PT') + ' €' : '—'}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* ── SERVIÇOS MAIS PEDIDOS ── */}
-      {servicosData.length > 0 && (
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6 mb-6">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-6">Serviços</h2>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={servicosData.slice(0,8)} layout="vertical" margin={{ left: 10, right: 20 }}>
-                <XAxis type="number" tick={{ fill: '#ffffff30', fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <YAxis type="category" dataKey="name" tick={{ fill: '#ffffff60', fontSize: 10 }} axisLine={false} tickLine={false} width={130} />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: '#ffffff08' }} />
-                <Bar dataKey="leads" name="Leads" fill="#60a5fa" radius={[0,4,4,0]} />
-                <Bar dataKey="fechos" name="Fechos" fill="#4ade80" radius={[0,4,4,0]} />
-              </BarChart>
-            </ResponsiveContainer>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-[10px] tracking-[0.3em] uppercase text-white/25 border-b border-white/5">
-                    <th className="pb-3 font-normal">Serviço</th>
-                    <th className="pb-3 font-normal text-right">Leads</th>
-                    <th className="pb-3 font-normal text-right">Fechos</th>
-                    <th className="pb-3 font-normal text-right">Taxa</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {servicosData.map(row => (
-                    <tr key={row.name} className="border-b border-white/5 hover:bg-white/2 transition-colors">
-                      <td className="py-2.5 text-white/60 truncate max-w-[150px]">{row.name}</td>
-                      <td className="py-2.5 text-right text-white/70">{row.leads}</td>
-                      <td className="py-2.5 text-right text-green-400 font-semibold">{row.fechos || '—'}</td>
-                      <td className="py-2.5 text-right">
-                        <span className={`font-bold ${row.taxa >= 50 ? 'text-green-400' : row.taxa >= 25 ? 'text-yellow-400' : 'text-white/30'}`}>
-                          {row.taxa > 0 ? `${row.taxa}%` : '—'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <div className="cv-wrap">
+        {/* ── TOPO ── */}
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">✳</span>
+            <div>
+              <h1>Estatísticas</h1>
+              <p>CRM · <b>{total} leads analisadas</b></p>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* ── CASAMENTOS POR MÊS DO ANO ── */}
-      {weddingMonthData.length > 0 && (
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6 mb-6">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-2">Casamentos por Mês do Ano</h2>
-          <p className="text-white/20 text-[10px] mb-6 tracking-wider">Baseado nos casamentos fechados — mostra os meses mais populares</p>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={weddingMonthData} margin={{ left: 0, right: 10 }}>
-              <XAxis dataKey="name" tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: '#ffffff30', fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: '#ffffff05' }} />
-              <Bar dataKey="casamentos" name="Casamentos" fill="#C9A84C" radius={[4,4,0,0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      {/* ── FONTE DE LEADS ── */}
-      {comoData.length > 0 && (
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6 mb-6">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-6">Fonte de Leads</h2>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={comoData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                <XAxis type="number" tick={{ fill: '#ffffff30', fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <YAxis type="category" dataKey="name" tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} width={110} />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: '#ffffff08' }} />
-                <Bar dataKey="leads" name="Leads" fill="#60a5fa" radius={[0,4,4,0]} />
-                <Bar dataKey="fechos" name="Fechos" fill="#4ade80" radius={[0,4,4,0]} />
-              </BarChart>
-            </ResponsiveContainer>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-[10px] tracking-[0.3em] uppercase text-white/25 border-b border-white/5">
-                    <th className="pb-3 font-normal">Fonte</th>
-                    <th className="pb-3 font-normal text-right">Leads</th>
-                    <th className="pb-3 font-normal text-right">Fechos</th>
-                    <th className="pb-3 font-normal text-right">Taxa</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {comoData.map(row => (
-                    <tr key={row.name} className="border-b border-white/5 hover:bg-white/2 transition-colors">
-                      <td className="py-2.5 text-white/60 truncate max-w-[140px]">{row.name}</td>
-                      <td className="py-2.5 text-right text-white/70">{row.leads}</td>
-                      <td className="py-2.5 text-right text-green-400 font-semibold">{row.fechos || '—'}</td>
-                      <td className="py-2.5 text-right">
-                        <span className={`font-bold ${row.taxa >= 50 ? 'text-green-400' : row.taxa >= 25 ? 'text-yellow-400' : 'text-white/30'}`}>
-                          {row.taxa > 0 ? `${row.taxa}%` : '—'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <div className="cv-anos" role="group" aria-label="Ano de entrada">
+            {years.map(y => (
+              <button key={y} onClick={() => setYearFilter(y)} className={yearFilter === y ? 'on' : ''}>{y === 'Todos' ? 'Todos os anos' : y}</button>
+            ))}
           </div>
-        </div>
-      )}
+          <div className="cv-sp" />
+          <Link href="/crm" className="cv-btn">‹ CRM</Link>
+          <div className="cv-user"><span>RM</span><div><b>Rui M.</b><small>RL Photo.Video</small></div></div>
+        </header>
 
-      {/* ── PORQUE NÃO FECHAM + ONDE SE PERDEM ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-2">Porque não fecham</h2>
-          <p className="text-white/20 text-[10px] mb-6 tracking-wider">{naoFecharam.length} leads com Não Fechou</p>
-          {motivoData.length > 0 ? (
-            <div className="flex flex-col gap-3">
-              {motivoData.map((m, i) => (
-                <div key={m.name}>
-                  <div className="flex items-center justify-between text-sm mb-1">
-                    <span className="text-white/70">{m.name}</span>
-                    <span className="text-white/50">{m.value} · {Math.round((m.value / naoFecharam.length) * 100)}%</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${(m.value / naoFecharam.length) * 100}%`, background: m.name === 'Sem motivo' ? '#4b5563' : MOTIVO_COLORS[i % MOTIVO_COLORS.length] }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : <p className="text-white/20 text-xs">Sem dados</p>}
-        </div>
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-2">Onde se perdem</h2>
-          <p className="text-white/20 text-[10px] mb-6 tracking-wider">Último passo antes de Não Fechou. Dados desde 17 set 2026</p>
-          {perdidasData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={perdidasData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                <XAxis type="number" tick={{ fill: '#ffffff30', fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <YAxis type="category" dataKey="name" tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} width={120} />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: '#ffffff08' }} />
-                <Bar dataKey="value" name="Perdidas" radius={[0,4,4,0]}>
-                  {perdidasData.map((d, i) => <Cell key={i} fill={STATUS_COLORS[d.name] ?? '#6b7280'} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          ) : <p className="text-white/20 text-xs">Ainda sem dados. Vai encher à medida que mudas status no CRM.</p>}
-        </div>
-      </div>
-
-      {/* ── TEMPO MÉDIO EM CADA PASSO ── */}
-      <div className="bg-white/3 border border-white/8 rounded-2xl p-6 mb-6">
-        <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-2">Tempo médio em cada passo</h2>
-        <p className="text-white/20 text-[10px] mb-6 tracking-wider">Dias que uma lead fica em cada status antes de mudar. Dados desde 17 set 2026</p>
-        {passoData.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {passoData.map(p => (
-              <div key={p.name} className="rounded-xl border border-white/8 px-4 py-3">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="w-2 h-2 rounded-full" style={{ background: STATUS_COLORS[p.name] ?? '#6b7280' }} />
-                  <span className="text-[11px] text-white/50 truncate">{p.name}</span>
-                </div>
-                <div className="text-2xl font-extralight text-white">{p.dias}<span className="text-sm text-white/40"> dias</span></div>
-                <div className="text-[10px] text-white/25">{p.n} {p.n === 1 ? 'passagem' : 'passagens'}</div>
+        {/* ── KPIS ── */}
+        <section className="cv-panel cv-bloco">
+          <div className="cv-ph"><h2>Visão geral</h2><span className="cv-sub">{yearFilter === 'Todos' ? 'Todas as leads' : `Leads que entraram em ${yearFilter}`}</span></div>
+          <div className="cv-kpis">
+            {KPIS.map(k => (
+              <div key={k.l} className="cv-tile">
+                <p className="cv-tl">{k.l}</p>
+                <p className={`cv-tv ${k.c ?? ''}`}>{k.v}</p>
+                {k.barra !== undefined && <div className="cv-bar"><i style={{ width: `${k.barra}%` }} /></div>}
+                {k.s && <p className="cv-ts">{k.s}</p>}
               </div>
             ))}
           </div>
-        ) : <p className="text-white/20 text-xs">Ainda sem dados. Vai encher à medida que mudas status no CRM.</p>}
-      </div>
+          {/* ── MÉTRICAS SECUNDÁRIAS ── */}
+          {(tempoMedio !== null || leadTimeMedio !== null) && (
+            <div className="cv-duo">
+              {tempoMedio !== null && (
+                <div className="cv-tile cv-linha">
+                  <b>{tempoMedio}<small>d</small></b>
+                  <span><em>Tempo médio até fecho</em><small>dias entre entrada e fecho</small></span>
+                </div>
+              )}
+              {leadTimeMedio !== null && (
+                <div className="cv-tile cv-linha">
+                  <b>{leadTimeMedio}<small>m</small></b>
+                  <span><em>Lead time médio</em><small>meses antes do casamento que reservam</small></span>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
-      {/* ── STATUS + PRIORIDADE ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-6">Distribuição por Status</h2>
-          <ResponsiveContainer width="100%" height={260}>
-            <PieChart>
-              <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={95} innerRadius={48} paddingAngle={2}>
-                {statusData.map((entry, i) => <Cell key={i} fill={STATUS_COLORS[entry.name] ?? '#6b7280'} />)}
-              </Pie>
-              <Tooltip content={<PieTooltip />} />
-              <Legend formatter={v => <span style={{ color: '#ffffff60', fontSize: 11 }}>{v}</span>} iconType="circle" iconSize={8} />
-            </PieChart>
-          </ResponsiveContainer>
+        {/* ── FLUXO DA LEAD (portal com calendário primeiro) ── */}
+        <FunilFluxo />
+
+        {/* ── LEADS & FECHOS POR MÊS + DETALHE MENSAL ── */}
+        {monthlyData.length > 0 && (
+          <div className="cv-duas">
+            <section className="cv-panel cv-bloco">
+              <div className="cv-ph"><h2>Leads e fechos por mês</h2><span className="cv-leg"><i className="l" />Leads<i className="f" />Fechos</span></div>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={monthlyData} margin={{ left: -14, right: 6, bottom: 24 }}>
+                  <XAxis dataKey="label" tick={eixo} axisLine={false} tickLine={false} angle={-30} textAnchor="end" interval={0} />
+                  <YAxis tick={eixo2} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(216,190,147,.06)' }} />
+                  <Bar dataKey="leads" name="Leads" fill={COR_LEADS} radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="fechos" name="Fechos" fill={COR_FECHOS} radius={[5, 5, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </section>
+            <section className="cv-panel cv-bloco">
+              <div className="cv-ph"><h2>Detalhe mensal</h2></div>
+              <div className="cv-tabela-scroll">
+                <table className="cv-tabela">
+                  <thead><tr><th>Mês</th><th>Leads</th><th>Fechados</th><th>Taxa</th><th>Valor €</th></tr></thead>
+                  <tbody>
+                    {[...monthlyData].reverse().map(row => (
+                      <tr key={row.key}>
+                        <td>{row.label}</td>
+                        <td>{row.leads}</td>
+                        <td className="cv-ok">{row.fechos || '—'}</td>
+                        <td><b className={corTaxa(row.taxa)}>{row.taxa > 0 ? `${row.taxa}%` : '—'}</b></td>
+                        <td className="cv-ouro">{eur(row.valor)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr><td>Total</td><td>{total}</td><td className="cv-ok">{fechados.length}</td><td className="cv-ok">{taxaFecho}%</td><td className="cv-ouro">{eur(valorFechado)}</td></tr>
+                  </tfoot>
+                </table>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ── SERVIÇOS ── */}
+        {servicosData.length > 0 && (
+          <section className="cv-panel cv-bloco">
+            <div className="cv-ph"><h2>Serviços</h2><span className="cv-leg"><i className="l" />Leads<i className="f" />Fechos</span></div>
+            <div className="cv-duas cv-dentro">
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={servicosData.slice(0, 8)} layout="vertical" margin={{ left: 0, right: 16 }}>
+                  <XAxis type="number" tick={eixo2} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis type="category" dataKey="name" tick={eixo} axisLine={false} tickLine={false} width={130} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(216,190,147,.06)' }} />
+                  <Bar dataKey="leads" name="Leads" fill={COR_LEADS} radius={[0, 5, 5, 0]} />
+                  <Bar dataKey="fechos" name="Fechos" fill={COR_FECHOS} radius={[0, 5, 5, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <TabelaTaxa titulo="Serviço" linhas={servicosData} corTaxa={corTaxa} />
+            </div>
+          </section>
+        )}
+
+        {/* ── CASAMENTOS POR MÊS DO ANO + FONTE DE LEADS ── */}
+        <div className="cv-duas">
+          {weddingMonthData.length > 0 && (
+            <section className="cv-panel cv-bloco">
+              <div className="cv-ph"><h2>Casamentos por mês do ano</h2></div>
+              <p className="cv-nota">Baseado nos casamentos fechados: mostra os meses mais populares</p>
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={weddingMonthData} margin={{ left: -14, right: 6 }}>
+                  <XAxis dataKey="name" tick={eixo} axisLine={false} tickLine={false} />
+                  <YAxis tick={eixo2} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(216,190,147,.06)' }} />
+                  <Bar dataKey="casamentos" name="Casamentos" fill="url(#cvBarraOuro)" radius={[6, 6, 0, 0]} />
+                  <defs><linearGradient id="cvBarraOuro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#efe2c8" /><stop offset="1" stopColor="#9c7c47" /></linearGradient></defs>
+                </BarChart>
+              </ResponsiveContainer>
+            </section>
+          )}
+          {comoData.length > 0 && (
+            <section className="cv-panel cv-bloco">
+              <div className="cv-ph"><h2>Fonte de leads</h2><span className="cv-leg"><i className="l" />Leads<i className="f" />Fechos</span></div>
+              <ResponsiveContainer width="100%" height={Math.max(200, comoData.length * 34)}>
+                <BarChart data={comoData} layout="vertical" margin={{ left: 0, right: 16 }}>
+                  <XAxis type="number" tick={eixo2} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis type="category" dataKey="name" tick={eixo} axisLine={false} tickLine={false} width={110} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(216,190,147,.06)' }} />
+                  <Bar dataKey="leads" name="Leads" fill={COR_LEADS} radius={[0, 5, 5, 0]} />
+                  <Bar dataKey="fechos" name="Fechos" fill={COR_FECHOS} radius={[0, 5, 5, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <TabelaTaxa titulo="Fonte" linhas={comoData} corTaxa={corTaxa} />
+            </section>
+          )}
         </div>
-        <div className="bg-white/3 border border-white/8 rounded-2xl p-6">
-          <h2 className="text-xs tracking-[0.35em] uppercase text-white/30 mb-6">Lead Prioridade</h2>
-          <ResponsiveContainer width="100%" height={260}>
-            <PieChart>
-              <Pie data={prioData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={95} innerRadius={48} paddingAngle={3}>
-                {prioData.map((entry, i) => <Cell key={i} fill={PRIO_COLORS[entry.name] ?? '#6b7280'} />)}
-              </Pie>
-              <Tooltip content={<PieTooltip />} />
-              <Legend formatter={v => <span style={{ color: '#ffffff60', fontSize: 11 }}>{v}</span>} iconType="circle" iconSize={8} />
-            </PieChart>
-          </ResponsiveContainer>
+
+        {/* ── PORQUE NÃO FECHAM + ONDE SE PERDEM ── */}
+        <div className="cv-duas">
+          <section className="cv-panel cv-bloco">
+            <div className="cv-ph"><h2>Porque não fecham</h2><span className="cv-sub">{naoFecharam.length} leads com Não Fechou</span></div>
+            {motivoData.length > 0 ? (
+              <div className="cv-motivos">
+                {motivoData.map((m, i) => (
+                  <div key={m.name}>
+                    <div className="cv-motivo-l"><span>{m.name}</span><b>{m.value} · {Math.round((m.value / naoFecharam.length) * 100)}%</b></div>
+                    <div className="cv-bar g"><i style={{ width: `${(m.value / naoFecharam.length) * 100}%`, background: m.name === 'Sem motivo' ? '#6b604f' : MOTIVO_COLORS[i % MOTIVO_COLORS.length] }} /></div>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="cv-vazio">Sem dados</p>}
+          </section>
+          <section className="cv-panel cv-bloco">
+            <div className="cv-ph"><h2>Onde se perdem</h2></div>
+            <p className="cv-nota">Último passo antes de Não Fechou. Dados desde 17 set 2026</p>
+            {perdidasData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={230}>
+                <BarChart data={perdidasData} layout="vertical" margin={{ left: 0, right: 16 }}>
+                  <XAxis type="number" tick={eixo2} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis type="category" dataKey="name" tick={eixo} axisLine={false} tickLine={false} width={120} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(216,190,147,.06)' }} />
+                  <Bar dataKey="value" name="Perdidas" radius={[0, 5, 5, 0]}>
+                    {perdidasData.map((d, i) => <Cell key={i} fill={STATUS_COLORS[d.name] ?? '#6b604f'} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ) : <p className="cv-vazio">Ainda sem dados. Vai encher à medida que mudas status no CRM.</p>}
+          </section>
+        </div>
+
+        {/* ── TEMPO MÉDIO EM CADA PASSO ── */}
+        <section className="cv-panel cv-bloco">
+          <div className="cv-ph"><h2>Tempo médio em cada passo</h2></div>
+          <p className="cv-nota">Dias que uma lead fica em cada status antes de mudar. Dados desde 17 set 2026</p>
+          {passoData.length > 0 ? (
+            <div className="cv-passos">
+              {passoData.map(p => (
+                <div key={p.name} className="cv-tile">
+                  <p className="cv-tl cv-ponto"><i style={{ background: STATUS_COLORS[p.name] ?? '#6b604f' }} />{p.name}</p>
+                  <p className="cv-tv">{p.dias}<small> dias</small></p>
+                  <p className="cv-ts">{p.n} {p.n === 1 ? 'passagem' : 'passagens'}</p>
+                </div>
+              ))}
+            </div>
+          ) : <p className="cv-vazio">Ainda sem dados. Vai encher à medida que mudas status no CRM.</p>}
+        </section>
+
+        {/* ── STATUS + PRIORIDADE ── */}
+        <div className="cv-duas">
+          <section className="cv-panel cv-bloco">
+            <div className="cv-ph"><h2>Distribuição por status</h2></div>
+            <ResponsiveContainer width="100%" height={290}>
+              <PieChart>
+                <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="45%" outerRadius={95} innerRadius={58} paddingAngle={2} stroke="none">
+                  {statusData.map((entry, i) => <Cell key={i} fill={STATUS_COLORS[entry.name] ?? '#6b604f'} />)}
+                </Pie>
+                <Tooltip content={<PieTooltip />} />
+                <Legend formatter={legenda} iconType="circle" iconSize={8} />
+              </PieChart>
+            </ResponsiveContainer>
+          </section>
+          <section className="cv-panel cv-bloco">
+            <div className="cv-ph"><h2>Lead prioridade</h2></div>
+            <ResponsiveContainer width="100%" height={290}>
+              <PieChart>
+                <Pie data={prioData} dataKey="value" nameKey="name" cx="50%" cy="45%" outerRadius={95} innerRadius={58} paddingAngle={3} stroke="none">
+                  {prioData.map((entry, i) => <Cell key={i} fill={PRIO_COLORS[entry.name] ?? '#6b604f'} />)}
+                </Pie>
+                <Tooltip content={<PieTooltip />} />
+                <Legend formatter={legenda} iconType="circle" iconSize={8} />
+              </PieChart>
+            </ResponsiveContainer>
+          </section>
         </div>
       </div>
-
     </main>
   )
 }

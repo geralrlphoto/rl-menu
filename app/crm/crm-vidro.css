@@ -166,3 +166,59 @@
   .crm-v .cv-fluxo{display:none}
 }
 @media (prefers-reduced-motion:reduce){.crm-v *{transition:none!important;animation:none!important}}
+
+/* ── /crm/stats ── */
+.crm-v .cv-rail>.on{background:linear-gradient(160deg,#ecdcbc,#d8be93);color:#1a140c;box-shadow:0 0 0 4px rgba(216,190,147,.16),0 6px 20px rgba(216,190,147,.35)}
+.crm-v .cv-anos{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(17,14,10,.62);border:1px solid var(--linha);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow-x:auto;flex-shrink:1!important;min-width:0}
+.crm-v .cv-anos button{height:34px;padding:0 14px;border-radius:10px;font:inherit;font-size:12px;font-weight:500;color:var(--tx2);background:none;border:0;cursor:pointer;white-space:nowrap;transition:.2s}
+.crm-v .cv-anos button:hover{color:var(--tx)}
+.crm-v .cv-anos button.on{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);font-weight:600}
+.crm-v .cv-bloco{margin-bottom:14px}
+.crm-v .cv-h2{font-size:19px;font-weight:600}
+.crm-v .cv-nota{font-size:11px;color:var(--tx3);margin:-8px 0 14px}
+.crm-v .cv-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.crm-v .cv-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.crm-v .cv-linha{display:flex;align-items:center;gap:16px}
+.crm-v .cv-linha>b{font-size:30px;font-weight:600;color:var(--ouro);line-height:1}
+.crm-v .cv-linha>b small{font-size:14px;color:var(--tx3);font-weight:500}
+.crm-v .cv-linha em{display:block;font-style:normal;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--tx2)}
+.crm-v .cv-linha span small{display:block;font-size:11px;color:var(--tx3);margin-top:3px}
+.crm-v .cv-duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.crm-v .cv-duas.cv-dentro{gap:20px;align-items:center}
+.crm-v .cv-ok{color:#9db58b!important}
+.crm-v .cv-ouro{color:var(--ouro)!important}
+.crm-v .cv-fraco{color:var(--tx3)!important}
+.crm-v .cv-leg{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tx3)}
+.crm-v .cv-leg i{width:9px;height:9px;border-radius:3px;margin-left:8px}
+.crm-v .cv-leg i.l{background:rgba(243,237,226,.26)}
+.crm-v .cv-leg i.f{background:#d8be93}
+.crm-v .cv-tabela-scroll{overflow:auto;max-height:340px}
+.crm-v .cv-tabela{width:100%;border-collapse:collapse;font-size:12.5px}
+.crm-v .cv-tabela th{position:sticky;top:0;background:rgba(19,15,11,.96);text-align:right;font-weight:500;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--tx3);padding:0 6px 10px;border-bottom:1px solid var(--linha)}
+.crm-v .cv-tabela th:first-child,.crm-v .cv-tabela td:first-child{text-align:left}
+.crm-v .cv-tabela td{text-align:right;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.045);color:var(--tx)}
+.crm-v .cv-tabela td:first-child{color:var(--tx2)}
+.crm-v .cv-tabela td.cv-nome{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm-v .cv-tabela tbody tr:hover td{background:rgba(216,190,147,.05)}
+.crm-v .cv-tabela tfoot td{font-weight:700;border-bottom:0;border-top:1px solid rgba(216,190,147,.25);background:rgba(216,190,147,.06)}
+.crm-v .cv-tabela tfoot td:first-child{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ouro)}
+.crm-v .cv-motivos{display:flex;flex-direction:column;gap:12px}
+.crm-v .cv-motivo-l{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;margin-bottom:6px;color:var(--tx2)}
+.crm-v .cv-motivo-l b{font-weight:500;color:var(--tx3)}
+.crm-v .cv-bar.g{height:6px;margin-top:0}
+.crm-v .cv-passos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.crm-v .cv-ponto{display:flex;align-items:center;gap:7px}
+.crm-v .cv-ponto i{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.crm-v .cv-dica-graf{background:rgba(17,14,10,.95);border:1px solid rgba(216,190,147,.25);border-radius:12px;padding:10px 14px;box-shadow:0 12px 30px rgba(0,0,0,.5);font-family:'RL Montserrat',system-ui,sans-serif;color:#f3ede2;font-size:12px}
+.crm-v .cv-dg-t{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(243,237,226,.5);margin-bottom:6px}
+.crm-v .recharts-legend-item-text{font-family:'RL Montserrat',system-ui,sans-serif}
+@media (max-width:1100px){
+  .crm-v .cv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .crm-v .cv-duas{grid-template-columns:1fr}
+  .crm-v .cv-passos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .crm-v .cv-anos{order:5;flex:1 1 100%}
+}
+@media (max-width:640px){
+  .crm-v .cv-kpis,.crm-v .cv-passos,.crm-v .cv-duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.crm-v .recharts-text,.crm-v .recharts-cartesian-axis-tick text{font-family:'RL Montserrat',system-ui,sans-serif!important}
