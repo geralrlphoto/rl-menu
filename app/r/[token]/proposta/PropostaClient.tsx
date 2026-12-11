@@ -187,6 +187,8 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
   const [formaOpen,      setFormaOpen]      = useState<Record<number, boolean>>({})
   const [escolhida,      setEscolhida]      = useState<number | null>(null)
   const [planoN,         setPlanoN]         = useState<Record<number, number>>({})
+  // Cena do portal: vídeo de apresentação (o mesmo do Guia do portal) numa janela ao centro
+  const [videoPortal,    setVideoPortal]    = useState(false)
   // Capa: "Sabem quantos dias faltam?" e, no primeiro Começar, a contagem até aos dias reais
   const [diasRevelados,  setDiasRevelados]  = useState(false)
   const [diasConta,      setDiasConta]      = useState(0)
@@ -287,12 +289,14 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // Com o vídeo aberto as setas são do leitor; Esc fecha a janela
+      if (videoPortal) { if (e.key === 'Escape') setVideoPortal(false); return }
       if (e.key === 'ArrowRight') next()
       if (e.key === 'ArrowLeft')  prev()
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [next, prev])
+  }, [next, prev, videoPortal])
 
   const handleUnlock = async () => {
     const erro = await abrirProposta(pwInput)
@@ -573,11 +577,11 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
       )
 
       case 'relive': return (
-        <div className="flex items-center justify-center h-full w-full px-8 sm:px-16">
-          <div className="flex flex-row items-center gap-2 sm:gap-3 w-full max-w-5xl">
+        <div className="flex items-center justify-center h-full w-full px-8 sm:px-16 pt-[150px] pb-16 sm:py-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-7 sm:gap-3 w-full max-w-5xl">
 
             {/* Esquerda — texto */}
-            <div className="rl-in flex flex-col gap-6 flex-1">
+            <div className="rl-in flex flex-col gap-6 sm:flex-1">
               <h2 
                 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', color: typo.titleColor, lineHeight: 1.1 }}>
                 Portal dos <em>Noivos</em>
@@ -591,19 +595,27 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
                 ].map((item, i) => (
                   <div key={i} className="flex items-start gap-3">
                     <span style={{ color: typo.accentColor, fontSize: '0.7rem', marginTop: '3px', flexShrink: 0 }}>◆</span>
-                    <p className={`${fontClass(typo.bodyFont)} font-light`} style={{ color: typo.bodyColor, fontSize: '20px' }}>{item}</p>
+                    <p className={`${fontClass(typo.bodyFont)} font-light`} style={{ color: typo.bodyColor, fontSize: 'clamp(16px, 10px + 1.4vw, 20px)' }}>{item}</p>
                   </div>
                 ))}
               </div>
-              <a href="/portal-cliente" target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center justify-center self-start px-8 py-3 text-[11px] tracking-[0.35em] uppercase transition-all hover:scale-[1.03]"
-                style={{ background: `${typo.accentColor}1F`, border: `0.5px solid ${typo.accentColor}73`, color: typo.accentColor }}>
-                Aceder
-              </a>
+              <div className="flex flex-wrap gap-3">
+                <button type="button" onClick={() => setVideoPortal(true)}
+                  className="inline-flex items-center justify-center gap-3 px-5 sm:px-8 py-3 whitespace-nowrap text-[11px] tracking-[0.35em] uppercase transition-all hover:scale-[1.03]"
+                  style={{ background: typo.accentColor, border: `0.5px solid ${typo.accentColor}`, color: '#0a0806' }}>
+                  <svg width="9" height="11" viewBox="0 0 9 11" aria-hidden="true"><path d="M0 0v11l9-5.5z" fill="currentColor" /></svg>
+                  Ver vídeo
+                </button>
+                <a href="/portal-cliente" target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center px-5 sm:px-8 py-3 whitespace-nowrap text-[11px] tracking-[0.35em] uppercase transition-all hover:scale-[1.03]"
+                  style={{ background: `${typo.accentColor}1F`, border: `0.5px solid ${typo.accentColor}73`, color: typo.accentColor }}>
+                  Aceder
+                </a>
+              </div>
             </div>
 
             {/* Direita — imagem */}
-            <div className="flex-shrink-0" style={{ width: 'clamp(300px,48vw,580px)' }}>
+            <div className="flex-shrink-0 w-full sm:w-[clamp(300px,48vw,580px)]">
               <img src="/portal-noivos-login.webp" alt="Portal dos Noivos"
                 className="w-full h-auto"
                 style={{ borderRadius: '8px', border: `0.5px solid ${typo.accentColor}2E`, boxShadow: '0 18px 50px rgba(0,0,0,0.45)' }} />
@@ -1507,6 +1519,23 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
           <path d="M9 18l6-6-6-6"/>
         </svg>
       </button>
+
+      {videoPortal && (
+        <div role="dialog" aria-modal="true" aria-label="Vídeo do Portal dos Noivos"
+          onClick={e => { if (e.target === e.currentTarget) setVideoPortal(false) }}
+          className="fixed inset-0 flex items-center justify-center p-4 sm:p-10"
+          style={{ zIndex: 100, background: 'rgba(0,0,0,0.86)', backdropFilter: 'blur(8px)' }}>
+          <div style={{ width: 'min(1100px, 100%, calc((100vh - 140px) * 16 / 9))' }}>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] tracking-[0.3em] uppercase" style={{ color: typo.accentColor }}>Portal dos Noivos</span>
+              <button type="button" autoFocus onClick={() => setVideoPortal(false)}
+                className="py-2 pl-4 text-[11px] tracking-[0.3em] uppercase text-white/70 hover:text-white transition-colors">✕ Fechar</button>
+            </div>
+            <video controls autoPlay playsInline poster="/tutoriais/portal-promo.jpg" src="/tutoriais/portal-promo.mp4"
+              className="block w-full" style={{ aspectRatio: '16 / 9', background: '#000', borderRadius: 8, border: `0.5px solid ${typo.accentColor}59` }} />
+          </div>
+        </div>
+      )}
 
       {/* Progresso — barra contínua no fundo do ecrã */}
       <div className="absolute bottom-0 left-0 right-0 z-30" style={{ height: '2px', background: 'rgba(201,168,76,0.10)' }}>
