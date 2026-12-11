@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabaseAdmin'
 import './crm-tiles.css'
+import './crm-vidro.css'
 import PropostaPicker from './PropostaPicker'
 import {
   DROP_STATUS, colunaDe, daysSince, estadoAcao, parseOrcamento, fmtOrcamento, EVENTO_ABRIU_LINK, type ColunaKey,
@@ -48,10 +49,10 @@ function MiniTable({ contacts, onStatusChange, onOpen, borderColor, rowHover }: 
   const total = sumOrcamento(contacts)
 
   return (
-    <div className={`rounded-[16px] border ${borderColor} overflow-hidden bg-[#111111]/80`}>
+    <div className={`rounded-[16px] border ${borderColor} overflow-hidden cv-mini`}>
       {contacts.map((c, i) => (
         <div key={c.id} className={`flex flex-col gap-1.5 px-4 py-3 ${i > 0 ? `border-t ${borderColor}/30` : ''} ${rowHover} transition-colors`}>
-          <button onClick={() => onOpen(c.id)} className="text-left text-white text-sm font-medium hover:text-gold transition-colors truncate">
+          <button onClick={() => onOpen(c.id)} className="text-left text-white text-sm font-medium hover:text-[#d8be93] transition-colors truncate">
             {c.nome || '—'}
           </button>
           <div className="flex items-center justify-between gap-2">
@@ -62,9 +63,9 @@ function MiniTable({ contacts, onStatusChange, onOpen, borderColor, rowHover }: 
           </div>
         </div>
       ))}
-      <div className="flex items-center justify-between px-4 py-3 bg-[#C9A84C]/12 border-t border-[#C9A84C]/25">
-        <span className="text-xs tracking-widest uppercase text-[#C9A84C]/75 font-semibold">Total</span>
-        <span className="text-[#C9A84C] font-bold text-sm">{total > 0 ? `${total.toLocaleString('pt-PT')} €` : '—'}</span>
+      <div className="flex items-center justify-between px-4 py-3 bg-[#d8be93]/10 border-t border-[#d8be93]/25">
+        <span className="text-xs tracking-widest uppercase text-[#d8be93]/75 font-semibold">Total</span>
+        <span className="text-[#d8be93] font-bold text-sm">{total > 0 ? `${total.toLocaleString('pt-PT')} €` : '—'}</span>
       </div>
     </div>
   )
@@ -84,61 +85,6 @@ const ICONS: Record<string, string> = {
   conversa: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12zM8.5 12h.01M12 12h.01M15.5 12h.01',
   analise: 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6',
   nps: 'M12 17.3l-5.5 3.2 1.5-6.2L3 10.1l6.4-.5L12 3.7l2.6 5.9 6.4.5-5 4.2 1.5 6.2z',
-}
-
-function ActionTile({ num, label, icon, href, onClick, external, primary, disabled }: {
-  num: number
-  label: string
-  icon: keyof typeof ICONS
-  href?: string
-  onClick?: () => void
-  external?: boolean
-  primary?: boolean
-  disabled?: boolean
-}) {
-  // Cartão horizontal: ícone num círculo dourado, número, nome e seta (estilo novo do painel)
-  const cls = 'group relative w-full flex items-center gap-3.5 rounded-[18px] border bg-[#111111]/90 px-4 py-3.5 text-left font-cond transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A84C]/45 hover:shadow-[0_0_30px_-16px_rgba(201,168,76,0.6)] disabled:opacity-50 disabled:cursor-wait'
-  const estilo = {
-    borderColor: primary ? 'rgba(201,168,76,0.4)' : 'rgba(201,168,76,0.14)',
-    borderLeft: `2px solid rgba(201,168,76,${primary ? 0.9 : 0.35})`,
-    boxShadow: primary ? '0 0 30px -18px rgba(201,168,76,0.7)' : undefined,
-  }
-  const inner = (
-    <>
-      <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-[#C9A84C] transition-transform duration-300 group-hover:scale-110"
-        style={{ background: `rgba(201,168,76,${primary ? 0.2 : 0.1})` }}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-[18px] h-[18px]">
-          <path strokeLinecap="round" strokeLinejoin="round" d={ICONS[icon]} />
-        </svg>
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[11px] tracking-[0.15em] text-[#C9A84C]/60">{String(num).padStart(2, '0')}</span>
-        <span className="block text-[16px] font-semibold leading-tight text-white truncate">{label}</span>
-      </span>
-      <span className="shrink-0 text-white/25 transition-all group-hover:text-[#C9A84C] group-hover:translate-x-0.5">{external ? '↗' : '→'}</span>
-    </>
-  )
-  if (href) {
-    return external
-      ? <a href={href} target="_blank" rel="noopener noreferrer" className={cls} style={estilo}>{inner}</a>
-      : <Link href={href} className={cls} style={estilo}>{inner}</Link>
-  }
-  return <button type="button" onClick={onClick} disabled={disabled} className={cls} style={estilo}>{inner}</button>
-}
-
-
-function Kpi({ label, value, sub, color = 'text-white', onClick, active }: {
-  label: string; value: string | number; sub?: string; color?: string; onClick?: () => void; active?: boolean
-}) {
-  const Tag = onClick ? 'button' : 'div'
-  return (
-    <Tag onClick={onClick}
-      className={`text-left rounded-2xl border px-4 sm:px-5 py-3 sm:py-4 backdrop-blur-md transition-colors ${active ? 'border-red-500/50 bg-red-500/20' : 'border-white/10 bg-black/40'} ${onClick ? 'hover:border-white/30 cursor-pointer' : ''}`}>
-      <p className="text-white/50 text-[9px] sm:text-[10px] tracking-[0.25em] uppercase mb-1.5 sm:mb-2">{label}</p>
-      <p className={`text-xl sm:text-2xl font-light ${color}`}>{value}</p>
-      {sub && <p className="text-white/45 text-[10px] sm:text-[11px] mt-1">{sub}</p>}
-    </Tag>
-  )
 }
 
 /* ── MAIN PAGE ── */
@@ -393,213 +339,194 @@ export default function CRMPage() {
     { k: 'morno', nome: 'Morno', dias: '4–10 dias', leads: leadsMorno, a: 0.65 },
     { k: 'frio', nome: 'Frio', dias: '+10 dias', leads: leadsFrio, a: 0.4 },
   ]
-  const ouro = (a: number) => `rgba(201,168,76,${a})`
-  const campoFiltro = 'rounded-full border border-white/[0.10] bg-white/[0.03] px-4 py-2.5 font-cond text-[14px] text-white focus:outline-none focus:border-[#C9A84C]/45'
+  // Atalhos da barra da esquerda (os 13 de sempre + voltar ao menu)
+  const ATALHOS: { label: string; icon: keyof typeof ICONS; href?: string; onClick?: () => void; external?: boolean; primary?: boolean; busy?: boolean }[] = [
+    { label: 'Nova Lead', icon: 'mais', href: '/crm/nova', primary: true },
+    { label: 'Follow Up', icon: 'relogio', href: '/crm/follow-up' },
+    { label: 'Estatísticas', icon: 'grafico', href: '/crm/stats' },
+    { label: 'Portais', icon: 'portais', href: '/crm/portais' },
+    { label: 'Maquete Casamento', icon: 'aneis', href: '/r/85343645-b0d3-4412-ae78-795fd7f8ddf1' },
+    { label: 'Maquete Batizado', icon: 'estrela', href: '/b/batizado-maquete' },
+    { label: 'Form. Noivos', icon: 'formulario', href: '/nova-lead', external: true },
+    { label: 'Form. Batizado', icon: 'formulario', href: '/batizado', external: true },
+    { label: syncing ? 'A sincronizar…' : 'Sync Notion', icon: 'sync', onClick: handleSync, busy: syncing },
+    { label: 'Análise Reuniões', icon: 'analise', href: '/crm/analises' },
+    { label: aBuscarMail ? 'A procurar no email…' : 'Leads Mail', icon: 'mail', onClick: handleLeadsMail, busy: aBuscarMail },
+    { label: 'WhatsApp', icon: 'conversa', href: '/social-media/whatsapp' },
+    { label: 'NPS', icon: 'nps', href: '/crm/nps' },
+  ]
+  const Icone = ({ d, s = 18 }: { d: string; s?: number }) => (
+    <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+  )
+  const fmtEur = (n: number) => n > 0 ? `${n.toLocaleString('pt-PT')} €` : '—'
+  // Meio anel da taxa de fecho do mês
+  const Gauge = ({ pct }: { pct: number | null }) => {
+    const p = Math.max(0, Math.min(100, pct ?? 0)) / 100
+    const arco = (a0: number, a1: number) => {
+      const r = 34, cx = 44, cy = 42
+      const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1)
+      return `M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`
+    }
+    return (
+      <svg viewBox="0 0 88 48" className="cv-gauge" aria-hidden>
+        <path d={arco(Math.PI, 2 * Math.PI - 0.001)} stroke="rgba(255,255,255,.08)" strokeWidth="7" fill="none" strokeLinecap="round" />
+        {p > 0 && <path d={arco(Math.PI, Math.PI + Math.PI * p - 0.001)} stroke="url(#cvOuro)" strokeWidth="7" fill="none" strokeLinecap="round" />}
+        <defs><linearGradient id="cvOuro" x1="0" x2="1"><stop offset="0" stopColor="#9c7c47" /><stop offset="1" stopColor="#efe2c8" /></linearGradient></defs>
+      </svg>
+    )
+  }
+  const contagemCol = (k: ColunaKey) => filtered.filter(c => colunaDe(c.status) === k).length
 
   return (
-    <main className="min-h-screen overflow-x-clip font-cond bg-[#070707]">
+    <main className="crm-v">
+      {/* fundo: a sala de reuniões em tons quentes (o mesmo das Análises) */}
+      <div className="cv-fundo" aria-hidden />
 
-      {/* ── CAPA (foto local da Vercel: não gasta egress do Supabase) ── */}
-      <section className="relative min-h-[640px] lg:min-h-[86vh] flex flex-col overflow-hidden">
-        <div className="absolute inset-y-0 right-0 w-full lg:w-[64%]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/crm-hero.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-[center_35%] grayscale opacity-40 lg:opacity-55" />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
-        </div>
-        <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
-        <p className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 text-[11px] tracking-[0.4em] uppercase text-white/30 [writing-mode:vertical-rl]">
-          Gestão de leads · {new Date().getFullYear()}
-        </p>
-        <span className="hidden lg:block absolute left-[34%] top-[26%] w-2.5 h-2.5 rounded-full bg-[#C9A84C]" />
-        <span className="hidden lg:block absolute left-[33.2%] top-[31%] w-11 h-11 rounded-full border border-[#C9A84C]/45" />
+      {/* ── BARRA DA ESQUERDA: menu + 13 atalhos ── */}
+      <nav className="cv-rail" aria-label="Atalhos do CRM">
+        <Link href="/photo" data-tip="Menu principal"><Icone d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" /></Link>
+        <span className="cv-rail-sep" />
+        {ATALHOS.map(a => {
+          const cls = `${a.primary ? 'nova' : ''} ${a.busy ? 'busy' : ''}`
+          const ico = <Icone d={ICONS[a.icon]} />
+          if (a.href) return a.external
+            ? <a key={a.label} href={a.href} target="_blank" rel="noopener noreferrer" data-tip={`${a.label} ↗`} className={cls}>{ico}</a>
+            : <Link key={a.label} href={a.href} data-tip={a.label} className={cls}>{ico}</Link>
+          return <button key={a.label} type="button" onClick={a.onClick} disabled={a.busy} data-tip={a.label} className={cls}>{ico}</button>
+        })}
+      </nav>
 
-        <div className="relative flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_340px] gap-10 items-end pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pt-16 lg:pt-8 pb-12 lg:pb-16">
-          <div className="min-w-0 flex flex-col h-full">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <Link href="/photo" className="text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ Menu principal</Link>
-              {!loading && <PropostaPicker />}
-            </div>
-
-            <div className="mt-auto pt-16">
-              <p className="text-[13px] sm:text-[18px] font-bold tracking-[0.55em] uppercase text-[#C9A84C]">RL Photo.Video</p>
-              <h1 className="font-bold uppercase text-white leading-[0.88] text-[72px] sm:text-[130px] lg:text-[160px] mt-2">CRM</h1>
-              <div className="flex items-center gap-4 mt-5">
-                <span className="hidden sm:block w-12 h-px bg-[#C9A84C]" />
-                <p className="text-[13px] sm:text-[17px] tracking-[0.22em] uppercase text-white/70">
-                  Nova entrada · Reunião · <span className="text-[#C9A84C]">Follow up</span>
-                </p>
-              </div>
-              <p className="font-light text-white/50 text-[15px] sm:text-[17px] leading-relaxed mt-5 max-w-xl">
-                {loading ? 'A carregar leads…' : `${contacts.length} leads · ${contagemReuniao} com reunião agendada · ${contagemFollow} em follow up`}
-              </p>
-              <div className="flex flex-wrap items-center gap-3 mt-8">
-                <Link href="/crm/nova"
-                  className="inline-flex items-center gap-2.5 border border-[#C9A84C]/70 bg-[#C9A84C]/15 hover:bg-[#C9A84C]/30 px-7 py-3.5 text-[15px] font-semibold tracking-[0.18em] uppercase text-white transition-all shadow-[0_0_34px_-12px_rgba(201,168,76,0.7)]">
-                  Nova lead
-                  <svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" strokeWidth="2.4" strokeLinecap="round" className="w-4 h-4" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-                </Link>
-                <Link href="/crm/follow-up"
-                  className="inline-flex items-center gap-2 border border-white/15 hover:border-white/35 bg-black/30 px-6 py-3.5 text-[15px] font-semibold tracking-[0.18em] uppercase text-white/85 transition-all">
-                  / Follow up
-                </Link>
-              </div>
+      <div className="cv-wrap">
+        {/* ── TOPO ── */}
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">✳</span>
+            <div>
+              <h1>CRM</h1>
+              <p>Nova entrada · Reunião · <b>Follow up</b></p>
             </div>
           </div>
-
-          {/* Números do pipeline */}
-          {!loading && (
-            <aside className="rounded-[22px] border border-[#C9A84C]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(201,168,76,0.5)]">
-              <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/85">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] shadow-[0_0_8px_#C9A84C]" />
-                Pipeline
-              </p>
-              <div className="grid grid-cols-2 mt-3">
-                {[
-                  { l: 'Taxa de fecho · mês', v: taxaMes !== null ? `${taxaMes}%` : '—', s: encerradasMes.length > 0 ? `${fecharamMes} de ${encerradasMes.length} encerradas` : 'Nenhuma este mês' },
-                  { l: `Taxa · casamentos ${ANO_TAXA_FECHO}`, v: taxaAno !== null ? `${taxaAno}%` : '—', s: encerradasAno.length > 0 ? `${fecharamAno} de ${encerradasAno.length}` : 'Sem encerradas' },
-                  { l: 'Valor em follow up', v: valorFollow > 0 ? `${valorFollow.toLocaleString('pt-PT')} €` : '—', s: `${contagemFollow} leads`, ouro: true },
-                  { l: 'Média até fechar', v: mediaDiasFecho !== null ? `${mediaDiasFecho} dias` : '—', s: 'da entrada ao fecho' },
-                ].map((x, i) => (
-                  <div key={x.l} className={`py-3 min-w-0 ${i % 2 === 0 ? 'pr-3 border-r border-white/[0.07]' : 'pl-3'} ${i < 2 ? 'border-b border-white/[0.07]' : ''}`}>
-                    <p className="text-[11px] text-white/50 truncate">{x.l}</p>
-                    <p className={`font-semibold text-[21px] leading-none mt-1.5 truncate ${x.ouro ? 'text-[#C9A84C]' : 'text-white'}`}>{x.v}</p>
-                    <p className="text-[10.5px] text-white/30 mt-1 truncate">{x.s}</p>
-                  </div>
-                ))}
-              </div>
-              {/* Ações atrasadas: clica para filtrar o quadro */}
-              <button onClick={acoesAtrasadas > 0 || soAtrasadas ? () => setSoAtrasadas(v => !v) : undefined}
-                className={`mt-3 w-full flex items-center justify-between gap-3 rounded-[14px] border px-3.5 py-2.5 text-left transition-all ${soAtrasadas ? 'border-[#C9A84C]/70 bg-[#C9A84C]/15' : 'border-white/[0.08] bg-black/30 hover:border-[#C9A84C]/40'}`}>
-                <span>
-                  <span className="block text-[11px] text-white/50">Ações atrasadas</span>
-                  <span className="block text-[11px] text-white/30">{soAtrasadas ? 'A mostrar só estas · clica para ver todas' : acoesAtrasadas > 0 ? 'Clica para ver só estas' : 'Tudo em dia'}</span>
-                </span>
-                <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-semibold text-[17px]"
-                  style={{ color: acoesAtrasadas > 0 ? '#C9A84C' : 'rgba(255,255,255,0.4)', background: ouro(acoesAtrasadas > 0 ? 0.15 : 0.05) }}>
-                  {acoesAtrasadas}
-                </span>
-              </button>
-            </aside>
-          )}
-        </div>
-      </section>
-
-      <div className="crm-ouro max-w-[1400px] mx-auto px-3 sm:px-6 pt-10 pb-12">
-
-        {/* ── ATALHOS ── */}
-        <div className="mb-10">
-          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Atalhos</p>
-          <h2 className="font-semibold text-white text-[28px] leading-tight mt-1 mb-4">Ferramentas do CRM</h2>
-          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-            <ActionTile num={1} label="Nova Lead" icon="mais" href="/crm/nova" primary />
-            <ActionTile num={2} label="Follow Up" icon="relogio" href="/crm/follow-up" />
-            <ActionTile num={3} label="Estatísticas" icon="grafico" href="/crm/stats" />
-            <ActionTile num={4} label="Portais" icon="portais" href="/crm/portais" />
-            <ActionTile num={5} label="Maquete Casamento" icon="aneis" href="/r/85343645-b0d3-4412-ae78-795fd7f8ddf1" />
-            <ActionTile num={6} label="Maquete Batizado" icon="estrela" href="/b/batizado-maquete" />
-            <ActionTile num={7} label="Form. Noivos" icon="formulario" href="/nova-lead" external />
-            <ActionTile num={8} label="Form. Batizado" icon="formulario" href="/batizado" external />
-            <ActionTile num={9} label={syncing ? 'A sincronizar' : 'Sync Notion'} icon="sync" onClick={handleSync} disabled={syncing} />
-            <ActionTile num={10} label="Análise Reuniões" icon="analise" href="/crm/analises" />
-            <ActionTile num={11} label={aBuscarMail ? 'A procurar' : 'Leads Mail'} icon="mail" onClick={handleLeadsMail} disabled={aBuscarMail} />
-            <ActionTile num={12} label="WhatsApp" icon="conversa" href="/social-media/whatsapp" />
-            <ActionTile num={13} label="NPS" icon="nps" href="/crm/nps" />
+          <div className="cv-search">
+            <Icone d="M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-4.3-4.3" s={16} />
+            <input type="text" placeholder="Procurar lead, email ou contacto…" value={search} onChange={e => setSearch(e.target.value)} />
+            {search && <button onClick={() => setSearch('')} aria-label="Limpar pesquisa">×</button>}
           </div>
-          {syncMsg && <p className="text-[13px] text-[#C9A84C] text-right mt-2">{syncMsg}</p>}
-        </div>
+          <div className="cv-sp" />
+          {!loading && <PropostaPicker />}
+          <Link href="/crm/follow-up" className="cv-btn">Follow up</Link>
+          <Link href="/crm/nova" className="cv-btn ouro">Nova lead <Icone d="M12 5v14M5 12h14" s={15} /></Link>
+          <div className="cv-user"><span>RM</span><div><b>Rui M.</b><small>RL Photo.Video</small></div></div>
+        </header>
+        {syncMsg && <p className="cv-toast">{syncMsg}</p>}
 
-        {/* ── REQUER ATENÇÃO ── */}
-        {!loading && hasAlerts && (
-          <section className="mb-10">
-            <button onClick={toggleAtencao} className="w-full flex flex-wrap items-end gap-3 text-left group">
-              <div>
-                <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Pipeline</p>
-                <h2 className="font-semibold text-white text-[28px] leading-tight mt-1">Requer atenção</h2>
+        {/* ── VISÃO GERAL ── */}
+        <div className="cv-grid">
+          <section className="cv-panel cv-pipeline">
+            <div className="cv-ph">
+              <h2>Pipeline</h2>
+              <span className="cv-sub">{loading ? 'A carregar leads…' : `${contacts.length} leads · ${contagemReuniao} com reunião agendada · ${contagemFollow} em follow up`}</span>
+              <Link href="/crm/stats" className="cv-sq" title="Estatísticas"><Icone d="M7 17 17 7M8 7h9v9" s={15} /></Link>
+            </div>
+            <div className="cv-tiles">
+              <div className="cv-tile">
+                <p className="cv-tl">Taxa de fecho · mês</p>
+                <div className="cv-gwrap"><Gauge pct={taxaMes} /><b>{taxaMes !== null ? `${taxaMes}%` : '—'}</b></div>
+                <p className="cv-ts">{encerradasMes.length > 0 ? `${fecharamMes} de ${encerradasMes.length} encerradas` : 'Nenhuma este mês'}</p>
               </div>
-              <span className="mb-1.5 rounded-full border border-[#C9A84C]/30 bg-[#C9A84C]/10 px-3 py-0.5 text-[13px] text-[#C9A84C]">
-                {leadsQuente.length} quentes · {leadsMorno.length} mornas · {leadsFrio.length} frias
+              <div className="cv-tile">
+                <p className="cv-tl">Taxa · casamentos {ANO_TAXA_FECHO}</p>
+                <p className="cv-tv">{taxaAno !== null ? `${taxaAno}%` : '—'}</p>
+                <div className="cv-bar"><i style={{ width: `${taxaAno ?? 0}%` }} /></div>
+                <p className="cv-ts">{encerradasAno.length > 0 ? `${fecharamAno} de ${encerradasAno.length}` : 'Sem encerradas'}</p>
+              </div>
+              <div className="cv-tile">
+                <p className="cv-tl">Valor em follow up</p>
+                <p className="cv-tv ouro">{fmtEur(valorFollow)}</p>
+                <p className="cv-ts">{contagemFollow} leads</p>
+              </div>
+              <div className="cv-tile">
+                <p className="cv-tl">Média até fechar</p>
+                <p className="cv-tv">{mediaDiasFecho !== null ? <>{mediaDiasFecho}<small> dias</small></> : '—'}</p>
+                <p className="cv-ts">da entrada ao fecho</p>
+              </div>
+            </div>
+            {/* Ações atrasadas: clica para filtrar o quadro */}
+            <button onClick={acoesAtrasadas > 0 || soAtrasadas ? () => setSoAtrasadas(v => !v) : undefined}
+              className={`cv-atraso ${soAtrasadas ? 'on' : ''}`}>
+              <span>
+                <b>Ações atrasadas</b>
+                <small>{soAtrasadas ? 'A mostrar só estas · clica para ver todas' : acoesAtrasadas > 0 ? 'Clica para ver só estas' : 'Tudo em dia'}</small>
               </span>
-              <div className="flex-1 h-px bg-[#C9A84C]/12 mb-4 min-w-[20px]" />
-              <span className="mb-2 w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-white/40 group-hover:text-[#C9A84C] group-hover:border-[#C9A84C]/40 transition-all">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 transition-transform duration-300" style={{ transform: atencaoAberta ? 'rotate(180deg)' : 'none' }}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
-                </svg>
+              <em className={acoesAtrasadas > 0 ? 'ha' : ''}>{acoesAtrasadas}</em>
+            </button>
+          </section>
+
+          {/* ── REQUER ATENÇÃO ── */}
+          <section className="cv-panel cv-atencao">
+            <button onClick={toggleAtencao} className="cv-ph cv-ph-btn">
+              <h2>Requer atenção</h2>
+              <span className="cv-pill">{leadsQuente.length} quentes · {leadsMorno.length} mornas · {leadsFrio.length} frias</span>
+              <span className="cv-sq" title={atencaoAberta ? 'Esconder leads' : 'Ver leads'}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14" style={{ transform: atencaoAberta ? 'rotate(180deg)' : 'none', transition: 'transform .3s' }}><path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" /></svg>
               </span>
             </button>
-
-            {atencaoAberta && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
+            {!loading && !hasAlerts && <p className="cv-vazio">Sem leads ativas a pedir atenção.</p>}
+            {!loading && hasAlerts && (
+              <div className="cv-temps">
                 {TEMPERATURAS.map(t => (
-                  <div key={t.k}>
-                    <button onClick={() => toggleAlert(t.k)} className="w-full text-left mb-3">
-                      <div className="rounded-[22px] border bg-[#111111]/90 px-5 py-4 transition-all hover:-translate-y-0.5"
-                        style={{ borderColor: ouro(0.2), borderLeft: `2px solid ${ouro(t.a)}` }}>
-                        <div className="flex items-center justify-between gap-2 mb-3">
-                          <div className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full" style={{ background: ouro(t.a), boxShadow: `0 0 8px ${ouro(t.a)}` }} />
-                            <span className="text-[15px] tracking-[0.15em] uppercase font-semibold" style={{ color: ouro(t.a) }}>{t.nome}</span>
-                            <span className="text-[12px] text-white/35">{t.dias}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[12px] rounded-full px-2.5 py-0.5" style={{ color: ouro(t.a), background: ouro(0.12) }}>{t.leads.length} leads</span>
-                            <span className={`text-white/30 text-[11px] transition-transform duration-200 ${openAlerts[t.k] ? 'rotate-180' : ''}`}>▼</span>
-                          </div>
-                        </div>
-                        <div className="text-[30px] font-bold leading-none text-white">
-                          {sumOrcamento(t.leads) > 0 ? `${sumOrcamento(t.leads).toLocaleString('pt-PT')} €` : '—'}
-                        </div>
-                        <div className="text-[11px] text-white/35 tracking-[0.15em] uppercase mt-1.5">Em pipeline</div>
-                      </div>
+                  <div key={t.k} className="cv-temp-col">
+                    <button onClick={() => { if (!atencaoAberta) toggleAtencao(); else toggleAlert(t.k) }} className="cv-temp" style={{ ['--a' as string]: t.a }}>
+                      <span className="cv-temp-h">
+                        <i />
+                        <b>{t.nome}</b>
+                        <small>{t.dias}</small>
+                        <em>{t.leads.length} leads</em>
+                      </span>
+                      <span className="cv-temp-v">{fmtEur(sumOrcamento(t.leads))}</span>
+                      <span className="cv-temp-s">Em pipeline</span>
                     </button>
-                    {openAlerts[t.k] && (
+                    {atencaoAberta && openAlerts[t.k] && (
                       t.leads.length > 0
-                        ? <MiniTable contacts={t.leads} onStatusChange={handleStatusChange} onOpen={setDrawerId} borderColor="border-[#C9A84C]/20" headerColor="text-[#C9A84C]/60" rowHover="hover:bg-[#C9A84C]/[0.05]" />
-                        : <div className="text-center py-6 text-white/25 text-[13px] border border-[#C9A84C]/10 rounded-[16px]">Sem leads</div>
+                        ? <MiniTable contacts={t.leads} onStatusChange={handleStatusChange} onOpen={setDrawerId} borderColor="border-[#d8be93]/20" headerColor="text-[#d8be93]/60" rowHover="hover:bg-[#d8be93]/[0.05]" />
+                        : <div className="cv-vazio">Sem leads</div>
                     )}
                   </div>
                 ))}
               </div>
             )}
           </section>
-        )}
+        </div>
 
         {/* ── FILTROS ── */}
-        <div className="flex flex-wrap items-center gap-2.5 mb-3">
-          <div className="relative w-full sm:w-64">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" strokeWidth="1.8" strokeLinecap="round" className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4" aria-hidden>
-              <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
-            </svg>
-            <input type="text" placeholder="Procurar lead…" value={search} onChange={e => setSearch(e.target.value)}
-              className={`${campoFiltro} w-full pl-10 placeholder-white/30`} />
+        <div className="cv-filtros">
+          <div className="cv-chips">
+            <span className="cv-chip-l">Estado</span>
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="cv-sel">
+              {statuses.map(s => <option key={s} value={s}>{s === 'Todos' ? 'Todos os estados' : s}</option>)}
+            </select>
+            <span className="cv-chip-l">Ano</span>
+            <select value={yearFilter} onChange={e => setYearFilter(e.target.value)} className="cv-sel">
+              {years.map(y => <option key={y} value={y}>{y === 'Todos' ? 'Todos os anos' : y}</option>)}
+            </select>
+            {soAtrasadas && <button onClick={() => setSoAtrasadas(false)} className="cv-chip on">Só ações atrasadas ×</button>}
+            {isFiltering && (
+              <button onClick={() => { setSearch(''); setStatusFilter('Todos'); setYearFilter('Todos'); setSoAtrasadas(false) }} className="cv-chip">Limpar</button>
+            )}
           </div>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className={`${campoFiltro} text-white/80 [color-scheme:dark]`}>
-            {statuses.map(s => <option key={s} value={s} className="bg-zinc-900">{s === 'Todos' ? 'Todos os estados' : s}</option>)}
-          </select>
-          <select value={yearFilter} onChange={e => setYearFilter(e.target.value)} className={`${campoFiltro} text-white/80 [color-scheme:dark]`}>
-            {years.map(y => <option key={y} value={y} className="bg-zinc-900">{y === 'Todos' ? 'Todos os anos' : y}</option>)}
-          </select>
-          {soAtrasadas && (
-            <button onClick={() => setSoAtrasadas(false)}
-              className="rounded-full border border-[#C9A84C]/50 bg-[#C9A84C]/12 px-3.5 py-2 text-[13px] text-[#C9A84C]">
-              Só ações atrasadas ×
-            </button>
-          )}
-          {isFiltering && (
-            <button onClick={() => { setSearch(''); setStatusFilter('Todos'); setYearFilter('Todos'); setSoAtrasadas(false) }}
-              className="px-3 py-2 text-[13px] text-white/40 hover:text-[#C9A84C] transition-colors">
-              Limpar
-            </button>
-          )}
+          <div className="cv-fluxo">
+            {COLUNAS.map((col, i) => (
+              <span key={col.key}>{i > 0 && <i>›</i>}{col.label} <b>{loading ? '·' : contagemCol(col.key)}</b></span>
+            ))}
+          </div>
         </div>
-        <p className="hidden md:block mb-5 text-[12px] text-white/30">Arrasta os cartões entre colunas. Clica num cartão para abrir a ficha rápida.</p>
+        <p className="cv-dica">Arrasta os cartões entre colunas. Clica num cartão para abrir a ficha rápida.</p>
 
-        {/* ── QUADRO (4 colunas) ── */}
+        {/* ── QUADRO (5 colunas) ── */}
         {loading ? (
-          <div className="text-center py-32 text-white/30 text-[15px]">A carregar…</div>
+          <div className="cv-loading">A carregar…</div>
         ) : (
-          <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0 pb-4">
-            <div className="grid grid-cols-[repeat(5,minmax(260px,1fr))] gap-4 items-start">
+          <div className="cv-quadro-scroll crm-ouro">
+            <div className="cv-quadro">
               {COLUNAS.map(col => {
                 let items = filtered.filter(c => colunaDe(c.status) === col.key)
                 if (col.key === 'follow') {
@@ -620,27 +547,23 @@ export default function CRMPage() {
                     onDragOver={e => { if (!draggingId) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dropCol !== col.key) setDropCol(col.key) }}
                     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropCol(d => d === col.key ? null : d) }}
                     onDrop={e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); setDropCol(null); setDraggingId(null); if (id) handleDrop(col.key, id) }}
-                    className={`rounded-[22px] border p-3 flex flex-col gap-3 min-h-[240px] transition-colors ${isTarget ? 'border-[#C9A84C]/55 bg-[#C9A84C]/[0.06]' : 'border-[#C9A84C]/[0.12] bg-[#111111]/80'}`}
-                    style={{ borderTop: `2px solid ${ouro(intensidade)}` }}
+                    className={`cv-col ${isTarget ? 'alvo' : ''}`}
+                    style={{ ['--a' as string]: intensidade }}
                   >
-                    <div className="flex items-center justify-between px-1 pt-1">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full" style={{ background: ouro(intensidade), boxShadow: `0 0 8px ${ouro(intensidade)}` }} />
-                        <h2 className="text-[15px] tracking-[0.12em] uppercase font-semibold text-white">{col.label}</h2>
-                      </div>
-                      <span className="rounded-full px-2.5 py-0.5 text-[12px] text-[#C9A84C]" style={{ background: ouro(0.12) }}>{total}</span>
+                    <div className="cv-col-h">
+                      <i />
+                      <h2>{col.label}</h2>
+                      <span>{total}</span>
                     </div>
-                    <div className="flex items-center justify-between px-1 -mt-1 text-[12px] text-white/40 min-h-[16px]">
-                      <span>{sumOrcamento(items) > 0 ? `${sumOrcamento(items).toLocaleString('pt-PT')} €` : ''}</span>
+                    <div className="cv-col-s">
+                      <span>{sumOrcamento(items) > 0 ? fmtEur(sumOrcamento(items)) : ''}</span>
                       {col.key === 'encerrada' && total > 0 && <span>{fecharam} fecharam · {total - fecharam} não</span>}
                     </div>
                     {isTarget && (
-                      <div className="rounded-[16px] border border-dashed border-[#C9A84C]/45 py-4 text-center text-[12px] tracking-[0.15em] uppercase text-[#C9A84C]">
-                        {col.key === 'encerrada' ? 'Largar para encerrar' : `Mover para ${col.label}`}
-                      </div>
+                      <div className="cv-drop">{col.key === 'encerrada' ? 'Largar para encerrar' : `Mover para ${col.label}`}</div>
                     )}
                     {visiveis.length === 0 && !isTarget ? (
-                      <div className="text-center py-8 text-white/25 text-[13px]">Sem leads</div>
+                      <div className="cv-vazio">Sem leads</div>
                     ) : (
                       visiveis.map(c => (
                         <KanbanCard
@@ -648,7 +571,7 @@ export default function CRMPage() {
                           c={c}
                           coluna={col.key}
                           diasNoPasso={daysSince(ultimaMudanca[c.id] || c.status_updated_at || c.data_entrada)}
-                        ocupacao={c.data_casamento ? (ocupacaoPorData[c.data_casamento] ?? 0) : null}
+                          ocupacao={c.data_casamento ? (ocupacaoPorData[c.data_casamento] ?? 0) : null}
                           enviados={waEnviados[c.id] ?? {}}
                           onEnviado={ev => setWaEnviados(prev => ({ ...prev, [c.id]: { ...(prev[c.id] ?? {}), [ev]: new Date().toISOString() } }))}
                           onPortal={token => setContacts(prev => prev.map(x => x.id === c.id ? { ...x, page_token: token } : x))}
@@ -661,10 +584,7 @@ export default function CRMPage() {
                       ))
                     )}
                     {col.key === 'encerrada' && total > encerradaLimit && (
-                      <button
-                        onClick={() => setEncerradaLimit(l => l + ENCERRADA_PAGE)}
-                        className="py-2 text-[13px] text-white/40 hover:text-[#C9A84C] transition-colors"
-                      >
+                      <button onClick={() => setEncerradaLimit(l => l + ENCERRADA_PAGE)} className="cv-mais">
                         Ver mais ({total - encerradaLimit})
                       </button>
                     )}
