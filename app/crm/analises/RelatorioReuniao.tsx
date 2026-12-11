@@ -5,6 +5,10 @@ import { useState } from 'react'
 // Relatório crítico de uma reunião com noivos (tabela crm_analises_reuniao).
 // Usado na ficha do CRM (/crm/[id]) e no painel /crm/analises.
 
+export type Recorte = {
+  titulo: string; quem?: string; inicio?: string; fim?: string; frase: string
+  porque?: string; uso?: string; gancho?: string; autorizacao?: boolean; ficheiro?: string
+}
 export type Ponto = { titulo: string; detalhe?: string; momento?: string; categoria?: string; gravidade?: 'alta' | 'média' | 'baixa' }
 export type Analise = {
   id: string
@@ -20,11 +24,13 @@ export type Analise = {
   pontos_fracos: Ponto[]
   melhorar: Ponto[]
   proximos_passos: string[]
+  follow_up?: string | null
+  recortes?: Recorte[]
   created_at: string
 }
 
 export const ANALISE_COLS =
-  'id,contact_id,data_reuniao,duracao_min,nota,veredicto,resumo,perfil,scores,pontos_fortes,pontos_fracos,melhorar,proximos_passos,created_at'
+  'id,contact_id,data_reuniao,duracao_min,nota,veredicto,resumo,perfil,scores,pontos_fortes,pontos_fracos,melhorar,proximos_passos,follow_up,recortes,created_at'
 
 export const DIMENSOES: { key: string; label: string }[] = [
   { key: 'rapport', label: 'Ligação' },
@@ -122,10 +128,55 @@ function ListaPontos({ itens, tipo }: { itens: Ponto[]; tipo: 'forte' | 'fraco' 
   )
 }
 
+function BotaoCopiar({ texto, label }: { texto: string; label: string }) {
+  const [ok, setOk] = useState(false)
+  return (
+    <button onClick={async () => { await navigator.clipboard.writeText(texto); setOk(true); setTimeout(() => setOk(false), 1500) }}
+      className="text-[9px] tracking-[0.2em] uppercase px-2.5 py-1 rounded-lg border border-white/15 text-white/50 hover:text-gold hover:border-gold/50 transition-colors shrink-0">
+      {ok ? 'Copiado' : label}
+    </button>
+  )
+}
+
+function ListaRecortes({ itens }: { itens?: Recorte[] }) {
+  if (!itens?.length) return <p className="text-sm text-white/30">Sem recortes para esta reunião.</p>
+  return (
+    <div className="flex flex-col gap-2.5">
+      <p className="text-[12px] text-white/40 leading-relaxed">
+        Frases e momentos para as redes sociais. Os que mostram os noivos só se publicam com a autorização deles.
+      </p>
+      {itens.map((r, i) => (
+        <div key={i} className="bg-white/[0.03] border border-white/8 rounded-xl px-4 py-3 flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-gold/70 font-mono text-xs">{String(i + 1).padStart(2, '0')}</span>
+            <span className="flex-1 min-w-0 text-sm text-white/90">{r.titulo}</span>
+            {r.quem && <span className="text-[10px] text-white/40">{r.quem}</span>}
+            {(r.inicio || r.fim) && <span className="text-[10px] font-mono text-white/30">{r.inicio}{r.fim ? `–${r.fim}` : ''}</span>}
+            <span className={`text-[9px] tracking-[0.15em] uppercase px-2 py-0.5 rounded-full border ${r.autorizacao ? 'bg-yellow-500/15 text-yellow-200 border-yellow-500/30' : 'bg-green-500/10 text-green-300 border-green-500/25'}`}>
+              {r.autorizacao ? 'Pedir autorização' : 'Pode publicar'}
+            </span>
+          </div>
+          <p className="font-cormorant italic text-white/85 text-lg leading-snug">“{r.frase}”</p>
+          {r.gancho && <p className="text-[13px] text-white/70"><span className="text-[10px] tracking-[0.2em] uppercase text-gold/70 mr-2">Gancho</span>{r.gancho}</p>}
+          {r.uso && <p className="text-[13px] text-white/55"><span className="text-[10px] tracking-[0.2em] uppercase text-white/35 mr-2">Uso</span>{r.uso}</p>}
+          {r.porque && <p className="text-[13px] leading-relaxed text-white/45">{r.porque}</p>}
+          {r.ficheiro && (
+            <div className="flex items-center gap-2 pt-1">
+              <span className="flex-1 min-w-0 truncate text-[11px] font-mono text-white/30" title={r.ficheiro}>{r.ficheiro}</span>
+              <BotaoCopiar texto={r.ficheiro} label="Copiar caminho" />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const TABS = [
   { key: 'fracos', label: 'Pontos fracos' },
   { key: 'fortes', label: 'Pontos fortes' },
   { key: 'melhorar', label: 'A melhorar' },
+  { key: 'recortes', label: 'Recortes' },
   { key: 'perfil', label: 'Perfil do casal' },
 ] as const
 
@@ -151,7 +202,7 @@ export default function RelatorioReuniao({ a }: { a: Analise }) {
       <div>
         <div className="flex flex-wrap gap-1.5 mb-3">
           {TABS.map(t => {
-            const n = t.key === 'fracos' ? a.pontos_fracos?.length : t.key === 'fortes' ? a.pontos_fortes?.length : t.key === 'melhorar' ? a.melhorar?.length : null
+            const n = t.key === 'fracos' ? a.pontos_fracos?.length : t.key === 'fortes' ? a.pontos_fortes?.length : t.key === 'melhorar' ? a.melhorar?.length : t.key === 'recortes' ? (a.recortes?.length || null) : null
             return (
               <button key={t.key} onClick={() => setTab(t.key)}
                 className={`text-[10px] tracking-[0.2em] uppercase px-3 py-1.5 rounded-lg border transition-all ${tab === t.key ? 'border-gold/60 text-gold bg-gold/10' : 'border-white/10 text-white/40 hover:text-white/70'}`}>
@@ -163,6 +214,7 @@ export default function RelatorioReuniao({ a }: { a: Analise }) {
         {tab === 'fracos' && <ListaPontos itens={a.pontos_fracos} tipo="fraco" />}
         {tab === 'fortes' && <ListaPontos itens={a.pontos_fortes} tipo="forte" />}
         {tab === 'melhorar' && <ListaPontos itens={a.melhorar} tipo="melhorar" />}
+        {tab === 'recortes' && <ListaRecortes itens={a.recortes} />}
         {tab === 'perfil' && (
           <dl className="grid sm:grid-cols-2 gap-3">
             {Object.entries(a.perfil || {}).map(([k, v]) => (
@@ -174,6 +226,16 @@ export default function RelatorioReuniao({ a }: { a: Analise }) {
           </dl>
         )}
       </div>
+
+      {a.follow_up && (
+        <div className="border-t border-white/8 pt-4">
+          <div className="flex items-center gap-3 mb-2">
+            <p className="flex-1 text-[10px] tracking-[0.3em] uppercase text-white/35">Follow-up · por enviar</p>
+            <BotaoCopiar texto={a.follow_up} label="Copiar mensagem" />
+          </div>
+          <p className="whitespace-pre-line text-[13px] leading-relaxed text-white/70 bg-white/[0.03] border border-white/8 rounded-xl px-4 py-3">{a.follow_up}</p>
+        </div>
+      )}
 
       {a.proximos_passos?.length > 0 && (
         <div className="border-t border-white/8 pt-4">
