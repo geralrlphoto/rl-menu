@@ -256,3 +256,7 @@
 .an-root .ibtn.melh{width:auto;display:flex;align-items:center;gap:9px;padding:0 18px 0 15px;color:var(--ice);font-size:12px;font-weight:600;letter-spacing:.04em;text-decoration:none;border-color:rgba(216,190,147,.35);transition:background .2s,border-color .2s}
 .an-root .ibtn.melh:hover{background:rgba(216,190,147,.14);border-color:rgba(216,190,147,.6)}
 .an-root .ibtn.melh .dot{top:-3px;right:-3px}
+.an-root .rail-acoes{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line);width:40px}
+.an-root .rail-acoes:empty{display:none}
+.an-root .rail a.nova{color:var(--ice);border:1px solid rgba(216,190,147,.45);background:rgba(216,190,147,.1)}
+.an-root .rail a.nova:hover{background:rgba(216,190,147,.22);color:var(--ice-soft)}

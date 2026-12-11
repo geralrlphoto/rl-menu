@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabaseAdmin'
+import { createPortal } from 'react-dom'
 import { preencherPrompt } from './promptAnalista'
 
 // Botão "Analisar nova reunião": preenche o prompt oficial do analista (promptAnalista.ts) para a lead
@@ -10,7 +11,8 @@ import { preencherPrompt } from './promptAnalista'
 
 type LeadReuniao = { id: string; nome: string | null; reuniao_data: string | null; status: string | null; reuniao_gravacao: string | null }
 
-export default function NovaAnalise() {
+// variante 'rail': ícone + na barra da esquerda do painel /crm/analises
+export default function NovaAnalise({ variante }: { variante?: 'rail' } = {}) {
   const [aberto, setAberto] = useState(false)
   const [leads, setLeads] = useState<LeadReuniao[]>([])
   const [leadId, setLeadId] = useState('')
@@ -40,12 +42,17 @@ export default function NovaAnalise() {
 
   return (
     <>
-      <button onClick={() => { setAberto(true); setCopiado(false) }}
+      {variante === 'rail' ? (
+        <a href="#" role="button" data-tip="Analisar nova reunião" className="nova"
+          onClick={e => { e.preventDefault(); setAberto(true); setCopiado(false) }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        </a>
+      ) : <button onClick={() => { setAberto(true); setCopiado(false) }}
         className="inline-flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase px-4 py-2.5 rounded-xl border border-gold/50 text-gold bg-gold/10 hover:bg-gold/20 transition-all">
         <span className="text-base leading-none">+</span> Analisar nova reunião
-      </button>
+      </button>}
 
-      {aberto && (
+      {aberto && createPortal(
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setAberto(false)}>
           <div className="w-full max-w-lg bg-[#121212] border border-white/10 rounded-2xl p-6 flex flex-col gap-4" onClick={e => e.stopPropagation()}>
             <div>
@@ -110,7 +117,7 @@ export default function NovaAnalise() {
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
     </>
   )
 }

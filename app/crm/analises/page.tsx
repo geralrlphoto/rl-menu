@@ -40,7 +40,7 @@ export default function AnalisesPage() {
     const medir = () => el.style.setProperty('--an-topo', Math.max(0, el.getBoundingClientRect().top + window.scrollY) + 'px')
     medir()
     const parar = montarPainel(el, dados)
-    setAcoes(el.querySelector('#acoes') as HTMLElement)
+    setAcoes(el.querySelector('#railAcoes') as HTMLElement)
     window.addEventListener('resize', medir)
     return () => { parar(); window.removeEventListener('resize', medir); setAcoes(null) }
   }, [dados])
@@ -52,11 +52,10 @@ export default function AnalisesPage() {
       </div>
       {acoes && createPortal(
         <>
-          <NovaAnalise />
-          <button onClick={() => setVerPrompt(true)}
-            className="text-[11px] tracking-[0.2em] uppercase px-4 py-2.5 rounded-xl border border-white/15 text-white/70 bg-black/30 hover:bg-white/10 transition-all">
-            Prompt
-          </button>
+          <NovaAnalise variante="rail" />
+          <a href="#" role="button" data-tip="Prompt do analista" onClick={e => { e.preventDefault(); setVerPrompt(true) }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
+          </a>
         </>, acoes)}
       {verPrompt && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center p-4 pt-16 overflow-y-auto" onClick={() => setVerPrompt(false)}>

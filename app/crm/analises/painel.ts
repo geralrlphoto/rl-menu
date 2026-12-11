@@ -21,7 +21,6 @@ const ESQUELETO = `<div class="screen">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="opacity:.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="busca" placeholder="Procurar noivos, falhas, frases…" autocomplete="off">
     </label>
-    <div class="acoes" id="acoes"></div>
     <div class="sp"></div>
     <a class="ibtn melh" href="/crm/melhorar" title="O que melhorar nas reuniões">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>
@@ -36,6 +35,7 @@ const ESQUELETO = `<div class="screen">
 
   <!-- barra lateral -->
   <nav class="rail">
+    <div class="rail-acoes" id="railAcoes"></div>
     <a href="/crm" data-tip="CRM"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></a>
     <a href="/calendario" data-tip="Calendário"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></a>
     <a href="#" class="on" data-tip="Análises"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20 14 6M10 20l9-12"/><circle cx="15.5" cy="4.5" r="1.4" fill="currentColor"/></svg></a>
