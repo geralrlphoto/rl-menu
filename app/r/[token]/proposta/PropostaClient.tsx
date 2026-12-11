@@ -53,6 +53,8 @@ function titlePosStyle(pos: string, isAdmin: boolean): React.CSSProperties {
   return map[pos] || map['top-right']
 }
 
+// Portal fictício "Rui e Liliana", para mostrar na reunião. Admin entra direto; sem sessão pede o login dos noivos
+const PORTAL_EXEMPLO = '/portal-cliente/ref/CAS_148_26_RL'
 // Foto do Rui na cena "Sobre nós" quando a proposta não tem outra carregada no editor
 const FOTO_SOBRE = '/portal-defaults/rui-sobre.webp'
 
@@ -606,7 +608,7 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
                   <svg width="9" height="11" viewBox="0 0 9 11" aria-hidden="true"><path d="M0 0v11l9-5.5z" fill="currentColor" /></svg>
                   Ver vídeo
                 </button>
-                <a href="/portal-cliente" target="_blank" rel="noopener noreferrer"
+                <a href={isAdmin ? `${PORTAL_EXEMPLO}?admin=1` : PORTAL_EXEMPLO} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center justify-center px-5 sm:px-8 py-3 whitespace-nowrap text-[11px] tracking-[0.35em] uppercase transition-all hover:scale-[1.03]"
                   style={{ background: `${typo.accentColor}1F`, border: `0.5px solid ${typo.accentColor}73`, color: typo.accentColor }}>
                   Aceder
