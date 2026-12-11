@@ -35,18 +35,8 @@ function titlePosStyle(pos: string, isAdmin: boolean): React.CSSProperties {
   return map[pos] || map['top-right']
 }
 
-function toEmbed(url: string) {
-  if (!url) return ''
-  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/)
-  if (yt) return `https://www.youtube.com/embed/${yt[1]}?rel=0`
-  // Vídeos não listados (vimeo.com/ID/HASH): sem o h=HASH só abrem para quem tem sessão no Vimeo
-  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-f]{6,}))?/)
-  const vh = vm?.[2] ?? url.match(/[?&]h=([0-9a-f]+)/)?.[1]
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}${vh ? `?h=${vh}` : ''}`
-  const gd = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
-  if (gd) return `https://drive.google.com/file/d/${gd[1]}/preview`
-  return url
-}
+// Foto do Rui na cena "Sobre nós" quando a proposta não tem outra carregada no editor
+const FOTO_SOBRE = '/portal-defaults/rui-sobre.webp'
 
 // ── Slide transition ──────────────────────────────────────────────────────────
 function SlideIn({ children, dir }: { children: React.ReactNode; dir: 'right' | 'left' }) {
@@ -391,22 +381,7 @@ export default function BatizadoPropostaClient({ token, isAdmin }: { token: stri
               <div className="absolute -top-2 -right-2 w-6 h-6"  style={{ borderTop:    `1px solid ${typo.accentColor}`, borderRight: `1px solid ${typo.accentColor}` }} />
               <div className="absolute -bottom-2 -left-2 w-6 h-6"  style={{ borderBottom: `1px solid ${typo.accentColor}`, borderLeft:  `1px solid ${typo.accentColor}` }} />
               <div className="absolute -bottom-2 -right-2 w-6 h-6" style={{ borderBottom: `1px solid ${typo.accentColor}`, borderRight: `1px solid ${typo.accentColor}` }} />
-              {pp.about?.photo
-                ? <img src={pp.about.photo} alt="" className="w-full h-full object-cover" />
-                : <div className="w-full h-full" style={{ background: 'rgba(201,168,76,0.06)', border: '0.5px solid rgba(201,168,76,0.25)' }} />}
-            </div>
-            <div className="relative flex-shrink-0" style={{ width: 'clamp(180px,24vw,300px)', height: 'clamp(260px,36vw,430px)' }}>
-              <div className="absolute -top-2 -left-2 w-6 h-6 z-10"   style={{ borderTop:    `1px solid ${typo.accentColor}`, borderLeft:  `1px solid ${typo.accentColor}` }} />
-              <div className="absolute -top-2 -right-2 w-6 h-6 z-10"  style={{ borderTop:    `1px solid ${typo.accentColor}`, borderRight: `1px solid ${typo.accentColor}` }} />
-              <div className="absolute -bottom-2 -left-2 w-6 h-6 z-10"  style={{ borderBottom: `1px solid ${typo.accentColor}`, borderLeft:  `1px solid ${typo.accentColor}` }} />
-              <div className="absolute -bottom-2 -right-2 w-6 h-6 z-10" style={{ borderBottom: `1px solid ${typo.accentColor}`, borderRight: `1px solid ${typo.accentColor}` }} />
-              {pp.about?.videoUrl && toEmbed(pp.about.videoUrl)
-                ? <iframe src={toEmbed(pp.about.videoUrl)} className="w-full h-full" style={{ border: 'none' }} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
-                : <div className="w-full h-full flex flex-col items-center justify-center gap-2"
-                    style={{ background: 'rgba(255,255,255,0.03)', border: '0.5px solid rgba(255,255,255,0.08)' }}>
-                    <span style={{ color: `${typo.accentColor}44`, fontSize: '1.5rem' }}>▶</span>
-                    <p className="text-[10px] tracking-[0.3em] uppercase" style={{ color: 'rgba(255,255,255,0.15)' }}>Vídeo</p>
-                  </div>}
+              <img src={pp.about?.photo || FOTO_SOBRE} alt="" className="w-full h-full object-cover" />
             </div>
           </div>
         </div>
@@ -1141,7 +1116,6 @@ export default function BatizadoPropostaClient({ token, isAdmin }: { token: stri
                     ))}
                   </div>
                 </Field>
-                <Field label="URL do vídeo"><TInput value={pp.about?.videoUrl || ''} onChange={v => setAboutSlide('videoUrl', v)} placeholder="https://youtu.be/..." /></Field>
                 <div className="h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
                 <p className="text-[9px] tracking-[0.3em] text-white/20 uppercase">Slide "Quem é o Menino/a?"</p>
                 <Field label="Foto de fundo (desvanece)">

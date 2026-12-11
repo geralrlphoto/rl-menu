@@ -53,18 +53,8 @@ function titlePosStyle(pos: string, isAdmin: boolean): React.CSSProperties {
   return map[pos] || map['top-right']
 }
 
-function toEmbed(url: string) {
-  if (!url) return ''
-  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/)
-  if (yt) return `https://www.youtube.com/embed/${yt[1]}?rel=0`
-  // Vídeos não listados (vimeo.com/ID/HASH): sem o h=HASH só abrem para quem tem sessão no Vimeo
-  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-f]{6,}))?/)
-  const vh = vm?.[2] ?? url.match(/[?&]h=([0-9a-f]+)/)?.[1]
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}${vh ? `?h=${vh}` : ''}`
-  const gd = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
-  if (gd) return `https://drive.google.com/file/d/${gd[1]}/preview`
-  return url
-}
+// Foto do Rui na cena "Sobre nós" quando a proposta não tem outra carregada no editor
+const FOTO_SOBRE = '/portal-defaults/rui-sobre.webp'
 
 function mergeContent(saved: any): PageContent {
   if (!saved) return DEFAULT_CONTENT
@@ -197,7 +187,6 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
   const [formaOpen,      setFormaOpen]      = useState<Record<number, boolean>>({})
   const [escolhida,      setEscolhida]      = useState<number | null>(null)
   const [planoN,         setPlanoN]         = useState<Record<number, number>>({})
-  const [videoOn,        setVideoOn]        = useState(false)
   // Capa: "Sabem quantos dias faltam?" e, no primeiro Começar, a contagem até aos dias reais
   const [diasRevelados,  setDiasRevelados]  = useState(false)
   const [diasConta,      setDiasConta]      = useState(0)
@@ -537,7 +526,7 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
             </h2>
           </div>
 
-          {/* Conteúdo: foto + vídeo — tamanhos iguais */}
+          {/* Só a foto, ao centro */}
           <div className="flex flex-row items-center gap-10 sm:gap-16 w-full max-w-7xl justify-center">
 
             {/* Foto vertical */}
@@ -546,44 +535,9 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
               <div className="absolute -top-2 -right-2 w-6 h-6" style={{ borderTop: `1px solid ${typo.accentColor}`, borderRight: `1px solid ${typo.accentColor}` }} />
               <div className="absolute -bottom-2 -left-2 w-6 h-6" style={{ borderBottom: `1px solid ${typo.accentColor}`, borderLeft: `1px solid ${typo.accentColor}` }} />
               <div className="absolute -bottom-2 -right-2 w-6 h-6" style={{ borderBottom: `1px solid ${typo.accentColor}`, borderRight: `1px solid ${typo.accentColor}` }} />
-              {pp.about?.photo
-                ? <div className="w-full h-full overflow-hidden">
-                    <img src={pp.about.photo} alt="" className="rl-ken w-full h-full object-cover" />
-                  </div>
-                : <div className="w-full h-full" style={{ background: 'rgba(201,168,76,0.06)', border: '0.5px solid rgba(201,168,76,0.25)' }} />
-              }
-            </div>
-
-            {/* Vídeo — mesmo tamanho que a foto */}
-            <div className="relative flex-shrink-0" style={{ width: 'clamp(200px,24vw,360px)', height: 'clamp(260px,44vh,480px)' }}>
-              <div className="absolute -top-2 -left-2 w-6 h-6 z-10" style={{ borderTop: `1px solid ${typo.accentColor}`, borderLeft: `1px solid ${typo.accentColor}` }} />
-              <div className="absolute -top-2 -right-2 w-6 h-6 z-10" style={{ borderTop: `1px solid ${typo.accentColor}`, borderRight: `1px solid ${typo.accentColor}` }} />
-              <div className="absolute -bottom-2 -left-2 w-6 h-6 z-10" style={{ borderBottom: `1px solid ${typo.accentColor}`, borderLeft: `1px solid ${typo.accentColor}` }} />
-              <div className="absolute -bottom-2 -right-2 w-6 h-6 z-10" style={{ borderBottom: `1px solid ${typo.accentColor}`, borderRight: `1px solid ${typo.accentColor}` }} />
-              {pp.about?.videoUrl && toEmbed(pp.about.videoUrl)
-                ? (videoOn
-                    ? <iframe
-                        src={`${toEmbed(pp.about.videoUrl)}${toEmbed(pp.about.videoUrl)!.includes('?') ? '&' : '?'}autoplay=1`}
-                        className="w-full h-full"
-                        style={{ border: 'none' }} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
-                    : <button type="button" onClick={() => setVideoOn(true)}
-                        aria-label="Reproduzir vídeo"
-                        className="rl-cta w-full h-full flex flex-col items-center justify-center gap-4"
-                        style={{ background: `${typo.accentColor}0A`, border: `0.5px solid ${typo.accentColor}40` }}>
-                        <span className="flex items-center justify-center rounded-full"
-                          style={{ width: '64px', height: '64px', border: `1px solid ${typo.accentColor}99` }}>
-                          <svg width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden="true">
-                            <path d="M3 2.2v17.6L18 11 3 2.2z" fill={typo.accentColor} fillOpacity="0.85" />
-                          </svg>
-                        </span>
-                        <span className="text-[10px] tracking-[0.35em] uppercase" style={{ color: `${typo.accentColor}AA` }}>Ver vídeo</span>
-                      </button>)
-                : <div className="w-full h-full flex flex-col items-center justify-center gap-2"
-                    style={{ background: 'rgba(255,255,255,0.03)', border: '0.5px solid rgba(255,255,255,0.08)' }}>
-                    <span style={{ color: `${typo.accentColor}44`, fontSize: '1.5rem' }}>▶</span>
-                    <p className="text-[10px] tracking-[0.3em] uppercase" style={{ color: 'rgba(255,255,255,0.15)' }}>Vídeo</p>
-                  </div>
-              }
+              <div className="w-full h-full overflow-hidden">
+                <img src={pp.about?.photo || FOTO_SOBRE} alt="" className="rl-ken w-full h-full object-cover" />
+              </div>
             </div>
           </div>
         </div>
@@ -1689,9 +1643,6 @@ export default function PropostaClient({ token, isAdmin }: { token: string; isAd
                       </button>
                     ))}
                   </div>
-                </Field>
-                <Field label="URL do vídeo (YouTube / Vimeo)">
-                  <TInput value={pp.about?.videoUrl || ''} onChange={v => setAbout('videoUrl', v)} placeholder="https://youtu.be/..." />
                 </Field>
 
                 <div className="h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
