@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabaseAdmin'
 import FunilFluxo from './FunilFluxo'
+import { parseOrcamento } from '@/lib/crm'
 import '../crm-vidro.css'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -23,6 +24,8 @@ type Contact = {
   data_fecho: string
   status_updated_at: string
   motivo_nao_fechou: string | null
+  valor_proposto: number | null
+  valor_fechado: number | null
 }
 
 type Historico = { contact_id: string; status_de: string | null; status_para: string | null; created_at: string }
@@ -42,7 +45,8 @@ const COR_FECHOS = '#d8be93'
 const MONTH_LABELS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
 const clean = (v: string) => (v || '').replace(/[\[\]"]/g, '').trim() || 'Não indicado'
-const parseOrc = (v: string) => { const n = parseFloat((v || '').replace(/[^\d.,]/g, '').replace(',', '.')); return isNaN(n) ? 0 : n }
+// Valor de uma lead: o valor fechado, senão o proposto, senão a leitura do orçamento (a mesma do quadro do CRM)
+const valorDe = (c: Contact) => Number(c.valor_fechado) > 0 ? Number(c.valor_fechado) : Number(c.valor_proposto) > 0 ? Number(c.valor_proposto) : parseOrcamento(c.orcamento)
 
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null
@@ -123,7 +127,7 @@ export default function StatsPage() {
 
   useEffect(() => {
     supabase.from('crm_contacts')
-      .select('id,status,como_chegou,lead_prioridade,tipo_evento,orcamento,servicos,data_entrada,data_casamento,data_fecho,status_updated_at,motivo_nao_fechou')
+      .select('id,status,como_chegou,lead_prioridade,tipo_evento,orcamento,servicos,data_entrada,data_casamento,data_fecho,status_updated_at,motivo_nao_fechou,valor_proposto,valor_fechado')
       .then(({ data }) => { setContacts(data ?? []); setLoading(false) })
     supabase.from('crm_status_history')
       .select('contact_id,status_de,status_para,created_at')
@@ -148,11 +152,11 @@ export default function StatsPage() {
   const total = all.length
   const fechados = all.filter(c => c.status === 'Fechou')
   const taxaFecho = total > 0 ? Math.round((fechados.length / total) * 100) : 0
-  const valorFechado = fechados.reduce((s, c) => s + parseOrc(c.orcamento), 0)
-  const fechadosComOrc = fechados.filter(c => parseOrc(c.orcamento) > 0)
+  const valorFechado = fechados.reduce((s, c) => s + valorDe(c), 0)
+  const fechadosComOrc = fechados.filter(c => valorDe(c) > 0)
   const valorMedio = fechadosComOrc.length > 0 ? valorFechado / fechadosComOrc.length : 0
   const CLOSED_S = ['Fechou','NÃO FECHOU','Encerrado','Cancelado','Sem resposta']
-  const pipelineAtivo = all.filter(c => !CLOSED_S.includes(c.status)).reduce((s, c) => s + parseOrc(c.orcamento), 0)
+  const pipelineAtivo = all.filter(c => !CLOSED_S.includes(c.status)).reduce((s, c) => s + valorDe(c), 0)
 
   // Tempo médio até fecho (dias)
   const temposFecho = fechados
@@ -176,7 +180,7 @@ export default function StatsPage() {
     const key = dateStr.slice(0, 7)
     if (!monthlyMap[key]) monthlyMap[key] = { leads: 0, fechos: 0, valor: 0 }
     monthlyMap[key].fechos++
-    monthlyMap[key].valor += parseOrc(c.orcamento)
+    monthlyMap[key].valor += valorDe(c)
   })
   const monthlyData = Object.entries(monthlyMap)
     .sort(([a], [b]) => a.localeCompare(b))

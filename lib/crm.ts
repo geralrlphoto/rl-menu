@@ -81,8 +81,19 @@ export function parseOrcamento(v: string | null | undefined): number {
   // Escalões do formulário: valor de referência (o topo, ou 3.000 € no último)
   const escalao = ['1.000 € a 2.000 €', '2.000 € a 2.500 €', '2.500 € a 3.000 €', 'Mais de 3.000 €', '1.000 € a 1.500 €', '1.500 € a 2.000 €'].indexOf((v ?? '').trim())
   if (escalao !== -1) return [2000, 2500, 3000, 3000, 1500, 2000][escalao]
-  const n = parseFloat((v ?? '').toString().replace(/[^\d.,]/g, '').replace(',', '.'))
-  return isNaN(n) ? 0 : n
+  // Texto livre ("2000€-2500€", "1.500€", "800/1200", "2,5 mil"): lê cada número e conta o mais alto.
+  // Antes juntava todos os algarismos ("2000€-2500€" dava 20 milhões).
+  const t = (v ?? '').toString()
+  const valores: number[] = []
+  for (const m of t.matchAll(/(\d+(?:[.,]\d+)?)\s*(k|mil)\b/gi)) valores.push(parseFloat(m[1].replace(',', '.')) * 1000)
+  for (const m of t.matchAll(/\d[\d.,]*/g)) {
+    const bruto = m[0].replace(/[.,]$/, '')
+    const n = /^\d{1,3}([.,]\d{3})+$/.test(bruto) ? parseFloat(bruto.replace(/[.,]/g, '')) : parseFloat(bruto.replace(',', '.'))
+    if (!isNaN(n)) valores.push(n)
+  }
+  // Fora de 100 € a 20.000 € é engano de escrita (ex.: "2000-23000", "rewf3")
+  const validos = valores.filter(n => n >= 100 && n <= 20000)
+  return validos.length ? Math.max(...validos) : 0
 }
 
 // ── Qualificação automática da lead (orçamento + data) ─────────────────────
