@@ -1,5 +1,7 @@
 'use client'
 
+import RailCrm from '../RailCrm'
+import '../crm-vidro.css'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -74,6 +76,8 @@ function S({ label, name, value, onChange, options }: {
         onChange={e => onChange(name, e.target.value)}
         className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-gold/50"
       >
+        {/* valor guardado fora da lista (ex.: MORNA): mostra-se tal como está, em vez da primeira opção */}
+        {value && !options.includes(value) && <option value={value} className="bg-zinc-900">{value}</option>}
         {options.map(o => <option key={o} value={o} className="bg-zinc-900">{o || '— Selecionar —'}</option>)}
       </select>
     </div>
@@ -540,8 +544,9 @@ export default function ClientePage() {
   }
 
   if (loading) return (
-    <main className="min-h-screen px-4 py-10 max-w-3xl mx-auto">
-      <div className="text-center py-20 text-white/30 tracking-widest text-sm">A CARREGAR...</div>
+    <main className="crm-v">
+      <div className="cv-fundo" aria-hidden />
+      <div className="cv-loading" style={{ position: 'relative', paddingTop: '40vh' }}>A carregar…</div>
     </main>
   )
 
@@ -555,96 +560,90 @@ export default function ClientePage() {
   ]
 
   return (
-    <main className="min-h-screen overflow-x-clip font-cond bg-[#070707]">
+    <main className="crm-v">
+      <div className="cv-fundo" aria-hidden />
+      <RailCrm ativo="/crm" />
 
-      {/* ── Topo, como o do CRM ─────────────────────────────────────────── */}
-      <section className="relative min-h-[460px] lg:min-h-[58vh] flex flex-col">
-        <div className="absolute inset-y-0 right-0 w-full lg:w-[62%] overflow-hidden">
-          <img src={form.page_foto_url || '/crm-hero.webp'} alt="" className="absolute inset-0 w-full h-full object-cover object-[center_35%] grayscale opacity-40 lg:opacity-50" />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
-        </div>
-        <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
+      <div className="cv-wrap">
+        {/* ── TOPO ── */}
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">✳</span>
+            <div>
+              <h1>Ficha do cliente</h1>
+              <p>CRM · <b>{form.nome || 'Sem nome'}</b></p>
+            </div>
+          </div>
+          <div className="cv-sp" />
+          <Link href="/crm" className="cv-btn">‹ Voltar ao CRM</Link>
+          <div className="cv-user"><span>RM</span><div><b>Rui M.</b><small>RL Photo.Video</small></div></div>
+        </header>
 
-        <div className="relative flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_320px] gap-8 items-end pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pt-14 lg:pt-8 pb-10 lg:pb-14">
-          <div className="min-w-0 flex flex-col h-full">
-            <Link href="/crm" className="self-start text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ Voltar ao CRM</Link>
-            <div className="mt-auto pt-14">
-              <p className="text-[13px] sm:text-[16px] font-bold tracking-[0.5em] uppercase text-[#C9A84C]">Ficha do cliente</p>
-              <h1 className="font-bold uppercase text-white leading-[0.92] text-[42px] sm:text-[72px] lg:text-[88px] mt-2 break-words">{form.nome || 'Sem nome'}</h1>
-              <div className="flex items-center gap-3 mt-5 flex-wrap">
-                <span className="hidden sm:block w-12 h-px bg-[#C9A84C]" />
+        <div className="fc-grid">
+          {/* ── LADO: o casal, o dia e o botão Guardar (fica fixo ao descer) ── */}
+          <aside className="fc-lado">
+            <section className="cv-panel fc-capa">
+              {form.page_foto_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={form.page_foto_url} alt="" className="fc-foto" />
+              )}
+              <p className="mv-kicker">Ficha do cliente</p>
+              <h2 className="fc-nome">{form.nome || 'Sem nome'}</h2>
+              <div className="fc-pills">
                 {form.status && (
-                  <span className={`text-[12px] px-3 py-1 rounded-full border ${statusColor[form.status] ?? 'bg-white/10 text-white/50 border-white/20'}`}>
+                  <span className={`text-[11.5px] px-3 py-1 rounded-full border ${statusColor[form.status] ?? 'bg-white/10 text-white/50 border-white/20'}`}>
                     {form.status}
                   </span>
                 )}
                 {form.lead_prioridade && (
-                  <span className={`text-[12px] px-3 py-1 rounded-full border ${leadColor[form.lead_prioridade] ?? 'bg-white/10 text-white/50 border-white/20'}`}>
+                  <span className={`text-[11.5px] px-3 py-1 rounded-full border ${leadColor[form.lead_prioridade] ?? 'bg-white/10 text-white/50 border-white/20'}`}>
                     Lead {form.lead_prioridade}
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-3 mt-7">
-                <button
-                  onClick={handleSave}
-                  disabled={saving || !isDirty}
-                  className={`inline-flex items-center gap-2 px-7 py-3 text-[14px] font-semibold tracking-[0.16em] uppercase transition-all border ${
-                    saved ? 'border-green-500/40 bg-green-500/15 text-green-300' :
-                    isDirty ? 'border-[#C9A84C]/70 bg-[#C9A84C]/20 hover:bg-[#C9A84C]/35 text-white' :
-                    'border-white/10 bg-black/30 text-white/30 cursor-not-allowed'
-                  }`}
-                >
-                  {saving ? 'A guardar...' : saved ? '✓ Guardado' : 'Guardar'}
-                </button>
-                {isDirty && <span className="text-[12px] text-[#C9A84C]/80">Alterações por guardar</span>}
-              </div>
-            </div>
-          </div>
+              <button
+                onClick={handleSave}
+                disabled={saving || !isDirty}
+                className={`fc-guardar ${saved ? 'ok' : isDirty ? 'sujo' : ''}`}
+              >
+                {saving ? 'A guardar...' : saved ? '✓ Guardado' : 'Guardar'}
+              </button>
+              {isDirty && <p className="fc-aviso">Alterações por guardar</p>}
+            </section>
 
-          <aside className="rounded-[22px] border border-[#C9A84C]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(201,168,76,0.5)]">
-            <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/85">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] shadow-[0_0_8px_#C9A84C]" />
-              O dia do casal
-            </p>
-            <div className="grid grid-cols-2 mt-3">
-              {resumo.map((x, i) => (
-                <div key={x.l} className={`py-3 min-w-0 ${i % 2 === 0 ? 'pr-4 border-r border-white/[0.07]' : 'pl-4'} ${i < 2 ? 'border-b border-white/[0.07]' : ''}`}>
-                  <p className="text-[11px] text-white/50">{x.l}</p>
-                  <p className="font-semibold text-white text-[16px] leading-tight mt-1 truncate" title={x.v}>{x.v}</p>
+            <section className="cv-panel fc-dia">
+              <div className="cv-ph"><h2>O dia do casal</h2></div>
+              <div className="fc-resumo">
+                {resumo.map(x => (
+                  <div key={x.l} className="cv-tile">
+                    <p className="cv-tl">{x.l}</p>
+                    <p className="fc-v" title={x.v}>{x.v}</p>
+                  </div>
+                ))}
+              </div>
+              {/* Disponibilidade da data: há mais algum casamento marcado nesse dia? */}
+              {dataCas && noMesmoDia && (
+                <div className="fc-disp">
+                  {noMesmoDia.length === 0 ? (
+                    <p className="fc-livre"><i />Data livre: nenhum outro casamento neste dia</p>
+                  ) : (
+                    <>
+                      <p className="fc-ocupada"><i />Já tens {noMesmoDia.length} {noMesmoDia.length === 1 ? 'casamento' : 'casamentos'} neste dia</p>
+                      <ul>
+                        {noMesmoDia.map((e, i) => (
+                          <li key={i} title={`${e.cliente}${e.local ? ` · ${e.local}` : ''}`}>
+                            {e.cliente}{e.local ? <span> · {e.local}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                 </div>
-              ))}
-            </div>
-            {/* Disponibilidade da data: há mais algum casamento marcado nesse dia? */}
-            {dataCas && noMesmoDia && (
-              <div className="mt-2 pt-3 border-t border-white/[0.07]">
-                {noMesmoDia.length === 0 ? (
-                  <p className="flex items-center gap-2 text-[13px] font-semibold text-green-300/90">
-                    <span className="w-2 h-2 rounded-full bg-green-400 shadow-[0_0_8px_#4ade80]" />
-                    Data livre: nenhum outro casamento neste dia
-                  </p>
-                ) : (
-                  <>
-                    <p className="flex items-center gap-2 text-[13px] font-semibold text-amber-300">
-                      <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
-                      Já tens {noMesmoDia.length} {noMesmoDia.length === 1 ? 'casamento' : 'casamentos'} neste dia
-                    </p>
-                    <ul className="mt-1.5 flex flex-col gap-0.5">
-                      {noMesmoDia.map((e, i) => (
-                        <li key={i} className="text-[12px] text-white/60 truncate" title={`${e.cliente}${e.local ? ` · ${e.local}` : ''}`}>
-                          {e.cliente}{e.local ? <span className="text-white/35"> · {e.local}</span> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            )}
+              )}
+            </section>
           </aside>
-        </div>
-      </section>
 
-      <div className="crm-ficha max-w-4xl mx-auto px-4 sm:px-8 pt-4 pb-20">
+      <div className="crm-ficha">
       <div className="flex flex-col gap-6">
 
         {/* Dados Pessoais */}
@@ -1446,6 +1445,8 @@ export default function ClientePage() {
         )}
       </div>
 
+      </div>
+        </div>
       </div>
     </main>
   )

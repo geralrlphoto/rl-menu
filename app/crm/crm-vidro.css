@@ -299,3 +299,49 @@
   .crm-v .mv-frases,.crm-v .mv-manter,.crm-v .mv-sits{grid-template-columns:1fr}
   .crm-v .mv-capa{padding:22px 18px}
 }
+
+/* ── fichas dos clientes (/crm/[id]) ── */
+.crm-v .fc-grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
+.crm-v .fc-lado{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+.crm-v .fc-capa{padding:24px}
+.crm-v .fc-foto{width:100%;height:190px;object-fit:cover;object-position:center 30%;border-radius:18px;margin:-4px 0 18px;border:1px solid var(--linha)}
+.crm-v .fc-nome{font-size:clamp(24px,2vw,30px);font-weight:600;line-height:1.15;margin:8px 0 14px;overflow-wrap:anywhere}
+.crm-v .fc-pills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.crm-v .fc-guardar{width:100%;height:46px;border-radius:14px;font:inherit;font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--linha);background:rgba(255,255,255,.04);color:var(--tx3);cursor:not-allowed;transition:.2s}
+.crm-v .fc-guardar.sujo{cursor:pointer;color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent;box-shadow:0 10px 26px -10px rgba(216,190,147,.6)}
+.crm-v .fc-guardar.sujo:hover{filter:brightness(1.06)}
+.crm-v .fc-guardar.ok{color:#9db58b;border-color:rgba(157,181,139,.5);background:rgba(157,181,139,.1)}
+.crm-v .fc-aviso{font-size:11.5px;color:var(--ouro);text-align:center;margin-top:9px}
+.crm-v .fc-dia{padding:20px}
+.crm-v .fc-resumo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.crm-v .fc-resumo .cv-tile{padding:11px 12px}
+.crm-v .fc-v{font-size:13.5px;font-weight:600;margin-top:6px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.crm-v .fc-disp{margin-top:12px;padding-top:12px;border-top:1px solid var(--linha);font-size:12.5px}
+.crm-v .fc-disp p{display:flex;align-items:center;gap:8px;font-weight:600}
+.crm-v .fc-disp i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.crm-v .fc-livre{color:#9db58b}.crm-v .fc-livre i{background:#9db58b;box-shadow:0 0 8px #9db58b}
+.crm-v .fc-ocupada{color:#e6c98f}.crm-v .fc-ocupada i{background:#e6c98f;box-shadow:0 0 8px #e6c98f}
+.crm-v .fc-disp ul{margin-top:7px;display:flex;flex-direction:column;gap:3px}
+.crm-v .fc-disp li{font-size:11.5px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crm-v .fc-disp li span{color:var(--tx3)}
+
+/* secções da ficha: caixas em vidro, títulos e campos do tema */
+.crm-v .crm-ficha .bg-\[\#111111\]\/80{background:var(--vidro)!important;border:1px solid var(--linha);border-radius:24px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);padding:22px}
+.crm-v .crm-ficha h2{font-size:17px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;color:var(--tx)!important}
+.crm-v .crm-ficha h2[class*="text-red"]{color:#d8a59b!important}
+.crm-v .crm-ficha label{font-size:10.5px;letter-spacing:.14em;color:var(--tx3)}
+.crm-v .crm-ficha input:not([type=checkbox]):not([type=radio]),.crm-v .crm-ficha select,.crm-v .crm-ficha textarea{background-color:rgba(255,255,255,.045);border-color:rgba(255,255,255,.09);border-radius:12px;font-family:inherit;color-scheme:dark}
+.crm-v .crm-ficha input:focus,.crm-v .crm-ficha select:focus,.crm-v .crm-ficha textarea:focus{border-color:rgba(216,190,147,.6);background-color:rgba(216,190,147,.05)}
+.crm-v .crm-ficha option{background:#17130e;color:#f3ede2}
+.crm-v .crm-ficha [class*="text-[#C9A84C]"]{color:#d8be93}
+.crm-v .crm-ficha [class*="bg-gold/90"],.crm-v .crm-ficha .bg-gold{background:linear-gradient(160deg,#ecdcbc,#d8be93);color:#1a140c}
+.crm-v .crm-ficha .rounded-lg{border-radius:12px}
+@media (max-width:1100px){
+  .crm-v .fc-grid{grid-template-columns:minmax(0,1fr)}
+  .crm-v .fc-lado{position:static;min-width:0}
+}
+@media (max-width:640px){
+  .crm-v .crm-ficha,.crm-v .crm-ficha .grid>*{min-width:0}
+  .crm-v .crm-ficha .bg-\[\#111111\]\/80{padding:18px 16px}
+  .crm-v .crm-ficha input,.crm-v .crm-ficha select,.crm-v .crm-ficha textarea{min-width:0;max-width:100%}
+}
