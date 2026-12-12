@@ -1,7 +1,9 @@
 import Link from 'next/link'
 
 // Barra da esquerda das páginas do CRM em vidro (estatísticas, o que melhorar…)
-const RAIL: [string, string, string][] = [
+export type ItemRail = [href: string, nome: string, icone: string]
+
+const RAIL: ItemRail[] = [
   ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
   ['/crm', 'CRM', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
   ['/crm/nova', 'Nova Lead', 'M12 5v14M5 12h14'],
@@ -13,10 +15,10 @@ const RAIL: [string, string, string][] = [
   ['/crm/nps', 'NPS', 'M12 17.3l-5.5 3.2 1.5-6.2L3 10.1l6.4-.5L12 3.7l2.6 5.9 6.4.5-5 4.2 1.5 6.2z'],
 ]
 
-export default function RailCrm({ ativo }: { ativo: string }) {
+export default function RailCrm({ ativo, itens = RAIL }: { ativo: string; itens?: ItemRail[] }) {
   return (
-    <nav className="cv-rail" aria-label="Atalhos do CRM">
-      {RAIL.map(([href, tip, d], i) => [
+    <nav className="cv-rail" aria-label="Atalhos">
+      {itens.map(([href, tip, d], i) => [
         <Link key={href} href={href} data-tip={tip} className={href === ativo ? 'on' : ''}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
         </Link>,

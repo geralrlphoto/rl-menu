@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import RailCrm, { type ItemRail } from '../crm/RailCrm'
+import '../crm/crm-vidro.css'
 
 /* Funil em gravata-borboleta aplicado à RL PhotoVideo.
    Esquerda: tudo antes do dia (conquistar, fechar e preparar, com o pré-wedding).
@@ -116,9 +118,9 @@ const FASES: Fase[] = [
 ]
 
 const ESTADOS: Record<Estado, { t: string; cor: string }> = {
-  feito: { t: 'Já temos', cor: '#8fcf9d' },
-  parte: { t: 'Em parte', cor: '#e2b66b' },
-  falta: { t: 'Por fazer', cor: '#e59a88' },
+  feito: { t: 'Já temos', cor: '#9db58b' },
+  parte: { t: 'Em parte', cor: '#d8be93' },
+  falta: { t: 'Por fazer', cor: '#d8a59b' },
 }
 
 const PASSOS = [
@@ -165,256 +167,223 @@ const centroX = (i: number, lado: 'esq' | 'dir') => {
   return r1(lado === 'esq' ? x : W - x)
 }
 
+// Barra da esquerda desta página (Marketing)
+const RAIL: ItemRail[] = [
+  ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
+  ['/crescimento', 'Funil de Crescimento', 'M4 5l8 5 8-5v14l-8-5-8 5z'],
+  ['/social-media', 'Comunicação', 'M4 10v4h3l7 4V6l-7 4H4zM17.5 9a4 4 0 010 6'],
+  ['/redes', 'Redes', 'M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z'],
+  ['/newsletter-admin', 'Newsletter', 'M4 6h16v12H4zM4 7l8 6 8-6'],
+  ['/crm', 'CRM', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['/crm/follow-up', 'Follow Up', 'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+  ['/crm/stats', 'Estatísticas', 'M4 20h16M7 16V10M12 16V5M17 16v-4'],
+]
+
 export default function FunilCrescimento() {
   const [sel, setSel] = useState(1)
   const fase = FASES.find(f => f.n === sel)!
   const est = ESTADOS[fase.estado]
+  const porEstado = (e: Estado) => FASES.filter(f => f.estado === e)
+  const emFalta = FASES.reduce((n, f) => n + (f.falta?.length ?? 0), 0)
 
   return (
-    <div className="fc">
-      <style>{CSS}</style>
+    <main className="crm-v cr">
+      <div className="cv-fundo" aria-hidden />
+      <RailCrm ativo="/crescimento" itens={RAIL} />
 
-      <div className="fc-wrap">
-        <Link href="/secao/490653af-115b-4a9b-9d88-902c1a60f9c1" className="btn-ghost">‹&nbsp; Voltar ao menu</Link>
+      <div className="cv-wrap">
+        {/* ── TOPO ── */}
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">✳</span>
+            <div>
+              <h1>Funil de crescimento</h1>
+              <p>Estratégia · <b>Crescimento</b></p>
+            </div>
+          </div>
+          <div className="cv-sp" />
+          <Link href="/secao/490653af-115b-4a9b-9d88-902c1a60f9c1" className="cv-btn">‹ Voltar ao menu</Link>
+          <div className="cv-user"><span>RM</span><div><b>Rui M.</b><small>RL Photo.Video</small></div></div>
+        </header>
 
-        {/* Cabeçalho */}
-        <header className="fc-head sobe">
-          <p className="eyebrow">Estratégia · Crescimento</p>
-          <h1>Funil de <em>crescimento</em></h1>
-          <p className="lead fc-lead">
-            Um casamento compra-se uma vez, mas um casal feliz traz outros. À esquerda está tudo o que acontece antes do dia:
+        {/* ── Ideia do funil e ponto de situação ── */}
+        <section className="cv-panel cr-intro">
+          <p>
+            <b>Um casamento compra-se uma vez, mas um casal feliz traz outros.</b> À esquerda está tudo o que acontece antes do dia:
             conquistar o casal, fechar o contrato e preparar o casamento, com o pré-wedding como extra. No centro está o dia do
             casamento, a experiência. À direita, depois do dia, essa experiência transforma-se em recomendações e em novos casais.
           </p>
-        </header>
-
-        {/* Gravata-borboleta */}
-        <section className="fc-gravata sobe" style={{ animationDelay: '.15s' }}>
-          <div className="fc-lados">
-            <span>Antes do dia</span>
-            <span>Depois do dia</span>
-          </div>
-          <svg viewBox={`0 0 ${W} ${H}`} className="fc-svg" role="group" aria-label="Fases do funil de crescimento">
-            <defs>
-              <radialGradient id="fcNo" cx="50%" cy="45%" r="60%">
-                <stop offset="0%" stopColor="#2a2219" />
-                <stop offset="100%" stopColor="#120f0b" />
-              </radialGradient>
-            </defs>
-
-            {FASES.map(f => {
-              // i conta da ponta (0) para o nó: à direita a primeira fase depois do dia fica junto ao nó
-              const i = f.lado === 'esq' ? f.n - 1 : N_ESQ + N_DIR - f.n
-              const nl = nLado(f.lado)
-              // Mais intenso junto ao nó, como na gravata original
-              const perto = (i / (nl - 1)) * 3
-              const on = f.n === sel
-              return (
-                <g key={f.n} className={`fc-seg${on ? ' on' : ''}`} onClick={() => setSel(f.n)}
-                  role="button" tabIndex={0} aria-pressed={on} aria-label={`${f.n}. ${f.nome}`}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(f.n) } }}>
-                  <path d={segmento(i, f.lado)}
-                    fill={on ? 'rgba(216,190,147,.30)' : `rgba(216,190,147,${(0.05 + perto * 0.035).toFixed(3)})`}
-                    stroke={on ? '#d8be93' : 'rgba(216,190,147,.28)'} strokeWidth={on ? 1.6 : 1} />
-                  <text x={centroX(i, f.lado)} y={CY} className="fc-seg-t"
-                    transform={`rotate(-90 ${centroX(i, f.lado)} ${CY})`} textAnchor="middle" dominantBaseline="middle">
-                    {f.nome}
-                  </text>
-                  <text x={centroX(i, f.lado)} y={r1(CY - meia((i + 0.5) / nl) - 16)} className="fc-seg-n" textAnchor="middle">
-                    {String(f.n).padStart(2, '0')}
-                  </text>
-                  <circle cx={centroX(i, f.lado)} cy={r1(CY + meia((i + 0.5) / nl) + 16)} r={3.4} fill={ESTADOS[f.estado].cor} />
-                  {(f.extras ?? []).map((x, k) => (
-                    <text key={k} x={centroX(i, f.lado)} y={r1(CY + meia((i + 0.5) / nl) + 34 + k * 14)} textAnchor="middle" className="fc-seg-x">{x.marca}</text>
-                  ))}
-                </g>
-              )
-            })}
-
-            {/* Nó: o dia do casamento, a experiência */}
-            <g>
-              <circle cx={CX} cy={CY} r={70} fill="url(#fcNo)" stroke="#d8be93" strokeWidth={1.2} />
-              <circle cx={CX} cy={CY} r={82} fill="none" stroke="rgba(216,190,147,.45)" strokeWidth={1} strokeDasharray="3 6" className="fc-orbita" />
-              <text x={CX} y={CY - 16} textAnchor="middle" className="fc-no-t1">A experiência</text>
-              <text x={CX} y={CY + 8} textAnchor="middle" className="fc-no-t2">O dia</text>
-              <text x={CX} y={CY + 30} textAnchor="middle" className="fc-no-t3">aprender · mudar · melhorar</text>
-            </g>
-
-            {/* Otimizar: setas por baixo */}
-            <path d={`M${X0 + 20},${H - 22} Q${CX},${H + 18} ${W - X0 - 20},${H - 22}`} fill="none" stroke="rgba(216,190,147,.35)" strokeWidth={1} strokeDasharray="2 5" />
-            <text x={CX} y={H - 6} textAnchor="middle" className="fc-otimizar">otimizar cada passagem</text>
-          </svg>
-
-          <div className="fc-legenda">
+          <div className="cv-tiles">
             {(Object.keys(ESTADOS) as Estado[]).map(k => (
-              <span key={k}><i style={{ background: ESTADOS[k].cor }} />{ESTADOS[k].t}</span>
+              <div key={k} className="cv-tile">
+                <p className="cv-tl cv-ponto"><i style={{ background: ESTADOS[k].cor }} />{ESTADOS[k].t}</p>
+                <p className="cv-tv" style={{ color: ESTADOS[k].cor }}>{porEstado(k).length}<small> /{FASES.length} fases</small></p>
+                <p className="cv-ts" title={porEstado(k).map(f => f.nome).join(', ')}>{porEstado(k).map(f => f.nome).join(', ')}</p>
+              </div>
             ))}
-            <span className="fc-dica">Carrega numa fase para ver o detalhe</span>
+            <div className="cv-tile">
+              <p className="cv-tl">Ainda falta</p>
+              <p className="cv-tv">{emFalta}<small> ações</small></p>
+              <p className="cv-ts">para ter o funil completo</p>
+            </div>
           </div>
         </section>
 
-        {/* Fases em lista (telemóvel e navegação rápida) */}
-        <nav className="fc-chips" aria-label="Fases">
-          {FASES.map(f => (
-            <button key={f.n} type="button" className={`pill${f.n === sel ? ' on' : ''}`} onClick={() => setSel(f.n)}>
-              {String(f.n).padStart(2, '0')} {f.nome}
-            </button>
-          ))}
-        </nav>
+        <div className="cr-grid">
+          {/* ── Gravata-borboleta ── */}
+          <section className="cv-panel cr-gravata">
+            <div className="cr-lados">
+              <span>Antes do dia</span>
+              <span>Depois do dia</span>
+            </div>
+            <svg viewBox={`0 0 ${W} ${H}`} className="cr-svg" role="group" aria-label="Fases do funil de crescimento">
+              <defs>
+                <radialGradient id="crNo" cx="50%" cy="45%" r="60%">
+                  <stop offset="0%" stopColor="#2f261b" />
+                  <stop offset="100%" stopColor="#120f0b" />
+                </radialGradient>
+                <linearGradient id="crOn" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#ecdcbc" />
+                  <stop offset="100%" stopColor="#cfb183" />
+                </linearGradient>
+              </defs>
 
-        {/* Detalhe da fase */}
-        <section key={fase.n} className="fc-detalhe">
-          <div className="fc-det-topo">
-            <div>
-              <p className="meta">{fase.lado === 'esq' ? 'Antes do dia' : 'Depois do dia'} · {fase.en}</p>
-              <h2><span className="fc-num">{String(fase.n).padStart(2, '0')}</span> {fase.nome}</h2>
-              <p className="fc-obj">{fase.objetivo}</p>
-            </div>
-            <span className="fc-estado" style={{ color: est.cor, borderColor: est.cor }}>{est.t}</span>
-          </div>
+              {FASES.map(f => {
+                // i conta da ponta (0) para o nó: à direita a primeira fase depois do dia fica junto ao nó
+                const i = f.lado === 'esq' ? f.n - 1 : N_ESQ + N_DIR - f.n
+                const nl = nLado(f.lado)
+                // Mais intenso junto ao nó, como na gravata original
+                const perto = (i / (nl - 1)) * 3
+                const on = f.n === sel
+                const x = centroX(i, f.lado)
+                const m = meia((i + 0.5) / nl)
+                return (
+                  <g key={f.n} className={`cr-seg${on ? ' on' : ''}`} onClick={() => setSel(f.n)}
+                    role="button" tabIndex={0} aria-pressed={on} aria-label={`${f.n}. ${f.nome}`}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(f.n) } }}>
+                    <path d={segmento(i, f.lado)}
+                      fill={on ? 'url(#crOn)' : `rgba(216,190,147,${(0.07 + perto * 0.04).toFixed(3)})`}
+                      stroke={on ? '#efe2c8' : 'rgba(216,190,147,.28)'} strokeWidth={1} />
+                    <text x={x} y={CY} className="cr-seg-t" transform={`rotate(-90 ${x} ${CY})`} textAnchor="middle" dominantBaseline="middle">{f.nome}</text>
+                    <text x={x} y={r1(CY - m - 18)} className="cr-seg-n" textAnchor="middle">{String(f.n).padStart(2, '0')}</text>
+                    <circle cx={x} cy={r1(CY + m + 18)} r={4.4} fill={ESTADOS[f.estado].cor} />
+                    {(f.extras ?? []).map((e, k) => (
+                      <text key={k} x={x} y={r1(CY + m + 42 + k * 16)} textAnchor="middle" className="cr-seg-x">{e.marca}</text>
+                    ))}
+                  </g>
+                )
+              })}
 
-          <div className="fc-grelha">
-            <div className="fc-bloco">
-              <p className="flabel">Na RL</p>
-              <ul>{fase.naRL.map(x => <li key={x}>{x}</li>)}</ul>
+              {/* Nó: o dia do casamento, a experiência */}
+              <g>
+                <circle cx={CX} cy={CY} r={70} fill="url(#crNo)" stroke="#d8be93" strokeWidth={1.2} />
+                <circle cx={CX} cy={CY} r={82} fill="none" stroke="rgba(216,190,147,.45)" strokeWidth={1} strokeDasharray="3 6" className="cr-orbita" />
+                <text x={CX} y={CY - 22} textAnchor="middle" className="cr-no-t1">A experiência</text>
+                <text x={CX} y={CY + 9} textAnchor="middle" className="cr-no-t2">O dia</text>
+                <text x={CX} y={CY + 30} textAnchor="middle" className="cr-no-t3">aprender · mudar</text>
+                <text x={CX} y={CY + 44} textAnchor="middle" className="cr-no-t3">melhorar</text>
+              </g>
+
+              {/* Otimizar: seta por baixo */}
+              <path d={`M${X0 + 20},${H - 12} Q${CX},${H + 28} ${W - X0 - 20},${H - 12}`} fill="none" stroke="rgba(216,190,147,.35)" strokeWidth={1} strokeDasharray="2 5" />
+              <text x={CX} y={H - 8} textAnchor="middle" className="cr-otimizar">otimizar cada passagem</text>
+            </svg>
+
+            <div className="cr-legenda">
+              {(Object.keys(ESTADOS) as Estado[]).map(k => (
+                <span key={k} className="cv-ponto"><i style={{ background: ESTADOS[k].cor }} />{ESTADOS[k].t}</span>
+              ))}
+              <span className="cr-dica">Carrega numa fase para ver o detalhe</span>
             </div>
-            <div className="fc-bloco">
-              <p className="flabel">O que medir</p>
-              <ul>{fase.medir.map(x => <li key={x}>{x}</li>)}</ul>
+
+            {/* Fases em lista (telemóvel e navegação rápida) */}
+            <nav className="cr-chips" aria-label="Fases">
+              {FASES.map(f => (
+                <button key={f.n} type="button" className={`cv-chip${f.n === sel ? ' on' : ''}`} onClick={() => setSel(f.n)}>
+                  {String(f.n).padStart(2, '0')} {f.nome}
+                </button>
+              ))}
+            </nav>
+          </section>
+
+          {/* ── Detalhe da fase ── */}
+          <section key={fase.n} className="cv-panel cr-detalhe">
+            <div className="cr-det-topo">
+              <span className="cr-num">{String(fase.n).padStart(2, '0')}</span>
+              <div>
+                <p className="cr-meta">{fase.lado === 'esq' ? 'Antes do dia' : 'Depois do dia'} · {fase.en}</p>
+                <h2>{fase.nome}</h2>
+              </div>
+              <span className="cr-estado" style={{ color: est.cor, borderColor: est.cor }}>{est.t}</span>
             </div>
-            <div className="fc-bloco">
-              <p className="flabel">Ferramentas</p>
-              <div className="fc-links">
-                {fase.ferramentas.map(l => (
-                  <Link key={l.href + l.label} href={l.href} className="fc-link">{l.label} <span>→</span></Link>
-                ))}
+            <p className="cr-obj">{fase.objetivo}</p>
+
+            <div className="cr-duas">
+              <div className="cv-tile">
+                <p className="cr-l">Na RL</p>
+                <ul>{fase.naRL.map(x => <li key={x}>{x}</li>)}</ul>
+              </div>
+              <div className="cv-tile">
+                <p className="cr-l">O que medir</p>
+                <ul>{fase.medir.map(x => <li key={x}>{x}</li>)}</ul>
               </div>
             </div>
-          </div>
 
-          {(fase.extras ?? []).map(x => (
-            <div key={x.titulo} className="fc-extra">
-              <div className="fc-extra-topo">
-                <p className="flabel" style={{ marginBottom: 0 }}>{x.etiqueta}</p>
-                <span className="meta">{x.quando}</span>
+            <p className="cr-l cr-l-solto">Ferramentas</p>
+            <div className="cr-links">
+              {fase.ferramentas.map(l => (
+                <Link key={l.href + l.label} href={l.href} className="cr-link">{l.label} <span>→</span></Link>
+              ))}
+            </div>
+
+            {(fase.extras ?? []).map(x => (
+              <div key={x.titulo} className="cr-extra">
+                <div className="cr-extra-topo">
+                  <p className="cr-l">{x.etiqueta}</p>
+                  <span>{x.quando}</span>
+                </div>
+                <h3>{x.titulo}</h3>
+                <p className="cr-extra-d">{x.texto}</p>
+                {x.link.externo ? (
+                  <a href={x.link.href} target="_blank" rel="noopener noreferrer" className="cr-link">{x.link.label} <span>↗</span></a>
+                ) : (
+                  <Link href={x.link.href} className="cr-link">{x.link.label} <span>→</span></Link>
+                )}
               </div>
-              <p className="fc-extra-t">{x.titulo}</p>
-              <p className="fc-extra-d">{x.texto}</p>
-              {x.link.externo ? (
-                <a href={x.link.href} target="_blank" rel="noopener noreferrer" className="fc-link fc-extra-l">
-                  {x.link.label} <span>↗</span>
-                </a>
-              ) : (
-                <Link href={x.link.href} className="fc-link fc-extra-l">{x.link.label} <span>→</span></Link>
-              )}
-            </div>
-          ))}
+            ))}
 
-          {fase.falta && (
-            <div className="fc-falta">
-              <p className="flabel" style={{ color: '#e59a88' }}>Ainda falta</p>
-              <ul>{fase.falta.map(x => <li key={x}>{x}</li>)}</ul>
-            </div>
-          )}
+            {fase.falta && (
+              <div className="cr-falta">
+                <p className="cr-l">Ainda falta</p>
+                <ul>{fase.falta.map(x => <li key={x}>{x}</li>)}</ul>
+              </div>
+            )}
 
-          <div className="fc-nav">
-            <button type="button" className="btn-ghost" disabled={sel === 1} onClick={() => setSel(s => Math.max(1, s - 1))}>‹ Anterior</button>
-            <button type="button" className="btn-ghost" disabled={sel === FASES.length} onClick={() => setSel(s => Math.min(FASES.length, s + 1))}>Seguinte ›</button>
+            <div className="cr-nav">
+              <button type="button" className="cv-chip" disabled={sel === 1} onClick={() => setSel(s => Math.max(1, s - 1))}>‹ Anterior</button>
+              <button type="button" className="cv-chip" disabled={sel === FASES.length} onClick={() => setSel(s => Math.min(FASES.length, s + 1))}>Seguinte ›</button>
+            </div>
+          </section>
+        </div>
+
+        {/* ── Próximos passos ── */}
+        <section className="cv-panel">
+          <div className="cv-ph">
+            <h2>Onde está o crescimento mais barato</h2>
+            <span className="cv-sub">Próximos passos recomendados</span>
           </div>
-        </section>
-
-        {/* Próximos passos */}
-        <section className="fc-passos">
-          <p className="eyebrow">Próximos passos recomendados</p>
-          <h2 className="fc-passos-t">Onde está o <em>crescimento</em> mais barato</h2>
-          <div className="fc-passos-g">
+          <div className="cr-passos">
             {PASSOS.map((p, i) => (
-              <button key={p.t} type="button" className="fc-passo" onClick={() => { setSel(p.fase); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
-                <span className="fc-passo-n">{String(i + 1).padStart(2, '0')}</span>
-                <span className="fc-passo-t">{p.t}</span>
-                <span className="fc-passo-d">{p.d}</span>
-                <span className="meta">Fase {String(p.fase).padStart(2, '0')} · {FASES[p.fase - 1].nome}</span>
+              <button key={p.t} type="button" className="cr-passo" onClick={() => { setSel(p.fase); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+                <span className="cr-num">{String(i + 1).padStart(2, '0')}</span>
+                <b>{p.t}</b>
+                <span className="cr-passo-d">{p.d}</span>
+                <span className="cr-meta">Fase {String(p.fase).padStart(2, '0')} · {FASES[p.fase - 1].nome}</span>
               </button>
             ))}
           </div>
         </section>
       </div>
-    </div>
+    </main>
   )
 }
-
-const CSS = `
-.fc .fc-wrap{max-width:1180px;margin:0 auto;padding:clamp(28px,5vh,56px) clamp(16px,4vw,48px) 90px;}
-.fc .fc-head{margin:clamp(28px,6vh,56px) 0 clamp(26px,4vh,40px);}
-.fc .fc-head h1{font-size:clamp(42px,6vw,86px);margin-top:20px;}
-.fc .fc-lead{max-width:62ch;margin-top:22px;}
-
-.fc .fc-gravata{border:1px solid var(--line-soft);border-radius:20px;background:rgba(243,237,226,.012);padding:clamp(14px,2.4vw,30px);}
-.fc .fc-lados{display:flex;justify-content:space-between;font-family:var(--fm);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--tx-dim);padding:0 4px 6px;}
-.fc .fc-svg{width:100%;height:auto;display:block;overflow:visible;}
-.fc .fc-seg{cursor:pointer;outline:none;}
-.fc .fc-seg path{transition:fill .35s var(--ease),stroke .35s var(--ease);}
-.fc .fc-seg:hover path{fill:rgba(216,190,147,.2);stroke:rgba(216,190,147,.7);}
-.fc .fc-seg:focus-visible path{stroke:#d8be93;stroke-width:2;}
-.fc .fc-seg-t{font-family:var(--fs);font-weight:400;font-size:25px;letter-spacing:.04em;fill:rgba(243,237,226,.8);pointer-events:none;}
-.fc .fc-seg.on .fc-seg-t{fill:#f3ede2;}
-.fc .fc-seg-n{font-family:var(--fm);font-size:11px;letter-spacing:.2em;fill:rgba(216,190,147,.75);pointer-events:none;}
-.fc .fc-seg-x{font-family:var(--fm);font-size:9px;letter-spacing:.18em;text-transform:uppercase;fill:#d8be93;pointer-events:none;}
-.fc .fc-no-t1{font-family:var(--fs);font-style:italic;font-size:17px;fill:rgba(243,237,226,.75);}
-.fc .fc-no-t2{font-family:var(--fs);font-size:30px;fill:#d8be93;letter-spacing:.08em;}
-.fc .fc-no-t3{font-family:var(--fm);font-size:7.5px;letter-spacing:.14em;text-transform:uppercase;fill:rgba(243,237,226,.45);}
-.fc .fc-otimizar{font-family:var(--fm);font-size:10px;letter-spacing:.3em;text-transform:uppercase;fill:rgba(216,190,147,.55);}
-@keyframes fcRoda{to{transform:rotate(360deg)}}
-.fc .fc-orbita{transform-origin:500px 220px;animation:fcRoda 40s linear infinite;}
-.fc .fc-legenda{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:10px;font-family:var(--fm);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--tx-dim);}
-.fc .fc-legenda i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;vertical-align:middle;}
-.fc .fc-dica{margin-left:auto;}
-
-.fc .fc-chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px;}
-.fc .fc-chips .pill{padding:9px 14px;}
-
-@keyframes fcEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.fc .fc-detalhe{border:1px solid rgba(216,190,147,.3);border-radius:20px;background:rgba(216,190,147,.035);padding:clamp(20px,3vw,38px);animation:fcEntra .5s var(--ease);}
-.fc .fc-det-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;}
-.fc .fc-detalhe h2{font-size:clamp(38px,4.6vw,64px);margin-top:10px;}
-.fc .fc-num{font-family:var(--fm);font-size:.28em;letter-spacing:.2em;color:var(--g);vertical-align:.9em;margin-right:.3em;}
-.fc .fc-obj{font-family:var(--fs);font-style:italic;font-size:clamp(19px,1.8vw,24px);color:var(--tx-mid);margin-top:6px;}
-.fc .fc-estado{flex:none;font-family:var(--fm);font-size:10px;letter-spacing:.2em;text-transform:uppercase;border:1px solid;border-radius:30px;padding:7px 14px;}
-.fc .fc-grelha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,34px);margin-top:clamp(22px,3vw,34px);}
-.fc .fc-bloco{border-top:1px solid var(--line);padding-top:16px;}
-.fc .fc-detalhe ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;}
-.fc .fc-detalhe li{position:relative;padding-left:16px;color:var(--tx-mid);font-size:14.5px;line-height:1.5;}
-.fc .fc-detalhe li::before{content:"";position:absolute;left:0;top:.65em;width:6px;height:1px;background:var(--g);}
-.fc .fc-links{display:flex;flex-direction:column;gap:8px;}
-.fc .fc-link{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;color:var(--tx);font-family:var(--fd);font-weight:300;font-size:17px;border:1px solid var(--line-soft);border-radius:10px;padding:10px 14px;transition:.3s var(--ease);}
-.fc .fc-link span{color:var(--g);transition:transform .3s var(--ease);}
-.fc .fc-link:hover{border-color:var(--g);background:rgba(216,190,147,.07);}
-.fc .fc-link:hover span{transform:translateX(3px);}
-.fc .fc-extra{margin-top:18px;border:1px solid rgba(216,190,147,.45);border-radius:14px;padding:18px 22px;background:linear-gradient(120deg,rgba(216,190,147,.10),rgba(216,190,147,.02));}
-.fc .fc-extra-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;}
-.fc .fc-extra-t{font-family:var(--fs);font-weight:300;font-size:clamp(24px,2.4vw,32px);color:var(--tx);margin-top:8px;}
-.fc .fc-extra-d{color:var(--tx-mid);font-size:14.5px;line-height:1.6;margin-top:6px;max-width:70ch;}
-.fc .fc-extra-l{display:inline-flex;margin-top:14px;}
-.fc .fc-falta{margin-top:26px;border:1px dashed rgba(229,154,136,.4);border-radius:14px;padding:16px 20px;background:rgba(229,154,136,.04);}
-.fc .fc-falta li::before{background:#e59a88;}
-.fc .fc-nav{display:flex;justify-content:space-between;margin-top:26px;}
-.fc .fc-nav .btn-ghost:disabled{opacity:.25;cursor:default;}
-
-.fc .fc-passos{margin-top:clamp(50px,8vh,80px);}
-.fc .fc-passos-t{font-size:clamp(32px,3.8vw,52px);margin:18px 0 26px;}
-.fc .fc-passos-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
-.fc .fc-passo{text-align:left;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line-soft);border-radius:16px;padding:22px;background:rgba(243,237,226,.015);cursor:pointer;transition:.4s var(--ease);color:inherit;font:inherit;}
-.fc .fc-passo:hover{border-color:rgba(216,190,147,.55);background:rgba(216,190,147,.05);transform:translateY(-2px);}
-.fc .fc-passo-n{font-family:var(--fm);font-size:10px;letter-spacing:.28em;color:var(--g);}
-.fc .fc-passo-t{font-family:var(--fs);font-weight:300;font-size:28px;line-height:1.1;color:var(--tx);}
-.fc .fc-passo-d{color:var(--tx-mid);font-size:14px;line-height:1.6;flex:1;}
-
-@media (max-width:860px){
-  .fc .fc-grelha,.fc .fc-passos-g{grid-template-columns:1fr;}
-  .fc .fc-seg-t{font-size:30px;}
-  .fc .fc-dica{display:none;}
-}
-@media (prefers-reduced-motion:reduce){
-  .fc .fc-orbita,.fc .fc-detalhe{animation:none;}
-}
-`
