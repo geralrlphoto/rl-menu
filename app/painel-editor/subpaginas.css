@@ -1,0 +1,81 @@
+/* Sub-páginas do painel do editor. A moldura (barra, topo, capa) é do design em vidro
+   (crm-vidro.css); aqui o conteúdo, escrito em Tailwind, passa para a mesma linguagem. */
+.ed-sub *{font-family:'RL Montserrat',system-ui,sans-serif!important}
+.ed-sub .italic,.ed-sub [style*="italic"]{font-style:normal}
+.ed-sub .ft-fundo::before{filter:brightness(.5) saturate(.8)}
+/* a barra não fica por cima das janelas abertas */
+.ed-sub:has(>.fixed.inset-0) .cv-rail,.ed-sub:has(.cv-wrap .fixed.inset-0) .cv-rail{display:none}
+
+/* ── capa ── */
+.ed-sub .ed-capa{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:22px;padding:clamp(22px,4vh,44px) 0 clamp(24px,4vh,40px) 4px}
+.ed-sub .ed-capa h2{margin-top:14px;font-size:clamp(30px,3.3vw,50px);font-weight:600;line-height:1.1;letter-spacing:-.015em}
+.ed-sub .ed-capa p{margin-top:12px;max-width:62ch;font-size:14px;line-height:1.65;color:var(--tx2)}
+.ed-sub .ed-capa .ed-acoes{margin-top:0}
+.ed-sub .ed-voltar{font-size:13px;color:var(--tx2)}
+.ed-sub .ed-voltar:hover{color:var(--ouro)}
+.ed-sub .cv-user img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.ed-sub .ft-kpis{grid-template-columns:repeat(var(--n,4),minmax(0,1fr));margin-bottom:22px}
+.ed-sub .ft-kpi.fixo{cursor:default}
+.ed-sub .ft-kpi.on{border-color:rgba(216,190,147,.6);background:rgba(44,35,23,.86)}
+
+/* ── letra: frases normais em vez de maiúsculas espaçadas ── */
+.ed-sub .uppercase{text-transform:none!important}
+.ed-sub [class*="tracking-"]{letter-spacing:0!important}
+.ed-sub :is(.text-\[8px\],.text-\[9px\],.text-\[10px\]){font-size:11px}
+.ed-sub .text-\[11px\]{font-size:11.5px}
+.ed-sub :is(h1,h2,h3).font-light{font-weight:600}
+.ed-sub h3{font-weight:600!important}
+.ed-sub .font-bold{font-weight:600}
+
+/* ── cores: dourado do design e tons suaves para os estados ── */
+.ed-sub :is([class*="text-[#C9A84C]"],[class*="text-gold"]):not([class*="hover:text-gold"],[class*="hover:text-[#C9A84C]"]),
+.ed-sub .text-gold,.ed-sub .text-\[\#C9A84C\]{color:#d8be93}
+.ed-sub :is([class^="text-emerald"],[class*=" text-emerald"],[class^="text-green"],[class*=" text-green"]){color:#a9c397}
+.ed-sub :is([class^="text-red"],[class*=" text-red"],[class^="text-rose"],[class*=" text-rose"]){color:#e3a090}
+.ed-sub :is([class^="text-orange"],[class*=" text-orange"]){color:#dba27c}
+.ed-sub :is([class^="text-yellow"],[class*=" text-yellow"],[class^="text-amber"],[class*=" text-amber"]){color:#e6c98f}
+.ed-sub :is([class^="text-blue"],[class*=" text-blue"],[class^="text-sky"],[class*=" text-sky"],[class^="text-violet"],[class*=" text-violet"],[class^="text-purple"],[class*=" text-purple"]){color:#a9b4c4}
+.ed-sub :is([class*=" bg-emerald-500/"],[class^="bg-emerald-500/"]){background-color:rgba(157,181,139,.13)}
+.ed-sub :is([class*=" bg-red-500/"],[class^="bg-red-500/"],[class*=" bg-rose-500/"]){background-color:rgba(227,160,144,.12)}
+.ed-sub :is([class*=" bg-orange-500/"],[class^="bg-orange-500/"]){background-color:rgba(219,162,124,.12)}
+.ed-sub :is([class*=" bg-yellow-500/"],[class^="bg-yellow-500/"],[class*=" bg-amber-500/"]){background-color:rgba(230,201,143,.12)}
+.ed-sub :is([class*=" bg-blue-500/"],[class^="bg-blue-500/"],[class*=" bg-violet-500/"],[class^="bg-violet-500/"],[class*=" bg-purple-500/"]){background-color:rgba(169,180,196,.13)}
+.ed-sub :is([class*=" border-emerald"],[class*=" border-red"],[class*=" border-rose"],[class*=" border-orange"],[class*=" border-yellow"],[class*=" border-amber"],[class*=" border-blue"],[class*=" border-violet"],[class*=" border-purple"]){border-color:rgba(255,255,255,.1)}
+.ed-sub :is(.bg-emerald-400,.bg-emerald-500){background-color:#9db58b}
+.ed-sub :is(.bg-red-400,.bg-red-500){background-color:#e3a090}
+
+/* ── caixas ── */
+.ed-sub .border-white\/12{border-color:rgba(255,255,255,.12)}
+.ed-sub .cv-panel{background:rgba(15,12,10,.9)}
+.ed-sub .cv-wrap :is(div,section,li,a,aside):is(.rounded-2xl,.rounded-3xl,.rounded-\[22px\],.rounded-\[18px\],.rounded-\[20px\])[class*="border"]{
+  background:rgba(15,12,10,.93)!important;border:1px solid var(--linha)!important;border-radius:22px!important;
+  box-shadow:0 20px 50px -24px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04)!important}
+.ed-sub .cv-wrap :is(div,li,a).rounded-xl[class*="border"]{border-color:var(--linha);border-radius:16px}
+.ed-sub .cv-wrap a:is(.rounded-2xl,.rounded-\[18px\]):hover{border-color:rgba(216,190,147,.45)!important}
+.ed-sub .unseen-glow{border-color:rgba(216,190,147,.6)!important}
+
+/* ── botões ── */
+.ed-sub :is(button,a).bg-gold{background:linear-gradient(160deg,#ecdcbc,#d8be93)!important;color:#1a140c!important;box-shadow:none!important}
+.ed-sub :is(button,a):is(.rounded-lg,.rounded-xl,.rounded-2xl){border-radius:12px}
+.ed-sub :is(button,a):focus-visible,.ed-sub :is(input,select,textarea):focus-visible{outline:2px solid rgba(216,190,147,.7);outline-offset:2px}
+
+/* ── campos ── */
+.ed-sub :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){background-color:rgba(255,255,255,.045);border-color:rgba(255,255,255,.1);color:var(--tx);color-scheme:dark}
+.ed-sub :is(input,select,textarea)::placeholder{color:var(--tx3)}
+.ed-sub select option{background:#17130e;color:#f3ede2}
+
+/* ── janelas ── */
+.ed-sub .fixed.inset-0>div:is(.rounded-2xl,.rounded-3xl,[class*="rounded-["]){background:#14110d!important;border-color:rgba(216,190,147,.22)!important;border-radius:24px!important}
+
+@media (max-width:1100px){.ed-sub .ft-fundo::before{filter:brightness(.4) saturate(.85)}}
+@media (max-width:640px){
+  .ed-sub .ft-kpis{grid-template-columns:repeat(min(var(--n,4),2),minmax(0,1fr))}
+  .ed-sub .ft-kpis:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ed-sub .ft-kpi{padding:13px 12px}
+  .ed-sub .ft-kpi b{font-size:22px}
+}
+
+/* ── barras de deslocar ── */
+.ed-sub *{scrollbar-color:rgba(216,190,147,.3) transparent;scrollbar-width:thin}
+.ed-sub .cv-rail{scrollbar-width:none}
+@media (max-width:1100px){.ed-sub .cv-rail{background:rgba(15,12,10,.95)}}

@@ -1,14 +1,11 @@
 'use client'
 
+import { MolduraEditor } from '../_components/MolduraEditor'
 import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { NotificationBell } from '../_components/NotificationBell'
-import { MessagesBell } from '../_components/MessagesBell'
-import { BrandLogo } from '../_components/BrandLogo'
 import { getTracksForProject, disassociate } from '../_data/musicas-associacao'
 import { getEditorId, rememberAdminMode, isAdminMode, loadFreelancerProfile, DEFAULT_FREELANCER_PROFILE } from '../_data/freelancer-profile'
-import { PainelUserCard } from '@/app/components/PainelUserCard'
 
 // ────────────────────────────────────────────────────────────────────────────
 //  NOVOS PROJETOS — RL Photo.Video (premium cinematic editor workspace)
@@ -343,19 +340,6 @@ function shortBadge(s: WorkflowStage): { label: string; cls: string } {
   return { label: 'Em Edição', cls: 'bg-gold/15 text-gold border-gold/30' }
 }
 
-const NAV_ITEMS = [
-  { key: 'dashboard',   label: 'Dashboard',           icon: '⌂', href: '/painel-editor' },
-  { key: 'novos',       label: 'Projetos',            icon: '+', href: '/painel-editor/novos-projetos', active: true },
-  { key: 'pagamentos',  label: 'Pagamentos',          icon: '€', href: '/painel-editor/pagamentos' },
-  { key: 'tarefas',     label: 'Tarefas',             icon: '◷', href: '/painel-editor/tarefas' },
-  { key: 'calendario',  label: 'Calendário',          icon: '◉', href: '/painel-editor/calendario' },
-  { key: 'workflow',    label: 'Workflow',            icon: '☰', href: '/painel-editor/workflow' },
-  { key: 'biblioteca',  label: 'Biblioteca',          icon: '♪', href: '/painel-editor/musicas' },
-  { key: 'dados',       label: 'Dados Pessoais',      icon: '☻', href: '/painel-editor/dados-pessoais' },
-  { key: 'guia',        label: 'Guia do Portal',      icon: '?', href: '/painel-editor/guia' },
-]
-
-
 // ──────────────────────────────────────────────────────────────────────────
 //  PAGE
 // ──────────────────────────────────────────────────────────────────────────
@@ -662,7 +646,7 @@ export default function NovosProjetosPage() {
   }
 
   return (
-    <div className="min-h-screen text-white relative" style={{ background: '#070707' }}>
+    <main className="crm-v ft ed ed-sub">
       {/* Animação gold pulse para projetos novos não-abertos */}
       <style jsx global>{`
         @keyframes unseenGlow {
@@ -671,112 +655,16 @@ export default function NovosProjetosPage() {
         }
         .unseen-glow { animation: unseenGlow 2.4s ease-in-out infinite; }
       `}</style>
-
-      {/* ── SIDEBAR ─────────────────────────────────────────────────── */}
-      <aside
-        className="painel-sidebar flex fixed top-0 left-0 bottom-0 w-[230px] z-30 flex-col"
-        style={{
-          background: 'linear-gradient(180deg, rgba(15,12,8,0.96) 0%, rgba(11,9,5,0.98) 100%)',
-          backdropFilter: 'blur(20px)',
-          borderRight: '1px solid rgba(201,164,92,0.12)',
-        }}
+      <MolduraEditor
+        ativo="/painel-editor/novos-projetos"
+        titulo="Projetos"
+        texto="Os teus projetos divididos em Em Edição, Em Revisão e Entregue, sempre iguais ao Departamento de Edição de Vídeo."
+        acoes={isAdminView && (
+          // Criar projetos é do admin: o membro só recebe trabalho, não o cria.
+          <button type="button" onClick={() => setShowAddModal(true)} className="cv-btn ouro">+ Novo projeto</button>
+        )}
+        numeros={GRUPOS.map((g, i) => ({ l: g, v: contagem[g], cor: ['#dba27c', '#a9b4c4', '#9db58b'][i], ativo: activeTab === g, onClick: () => setActiveTab(g) }))}
       >
-        {/* Logo */}
-        <BrandLogo />
-
-        <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-0.5">
-          {NAV_ITEMS.map(it => {
-            const isActive = !!it.active
-            const cls = `w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left transition-all group ${
-              isActive ? 'bg-gold/10 border border-gold/30 text-gold' : 'border border-transparent text-white/45 hover:text-white/90 hover:bg-white/[0.03]'
-            }`
-            const inner = (
-              <>
-                <span className={`w-5 text-center text-base ${isActive ? 'text-gold' : 'text-white/35 group-hover:text-white/70'}`}>{it.icon}</span>
-                <span className="text-[13px] font-medium tracking-wide">{it.label}</span>
-              </>
-            )
-            return it.href
-              ? <Link key={it.key} href={it.href} className={cls} style={isActive ? { boxShadow: '0 0 18px -4px rgba(201,164,92,0.35)' } : {}}>{inner}</Link>
-              : <button key={it.key} className={cls}>{inner}</button>
-          })}
-        </nav>
-
-        {/* Profile + Quote */}
-        <div className="px-5 py-4 border-t border-white/[0.04]">
-          <PainelUserCard compacto />
-          <div className="p-3 rounded-xl border border-gold/15"
-            style={{ background: 'linear-gradient(135deg, rgba(201,164,92,0.05), transparent)' }}>
-            <p className="text-gold/40 text-2xl font-serif leading-none mb-1">&ldquo;</p>
-            <p className="text-[11px] text-white/55 italic leading-relaxed font-light">Cada frame conta uma parte da história.</p>
-          </div>
-        </div>
-      </aside>
-
-      {/* ── MAIN ────────────────────────────────────────────────────── */}
-      <main className="painel-main relative z-10 pl-[230px]">
-        <div className="px-6 sm:px-8 py-6 max-w-[1500px] mx-auto">
-
-          {/* ── CAPA (cartaz, como o dashboard e o Guia) ─────────────── */}
-          <section className="relative -mx-6 sm:-mx-8 -mt-6 mb-10 min-h-[440px] lg:min-h-[54vh] flex flex-col overflow-hidden border-b border-[#C9A84C]/15">
-            <div className="absolute inset-y-0 right-0 w-full lg:w-[62%]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/email/equipa-camera.jpg" alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35 lg:opacity-55" />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
-            </div>
-            <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
-            <p className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 text-[11px] tracking-[0.4em] uppercase text-white/30 [writing-mode:vertical-rl]">
-              Equipa RL · {new Date().getFullYear()}
-            </p>
-
-            <div className="painel-hero-linha relative z-20 flex justify-end px-5 sm:px-8 pt-5 min-h-[56px]">
-              <div className="painel-acoes painel-acoes-topo flex items-center gap-3 shrink-0">
-                <NotificationBell />
-                <MessagesBell />
-                {/* Criar projetos é do admin: o membro só recebe trabalho, não o cria. */}
-                {isAdminView && (
-                  <button
-                    onClick={() => setShowAddModal(true)}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#C9A84C]/70 bg-[#C9A84C]/15 hover:bg-[#C9A84C]/30 px-5 h-10 text-[13px] font-semibold tracking-[0.18em] uppercase text-white transition-all">
-                    <span className="text-[#C9A84C] text-lg leading-none">+</span> Novo projeto
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="relative flex-1 grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px] gap-10 items-end pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pb-10 lg:pb-14">
-              <div className="min-w-0">
-                <Link href={`/painel-editor${freelancerId ? `?freelancer=${freelancerId}` : ''}`} className="text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ O meu painel</Link>
-                <p className="text-[13px] sm:text-[17px] font-bold tracking-[0.5em] uppercase text-[#C9A84C] mt-10">RL Photo.Video</p>
-                <h1 className="font-bold uppercase text-white leading-[0.88] text-[54px] sm:text-[100px] lg:text-[124px] mt-2">Projetos</h1>
-                <div className="flex items-center gap-4 mt-5">
-                  <span className="hidden sm:block w-12 h-px bg-[#C9A84C]" />
-                  <p className="text-[13px] sm:text-[17px] tracking-[0.22em] uppercase text-white/70">Editor de <span className="text-[#C9A84C]">vídeo</span></p>
-                </div>
-                <p className="font-light text-white/50 text-[15px] sm:text-[17px] leading-relaxed mt-5 max-w-xl">
-                  Os teus projetos divididos em Em Edição, Em Revisão e Entregue, sempre iguais ao Departamento de Edição de Vídeo.
-                </p>
-              </div>
-
-              <aside className="rounded-[22px] border border-[#C9A84C]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(201,168,76,0.5)]">
-                <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/85">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] shadow-[0_0_8px_#C9A84C]" />
-                  Os teus projetos
-                </p>
-                <div className="grid grid-cols-3 gap-3 mt-4">
-                  {GRUPOS.map(g => (
-                    <button key={g} onClick={() => setActiveTab(g)}
-                      className={`text-left rounded-[14px] border px-3.5 py-3 transition-all ${activeTab === g ? 'border-[#C9A84C]/60 bg-[#C9A84C]/10' : 'border-white/[0.08] bg-black/30 hover:border-white/20'}`}>
-                      <p className="text-[10px] tracking-[0.2em] uppercase text-white/40">{g}</p>
-                      <p className={`font-semibold text-[26px] leading-none mt-1.5 ${activeTab === g ? 'text-[#C9A84C]' : 'text-white'}`}>{contagem[g]}</p>
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[11px] text-white/40 mt-3">Sincronizado com o Departamento de Edição de Vídeo</p>
-              </aside>
-            </div>
-          </section>
 
           {/* ── SEPARADORES + PESQUISA ─────────────────────────────────── */}
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -841,8 +729,7 @@ export default function NovosProjetosPage() {
           </div>
 
           <p className="text-center text-[10px] tracking-[0.4em] uppercase text-white/15 mt-12 mb-4">RL Photo.Video · Wedding Moments Films</p>
-        </div>
-      </main>
+      </MolduraEditor>
 
       {/* MODAL — Novo Projeto */}
       {showAddModal && (
@@ -851,7 +738,7 @@ export default function NovosProjetosPage() {
           onCreate={handleCreate}
         />
       )}
-    </div>
+    </main>
   )
 }
 
@@ -1872,7 +1759,7 @@ function ProjectCard({
               <div className="h-full rounded-full transition-all duration-700"
                 style={{
                   width: `${progress}%`,
-                  background: '#C9A84C',
+                  background: '#d8be93',
                   boxShadow: '0 0 10px rgba(201,168,76,0.4)',
                 }} />
             </div>
@@ -1912,7 +1799,7 @@ function ProjectCard({
                     // Toast minimalista no canto
                     const el = document.createElement('div')
                     el.textContent = msg
-                    el.style.cssText = 'position:fixed;bottom:24px;right:24px;background:rgba(15,12,8,0.96);border:1px solid rgba(201,164,92,0.4);color:#E8C76D;padding:12px 18px;border-radius:12px;font-size:13px;font-family:system-ui;z-index:99999;box-shadow:0 20px 50px -10px rgba(0,0,0,0.7),0 0 24px -4px rgba(201,164,92,0.3)'
+                    el.style.cssText = 'position:fixed;bottom:24px;right:24px;background:rgba(15,12,8,0.96);border:1px solid rgba(201,164,92,0.4);color:#e6d3ae;padding:12px 18px;border-radius:12px;font-size:13px;font-family:system-ui;z-index:99999;box-shadow:0 20px 50px -10px rgba(0,0,0,0.7),0 0 24px -4px rgba(201,164,92,0.3)'
                     document.body.appendChild(el)
                     setTimeout(() => el.remove(), 2500)
                   }

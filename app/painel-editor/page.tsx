@@ -7,6 +7,7 @@ import { TODAY as TODAY_PT, TASKS as MOCK_TASKS, PROJECTS as MOCK_PROJECTS, paym
 import { NotificationBell } from './_components/NotificationBell'
 import { MessagesBell } from './_components/MessagesBell'
 import RailCrm, { type ItemRail } from '../crm/RailCrm'
+import { RAIL_EDITOR } from './_components/MolduraEditor'
 import '../crm/crm-vidro.css'
 import { loadFreelancerProfile, rememberEditorId, rememberAdminMode, getEditorId } from './_data/freelancer-profile'
 
@@ -102,19 +103,6 @@ const COR_STAGE: Record<string, string> = {
 const diasEntre = (a: string, b: string) =>
   Math.round((Date.parse(b.slice(0, 10) + 'T12:00:00Z') - Date.parse(a.slice(0, 10) + 'T12:00:00Z')) / 86400000)
 const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-
-// Barra da esquerda do painel
-const RAIL: ItemRail[] = [
-  ['/painel-editor', 'Dashboard', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
-  ['/painel-editor/novos-projetos', 'Projetos', 'M3 7h12v10H3zM15 11l6-3.5v9L15 13'],
-  ['/painel-editor/pagamentos', 'Pagamentos', 'M17 6.5A6.5 6.5 0 1017 17.5M4 10.5h9M4 13.5h9'],
-  ['/painel-editor/tarefas', 'Tarefas', 'M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M11 6.5h9M11 13.5h9M11 19h6'],
-  ['/painel-editor/calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
-  ['/painel-editor/workflow', 'Workflow', 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v4a2 2 0 002 2h5'],
-  ['/painel-editor/musicas', 'Biblioteca', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z'],
-  ['/painel-editor/dados-pessoais', 'Dados Pessoais', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5'],
-  ['/painel-editor/guia', 'Guia do Portal', 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 113.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01'],
-]
 
 /** Miniatura do projeto; sem fotografia fica o símbolo do filme. */
 function Foto({ src, nome }: { src?: string; nome: string }) {
@@ -924,7 +912,7 @@ export default function PainelEditor() {
     : compromissos
 
   const sufixo = freelancerId ? `?freelancer=${freelancerId}` : ''
-  const rail = RAIL.map(([href, nome, d]): ItemRail => [href + sufixo, nome, d])
+  const rail = RAIL_EDITOR.map(([href, nome, d]): ItemRail => [href + sufixo, nome, d])
   const porVer = novosProjetos.filter(p => unseenIds.has(p.id)).length
   const entregues = perf.onTime + perf.late
   const segs = [

@@ -6,15 +6,12 @@
 // O estado de cada trabalho vem do evento (o mesmo que o departamento usa), por isso
 // esta página está sempre igual ao Departamento de Vídeo e à página Projetos.
 
+import { MolduraEditor } from '../_components/MolduraEditor'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { NotificationBell } from '../_components/NotificationBell'
-import { MessagesBell } from '../_components/MessagesBell'
-import { BrandLogo } from '../_components/BrandLogo'
 import { getEditorId } from '../_data/freelancer-profile'
-import { PainelUserCard } from '@/app/components/PainelUserCard'
 
-const OURO = '#C9A84C'
+const OURO = '#d8be93'
 
 type Estado = 'Aguardar' | 'Em Edição' | 'Em Revisão' | 'Finalizado' | 'Entregue'
 type Quem = 'Automático' | 'Tu' | 'RL'
@@ -167,67 +164,18 @@ function Workflow() {
   }
 
   return (
-    <div className="min-h-screen text-white relative" style={{ background: '#070707' }}>
-      <Sidebar />
-      <main className="painel-main relative z-10 pl-[250px]">
-        <div className="px-6 sm:px-8 py-6 max-w-[1500px] mx-auto">
-
-          {/* ── CAPA ─────────────────────────────────────────────────── */}
-          <section className="relative -mx-6 sm:-mx-8 -mt-6 mb-10 min-h-[440px] lg:min-h-[54vh] flex flex-col overflow-hidden border-b border-[#C9A84C]/15">
-            <div className="absolute inset-y-0 right-0 w-full lg:w-[62%]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/email/equipa-camera.jpg" alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35 lg:opacity-55" />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
-            </div>
-            <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
-            <p className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 text-[11px] tracking-[0.4em] uppercase text-white/30 [writing-mode:vertical-rl]">
-              Equipa RL · {new Date().getFullYear()}
-            </p>
-
-            <div className="painel-hero-linha relative z-20 flex justify-end px-5 sm:px-8 pt-5 min-h-[56px]">
-              <div className="painel-acoes painel-acoes-topo flex items-center gap-3 shrink-0">
-                <NotificationBell />
-                <MessagesBell />
-              </div>
-            </div>
-
-            <div className="relative flex-1 grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_380px] gap-10 items-end pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pb-10 lg:pb-14">
-              <div className="min-w-0">
-                <Link href={comId('/painel-editor')} className="text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ O meu painel</Link>
-                <p className="text-[13px] sm:text-[17px] font-bold tracking-[0.5em] uppercase text-[#C9A84C] mt-10">RL Photo.Video</p>
-                <h1 className="font-bold uppercase text-white leading-[0.88] text-[54px] sm:text-[100px] lg:text-[124px] mt-2">Workflow</h1>
-                <div className="flex items-center gap-4 mt-5">
-                  <span className="hidden sm:block w-12 h-px bg-[#C9A84C]" />
-                  <p className="text-[13px] sm:text-[17px] tracking-[0.22em] uppercase text-white/70">Como <span className="text-[#C9A84C]">trabalhamos</span></p>
-                </div>
-                <p className="font-light text-white/50 text-[15px] sm:text-[17px] leading-relaxed mt-5 max-w-xl">
-                  As etapas do filme, quem muda cada uma e as regras do Departamento de Edição de Vídeo. Os teus trabalhos estão sempre no estado em que a RL os vê.
-                </p>
-              </div>
-
-              <aside className="rounded-[22px] border border-[#C9A84C]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(201,168,76,0.5)]">
-                <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/85">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] shadow-[0_0_8px_#C9A84C]" />
-                  Os teus trabalhos
-                </p>
-                <div className="grid grid-cols-2 gap-3 mt-4">
-                  {[
-                    { l: 'Por começar', v: contagem['Aguardar'] },
-                    { l: 'Em edição', v: contagem['Em Edição'], ouro: true },
-                    { l: 'Em revisão', v: contagem['Em Revisão'] + contagem['Finalizado'] },
-                    { l: 'Entregues', v: contagem['Entregue'] },
-                  ].map(x => (
-                    <div key={x.l} className="rounded-[14px] border border-white/[0.08] bg-black/30 px-3.5 py-3">
-                      <p className="text-[10px] tracking-[0.2em] uppercase text-white/40">{x.l}</p>
-                      <p className={`font-semibold text-[24px] leading-none mt-1.5 ${x.ouro ? 'text-[#C9A84C]' : 'text-white'}`}>{x.v}</p>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[11px] text-white/40 mt-3">Filme: 180 dias úteis depois do casamento</p>
-              </aside>
-            </div>
-          </section>
+    <main className="crm-v ft ed ed-sub">
+      <MolduraEditor
+        ativo="/painel-editor/workflow"
+        titulo="Workflow"
+        texto="As etapas do filme, quem muda cada uma e as regras do Departamento de Edição de Vídeo. Os teus trabalhos estão sempre no estado em que a RL os vê."
+        numeros={[
+          { l: 'Por começar', v: contagem['Aguardar'], cor: '#e3a090' },
+          { l: 'Em edição', v: contagem['Em Edição'], cor: '#dba27c' },
+          { l: 'Em revisão', v: contagem['Em Revisão'] + contagem['Finalizado'], cor: '#a9b4c4' },
+          { l: 'Entregues', v: contagem['Entregue'], cor: '#9db58b' },
+        ]}
+      >
 
           {/* ── AS ETAPAS ────────────────────────────────────────────── */}
           <Titulo>As etapas do filme</Titulo>
@@ -319,9 +267,8 @@ function Workflow() {
           </p>
 
           <p className="text-center text-[10px] tracking-[0.4em] uppercase text-white/15 mt-16 mb-4">RL Photo.Video · Workflow</p>
-        </div>
-      </main>
-    </div>
+      </MolduraEditor>
+    </main>
   )
 }
 
@@ -346,44 +293,6 @@ function Dado({ l, v, ouro }: { l: string; v: string; ouro?: boolean }) {
       <p className="text-[10px] tracking-[0.2em] uppercase text-white/40">{l}</p>
       <p className={`text-[14px] mt-0.5 truncate ${ouro ? 'text-[#C9A84C] font-semibold uppercase tracking-[0.1em]' : 'text-white/85'}`}>{v}</p>
     </div>
-  )
-}
-
-const NAV_ITEMS = [
-  { key: 'dashboard',   label: 'Dashboard',           icon: '⌂', href: '/painel-editor' },
-  { key: 'novos',       label: 'Projetos',            icon: '+', href: '/painel-editor/novos-projetos' },
-  { key: 'pagamentos',  label: 'Pagamentos',          icon: '€', href: '/painel-editor/pagamentos' },
-  { key: 'tarefas',     label: 'Tarefas',             icon: '◷', href: '/painel-editor/tarefas' },
-  { key: 'calendario',  label: 'Calendário',          icon: '◉', href: '/painel-editor/calendario' },
-  { key: 'workflow',    label: 'Workflow',            icon: '☰', href: '/painel-editor/workflow', active: true },
-  { key: 'biblioteca',  label: 'Biblioteca',          icon: '♪', href: '/painel-editor/musicas' },
-  { key: 'dados',       label: 'Dados Pessoais',      icon: '☻', href: '/painel-editor/dados-pessoais' },
-  { key: 'guia',        label: 'Guia do Portal',      icon: '?', href: '/painel-editor/guia' },
-]
-
-function Sidebar() {
-  return (
-    <aside className="painel-sidebar flex fixed top-0 left-0 bottom-0 w-[250px] z-30 flex-col"
-      style={{ background: '#0b0b0b', borderRight: '1px solid rgba(255,255,255,0.06)' }}>
-      <BrandLogo />
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-0.5">
-        {NAV_ITEMS.map(it => {
-          const isActive = !!it.active
-          return (
-            <Link key={it.key} href={it.href}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left transition-all group ${
-                isActive ? 'bg-gold/10 border border-gold/30 text-gold' : 'border border-transparent text-white/45 hover:text-white/90 hover:bg-white/[0.03]'
-              }`}>
-              <span className={`w-5 text-center text-base ${isActive ? 'text-gold' : 'text-white/35 group-hover:text-white/70'}`}>{it.icon}</span>
-              <span className="text-[13px] font-medium tracking-wide">{it.label}</span>
-            </Link>
-          )
-        })}
-      </nav>
-      <div className="px-4 py-3 border-t border-white/[0.04]">
-        <PainelUserCard />
-      </div>
-    </aside>
   )
 }
 

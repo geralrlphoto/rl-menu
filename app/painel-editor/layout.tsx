@@ -1,13 +1,7 @@
-import { SidebarMobileToggle } from '@/app/components/SidebarMobileToggle'
-import '@/app/components/painel-novo.css'
+import '@/app/crm/crm-vidro.css'
 
-// O hamburger vive no layout para servir as 8 páginas do painel sem repetir
-// código em cada uma. Em desktop está escondido por CSS.
+// Todas as páginas do painel usam o design em vidro (.crm-v .ed). A barra, o topo
+// e a capa das sub-páginas vêm de _components/MolduraEditor.tsx.
 export default function PainelEditorLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="painel-novo font-cond text-white">
-      <SidebarMobileToggle />
-      {children}
-    </div>
-  )
+  return <div className="text-white" style={{ background: '#000', minHeight: '100vh' }}>{children}</div>
 }

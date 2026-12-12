@@ -1,30 +1,15 @@
 'use client'
 
+import { MolduraEditor } from '../_components/MolduraEditor'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { loadFreelancerProfile, saveFreelancerProfile, getEditorId, type FreelancerProfile, DEFAULT_FREELANCER_PROFILE } from '../_data/freelancer-profile'
 import { PROJECTS as MOCK_PROJECTS, TASKS as MOCK_TASKS } from '../_data/projects'
-import { NotificationBell } from '../_components/NotificationBell'
-import { MessagesBell } from '../_components/MessagesBell'
-import { BrandLogo } from '../_components/BrandLogo'
-import { PainelUserCard } from '@/app/components/PainelUserCard'
 
 // ────────────────────────────────────────────────────────────────────────
 //  DADOS PESSOAIS — Wedding Moments Films
 //  Freelancer profile center
 // ────────────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS = [
-  { key: 'dashboard',   label: 'Dashboard',           icon: '⌂', href: '/painel-editor' },
-  { key: 'novos',       label: 'Projetos',            icon: '+', href: '/painel-editor/novos-projetos' },
-  { key: 'pagamentos',  label: 'Pagamentos',          icon: '€', href: '/painel-editor/pagamentos' },
-  { key: 'tarefas',     label: 'Tarefas',             icon: '◷', href: '/painel-editor/tarefas' },
-  { key: 'calendario',  label: 'Calendário',          icon: '◉', href: '/painel-editor/calendario' },
-  { key: 'workflow',    label: 'Workflow',            icon: '☰', href: '/painel-editor/workflow' },
-  { key: 'biblioteca',  label: 'Biblioteca',          icon: '♪', href: '/painel-editor/musicas' },
-  { key: 'dados',       label: 'Dados Pessoais',      icon: '☻', href: '/painel-editor/dados-pessoais', active: true },
-  { key: 'guia',        label: 'Guia do Portal',      icon: '?', href: '/painel-editor/guia' },
-]
 
 const SKILLS = [
   { label: 'Edição de Vídeo',   value: 95 },
@@ -35,16 +20,19 @@ const SKILLS = [
 ]
 
 const RECENT_ACTIVITY = [
-  { ico: '+', titulo: 'Projeto criado',       sub: 'Amanda & Lucas',    quando: 'Hoje, 14:32', cor: '#a78bfa' },
-  { ico: '↓', titulo: 'Material recebido',    sub: 'Beatriz & Gabriel', quando: 'Hoje, 11:15', cor: '#60a5fa' },
-  { ico: '↗', titulo: 'Revisão enviada',      sub: 'Juliana & Mateus',  quando: 'Ontem, 16:40', cor: '#facc15' },
-  { ico: '✓', titulo: 'Entrega concluída',    sub: 'Carolina & Felipe', quando: 'Ontem, 10:22', cor: '#10b981' },
-  { ico: '€', titulo: 'Pagamento recebido',   sub: 'Sofia & Ricardo',   quando: '18/05/2026',  cor: '#C9A45C' },
+  { ico: '+', titulo: 'Projeto criado',       sub: 'Amanda & Lucas',    quando: 'Hoje, 14:32', cor: '#b9a6c9' },
+  { ico: '↓', titulo: 'Material recebido',    sub: 'Beatriz & Gabriel', quando: 'Hoje, 11:15', cor: '#a9b4c4' },
+  { ico: '↗', titulo: 'Revisão enviada',      sub: 'Juliana & Mateus',  quando: 'Ontem, 16:40', cor: '#e6c98f' },
+  { ico: '✓', titulo: 'Entrega concluída',    sub: 'Carolina & Felipe', quando: 'Ontem, 10:22', cor: '#9db58b' },
+  { ico: '€', titulo: 'Pagamento recebido',   sub: 'Sofia & Ricardo',   quando: '18/05/2026',  cor: '#d8be93' },
 ]
 
+const CAMPOS_PESSOAIS = ['username', 'email', 'telefone', 'dataNascimento', 'localizacao', 'sobre', 'experiencia', 'projetosRealizados', 'estilo', 'iban', 'titularConta', 'nif'] as const
+
 export default function DadosPessoaisPage() {
+  // Editor real (com ficha na RL) ou maquete
+  const [real, setReal] = useState(false)
   const [editMode, setEditMode] = useState(false)
-  const [theme, setTheme] = useState<'dark'|'light'>('dark')
   const [profile, setProfile] = useState<FreelancerProfile>(DEFAULT_FREELANCER_PROFILE)
 
   // Carrega perfil: localStorage primeiro (rápido), depois da BD (fonte de verdade).
@@ -71,6 +59,9 @@ export default function DadosPessoaisPage() {
           // entra quando o status não mapeia para nenhuma das funções.
           funcao: (base.funcao as FreelancerProfile['funcao']) || fromDb.funcao || local.funcao,
         }
+        // Os valores de exemplo (IBAN, NIF, telefone…) não são do editor: ficam por preencher.
+        for (const k of CAMPOS_PESSOAIS) if (merged[k] === DEFAULT_FREELANCER_PROFILE[k]) merged[k] = ''
+        setReal(true)
         setProfile(merged)
         saveFreelancerProfile(merged)
       })
@@ -130,9 +121,30 @@ export default function DadosPessoaisPage() {
     tarefasConcluidas: 0,
     projetosFinalizados: 0,
     avaliacaoMedia: '—',         // baseada em entregas no prazo
-    avaliacaoCor: '#facc15',     // amber default
+    avaliacaoCor: '#e6c98f',     // amber default
   })
   useEffect(() => {
+    const id = getEditorId()
+    if (id) {
+      // Editor real: conta os trabalhos da RL, não os de exemplo
+      let cancelado = false
+      Promise.all([
+        fetch(`/api/painel-editor/projetos?freelancer=${id}`).then(r => r.json()).catch(() => ({})),
+        fetch(`/api/painel-editor/workflow?freelancer=${id}`).then(r => r.json()).catch(() => ({})),
+      ]).then(([p, w]) => {
+        if (cancelado) return
+        const jobs: any[] = (Array.isArray(p?.jobs) ? p.jobs : []).filter((j: any) => !j.overrides?.archived)
+        const estados = jobs.map(j => String(j.videoEstado || w?.workflow?.[j.referencia || j.notifId] || ''))
+        const notas = jobs.flatMap(j => j.avaliacao ? [j.avaliacao.ritmo, j.avaliacao.cor, j.avaliacao.audio, j.avaliacao.historia] : []).filter(v => typeof v === 'number')
+        const finalizados = estados.filter(e => e === 'Entregue').length
+        const revisao = estados.filter(e => ['Em Revisão', 'Para Revisão', 'Finalizado'].includes(e)).length
+        setActivityStats({
+          projetosEmEdicao: jobs.length - finalizados - revisao, tarefasConcluidas: revisao, projetosFinalizados: finalizados,
+          avaliacaoMedia: notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1) : '—', avaliacaoCor: '#d8be93',
+        })
+      })
+      return () => { cancelado = true }
+    }
     function refresh() {
       try {
         // Projetos: user-projects + mocks com patches (filtra archived/cancelled)
@@ -182,14 +194,14 @@ export default function DadosPessoaisPage() {
         })
         const totalEntregues = onTime + late
         let avaliacaoMedia = '—'
-        let avaliacaoCor = '#facc15'
+        let avaliacaoCor = '#e6c98f'
         if (totalEntregues > 0) {
           // 100% no prazo → 5.0   |   0% no prazo → 1.0   (range 1.0–5.0)
           const ratio = onTime / totalEntregues
           const rating = 1 + ratio * 4
           avaliacaoMedia = `${rating.toFixed(1)}/5`
           // Cor: >=4.5 emerald · >=3.5 yellow · senão red
-          avaliacaoCor = rating >= 4.5 ? '#34d399' : rating >= 3.5 ? '#facc15' : '#ef4444'
+          avaliacaoCor = rating >= 4.5 ? '#9db58b' : rating >= 3.5 ? '#e6c98f' : '#e3a090'
         }
 
         setActivityStats({ projetosEmEdicao, tarefasConcluidas, projetosFinalizados, avaliacaoMedia, avaliacaoCor })
@@ -206,22 +218,19 @@ export default function DadosPessoaisPage() {
   }, [])
 
   return (
-    <div className="min-h-screen text-white relative" style={{ background: '#0A0A0A' }}>
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 80% 15%, rgba(201,164,92,0.07), transparent 65%)' }} />
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 60% 50% at 15% 85%, rgba(201,164,92,0.05), transparent 70%)' }} />
-
-      <Sidebar profile={profile} />
-
-      <main className="painel-main relative z-10 pl-[250px]">
-        <div className="px-6 sm:px-8 py-6 max-w-[1700px] mx-auto">
-
-          <Hero theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} onEdit={() => setEditMode(!editMode)} editMode={editMode} />
+    <main className="crm-v ft ed ed-sub">
+      <MolduraEditor
+        ativo="/painel-editor/dados-pessoais"
+        titulo="Dados pessoais"
+        texto="Os teus contactos, preferências de trabalho e dados para os pagamentos."
+        acoes={<button type="button" onClick={() => setEditMode(!editMode)} className="cv-btn ouro">{editMode ? '✓ Concluir edição' : '✎ Editar perfil'}</button>}
+      >
 
           {/* 3-column row: Profile | Conta | Resumo */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
             <ProfileCard profile={profile} editMode={editMode} onChange={updateProfile} />
             <AccountInfoCard profile={profile} editMode={editMode} onChange={updateProfile} />
-            <ActivitySummaryCard stats={activityStats} />
+            <ActivitySummaryCard real={real} stats={activityStats} />
           </div>
 
           {/* Sobre Mim + Especialidades */}
@@ -233,16 +242,16 @@ export default function DadosPessoaisPage() {
           </div>
 
           {/* Preferências + Pagamento + Segurança */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
+          <div className={`grid grid-cols-1 gap-5 mt-5 ${real ? 'lg:grid-cols-2' : 'lg:grid-cols-3'}`}>
             <WorkPreferencesCard editMode={editMode} onToggle={() => setEditMode(!editMode)} profile={profile} onChange={updateProfile} />
             <PaymentInfoCard editMode={editMode} onToggle={() => setEditMode(!editMode)} profile={profile} onChange={updateProfile} />
-            <SecurityCard />
+            {/* Segurança é só um exemplo: não há 2FA nem sessões por editor */}
+            {!real && <SecurityCard />}
           </div>
 
           <p className="text-center text-[10px] tracking-[0.4em] uppercase text-white/15 mt-12 mb-4">RL Photo.Video · Perfil do Editor</p>
-        </div>
-      </main>
-    </div>
+      </MolduraEditor>
+    </main>
   )
 }
 
@@ -250,94 +259,9 @@ export default function DadosPessoaisPage() {
 //  SIDEBAR
 // ────────────────────────────────────────────────────────────────────────
 
-function Sidebar({ profile }: { profile: FreelancerProfile }) {
-  return (
-    <aside
-      className="painel-sidebar flex fixed top-0 left-0 bottom-0 w-[250px] z-30 flex-col"
-      style={{
-        background: 'linear-gradient(180deg, rgba(15,12,8,0.96) 0%, rgba(11,9,5,0.98) 100%)',
-        backdropFilter: 'blur(20px)',
-        borderRight: '1px solid rgba(201,164,92,0.12)',
-      }}>
-      <BrandLogo />
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-0.5">
-        {NAV_ITEMS.map(it => {
-          const isActive = !!it.active
-          const cls = `w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left transition-all group ${
-            isActive ? 'bg-gold/10 border border-gold/30 text-gold' : 'border border-transparent text-white/45 hover:text-white/90 hover:bg-white/[0.03]'
-          }`
-          const inner = (
-            <>
-              <span className={`w-5 text-center text-base ${isActive ? 'text-gold' : 'text-white/35 group-hover:text-white/70'}`}>{it.icon}</span>
-              <span className="text-[13px] font-medium tracking-wide">{it.label}</span>
-            </>
-          )
-          return it.href
-            ? <Link key={it.key} href={it.href} className={cls} style={isActive ? { boxShadow: '0 0 18px -4px rgba(201,164,92,0.35)' } : {}}>{inner}</Link>
-            : <button key={it.key} className={cls}>{inner}</button>
-        })}
-      </nav>
-      <div className="px-4 pb-3">
-        <div className="rounded-xl border border-gold/15 p-3"
-          style={{ background: 'linear-gradient(135deg, rgba(201,164,92,0.06), transparent)' }}>
-          <p className="text-gold/40 text-xl font-serif leading-none mb-1.5">&ldquo;</p>
-          <p className="text-[11px] text-white/55 italic leading-relaxed">O talento vence jogos, mas só o trabalho em equipa vence campeonatos.</p>
-          <p className="text-[10px] text-gold/70 italic mt-2">— Wedding Moments Films</p>
-        </div>
-      </div>
-      <div className="px-4 py-3 border-t border-white/[0.04]">
-        <PainelUserCard />
-      </div>
-    </aside>
-  )
-}
-
 // ────────────────────────────────────────────────────────────────────────
 //  HERO
 // ────────────────────────────────────────────────────────────────────────
-
-function Hero({ theme, onToggleTheme, onEdit, editMode }: { theme: 'dark'|'light'; onToggleTheme: () => void; onEdit: () => void; editMode: boolean }) {
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/[0.08]"
-      style={{ boxShadow: '0 30px 60px -20px rgba(0,0,0,0.6)' }}>
-      <div className="absolute inset-0 z-0">
-        <img src="https://images.unsplash.com/photo-1606216794074-735e91aa2c92?w=1600&h=240&fit=crop"
-          alt="" className="w-full h-full object-cover" style={{ filter: 'blur(2px)' }} />
-      </div>
-      <div className="absolute inset-0 z-[1]"
-        style={{ background: 'linear-gradient(90deg, rgba(10,10,10,0.96) 0%, rgba(10,10,10,0.85) 35%, rgba(10,10,10,0.45) 70%, rgba(10,10,10,0.05) 100%)' }} />
-      <div className="painel-hero-linha relative z-10 flex items-center justify-between gap-6 px-8 sm:px-12 py-7">
-        <div className="flex items-center gap-5 max-w-xl">
-          <div className="w-16 h-16 rounded-2xl border border-gold/40 flex items-center justify-center text-3xl text-gold shrink-0"
-            style={{ background: 'radial-gradient(circle at 30% 30%, rgba(201,164,92,0.18), rgba(201,164,92,0.04))', boxShadow: '0 0 22px -4px rgba(201,164,92,0.3)' }}>👤</div>
-          <div>
-            <h1 className="text-4xl sm:text-5xl font-light text-white tracking-tight" style={{ fontFamily: 'Georgia, serif' }}>Dados Pessoais</h1>
-            <p className="text-[13px] text-white/55 mt-1 leading-relaxed">Gerencie suas informações pessoais, preferências e configurações da conta.</p>
-          </div>
-        </div>
-        <div className="painel-acoes flex items-center gap-3 shrink-0">
-          <div className="painel-acoes-topo flex items-center gap-2">
-            <NotificationBell />
-            <MessagesBell />
-          </div>
-          <button onClick={onToggleTheme}
-            className="w-11 h-11 rounded-2xl border border-white/15 bg-black/40 backdrop-blur-md hover:border-gold/40 transition-all flex items-center justify-center text-white/75 hover:text-gold">
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
-          <button onClick={onEdit}
-            className={`inline-flex items-center gap-2 px-5 h-11 rounded-xl text-[13px] font-semibold tracking-wider transition-all ${
-              editMode
-                ? 'bg-emerald-500 text-black hover:bg-emerald-500/90'
-                : 'bg-gold text-black hover:bg-gold/90'
-            }`}
-            style={{ boxShadow: editMode ? '0 0 24px -4px rgba(52,211,153,0.5)' : '0 0 24px -4px rgba(201,164,92,0.5)' }}>
-            {editMode ? '✓ Concluir Edição' : '✎ Editar Perfil'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 // ────────────────────────────────────────────────────────────────────────
 //  PROFILE CARD
@@ -410,7 +334,7 @@ function ContactLine({ ico, value, editable, onChange }: { ico: string; value: s
         <input value={value} onChange={e => onChange(e.target.value)}
           className="flex-1 text-[13px] text-white bg-black/40 border border-gold/30 rounded-md px-2 py-0.5 focus:outline-none focus:border-gold/60" />
       ) : (
-        <span>{value}</span>
+        <span>{value || 'Por preencher'}</span>
       )}
     </p>
   )
@@ -446,7 +370,7 @@ function AccountInfoCard({ profile, editMode, onChange }: { profile: FreelancerP
                 className="flex-1 ml-3 text-right text-[13px] text-white font-medium bg-black/40 border border-gold/30 rounded-md px-2 py-1 focus:outline-none focus:border-gold/60"
               />
             ) : (
-              <span className="text-[13px] text-white font-medium text-right truncate">{String(profile[key] ?? '')}</span>
+              <span className="text-[13px] text-white font-medium text-right truncate">{String(profile[key] ?? '') || 'Por preencher'}</span>
             )}
           </div>
         ))}
@@ -462,7 +386,8 @@ function AccountInfoCard({ profile, editMode, onChange }: { profile: FreelancerP
 //  ACTIVITY SUMMARY
 // ────────────────────────────────────────────────────────────────────────
 
-function ActivitySummaryCard({ stats }: {
+function ActivitySummaryCard({ stats, real }: {
+  real: boolean
   stats: {
     projetosEmEdicao: number
     tarefasConcluidas: number
@@ -472,10 +397,10 @@ function ActivitySummaryCard({ stats }: {
   }
 }) {
   const rows = [
-    { ico: '◫', label: 'Projetos em Edição',     value: String(stats.projetosEmEdicao),    color: '#a78bfa', valueColor: '#ffffff' },
-    { ico: '✓', label: 'Tarefas Concluídas',     value: String(stats.tarefasConcluidas),   color: '#10b981', valueColor: '#ffffff' },
-    { ico: '◇', label: 'Projetos Finalizados',   value: String(stats.projetosFinalizados), color: '#C9A45C', valueColor: '#ffffff' },
-    { ico: '★', label: 'Avaliação Média',        value: stats.avaliacaoMedia,              color: stats.avaliacaoCor, valueColor: stats.avaliacaoCor, tip: 'Baseada em % de entregas dentro do prazo' },
+    { ico: '◫', label: real ? 'Por editar ou em edição' : 'Projetos em Edição',     value: String(stats.projetosEmEdicao),    color: '#b9a6c9', valueColor: '#ffffff' },
+    { ico: '✓', label: real ? 'Em revisão' : 'Tarefas Concluídas',     value: String(stats.tarefasConcluidas),   color: '#9db58b', valueColor: '#ffffff' },
+    { ico: '◇', label: 'Projetos Finalizados',   value: String(stats.projetosFinalizados), color: '#d8be93', valueColor: '#ffffff' },
+    { ico: '★', label: 'Avaliação Média',        value: stats.avaliacaoMedia,              color: stats.avaliacaoCor, valueColor: stats.avaliacaoCor, tip: real ? 'Média das avaliações da RL aos teus filmes' : 'Baseada em % de entregas dentro do prazo' },
   ]
   return (
     <Card>
@@ -517,7 +442,7 @@ function AboutCard({ editMode, onToggle, profile, onChange }: {
           rows={4}
           className="w-full bg-black/40 border border-gold/30 rounded-lg px-3 py-2.5 text-[13px] text-white/85 placeholder:text-white/30 focus:outline-none focus:border-gold/60 resize-none leading-relaxed" />
       ) : (
-        <p className="text-[13px] text-white/65 leading-relaxed whitespace-pre-wrap">{profile.sobre}</p>
+        <p className="text-[13px] text-white/65 leading-relaxed whitespace-pre-wrap">{profile.sobre || 'Por preencher'}</p>
       )}
 
       <div className="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-white/[0.05]">
@@ -543,7 +468,7 @@ function AboutStat({ label, value, small, editMode, onChange }: {
         <input value={value} onChange={e => onChange(e.target.value)}
           className={`w-full bg-black/40 border border-gold/30 rounded-md px-2 py-1 ${small ? 'text-[12px]' : 'text-[14px]'} font-semibold text-white focus:outline-none focus:border-gold/60`} />
       ) : (
-        <p className={`${small ? 'text-[12px]' : 'text-[15px]'} font-semibold text-white leading-tight`}>{value}</p>
+        <p className={`${small ? 'text-[12px]' : 'text-[15px]'} font-semibold text-white leading-tight`}>{value || 'Por preencher'}</p>
       )}
     </div>
   )
@@ -599,7 +524,7 @@ function SkillsCard({ editMode, onToggle, profile, onChange }: {
               <div className="h-full rounded-full transition-all duration-700"
                 style={{
                   width: `${s.value}%`,
-                  background: 'linear-gradient(90deg, #C9A45C, #E8C76D, #C9A45C)',
+                  background: 'linear-gradient(90deg, #d8be93, #e6d3ae, #d8be93)',
                   boxShadow: '0 0 8px rgba(201,164,92,0.5)',
                 }} />
             </div>
@@ -648,7 +573,7 @@ function WorkPreferencesCard({ editMode, onToggle, profile, onChange }: {
               <input value={String(profile[key])} onChange={e => onChange({ [key]: e.target.value } as any)}
                 className="flex-1 ml-3 text-right text-[13px] text-white font-medium bg-black/40 border border-gold/30 rounded-md px-2 py-1 focus:outline-none focus:border-gold/60" />
             ) : (
-              <span className="text-[13px] text-white font-medium text-right truncate">{String(profile[key])}</span>
+              <span className="text-[13px] text-white font-medium text-right truncate">{String(profile[key]) || 'Por preencher'}</span>
             )}
           </div>
         ))}
@@ -723,7 +648,7 @@ function PaymentInfoCard({ editMode, onToggle, profile, onChange }: {
               <input value={String(profile[key])} onChange={e => onChange({ [key]: e.target.value } as any)}
                 className={`flex-1 ml-3 text-right text-[13px] text-white font-medium bg-black/40 border border-gold/30 rounded-md px-2 py-1 focus:outline-none focus:border-gold/60 ${mono ? 'font-mono' : ''}`} />
             ) : (
-              <span className={`text-[13px] text-white font-medium text-right truncate ${mono ? 'font-mono' : ''}`}>{String(profile[key])}</span>
+              <span className={`text-[13px] text-white font-medium text-right truncate ${mono ? 'font-mono' : ''}`}>{String(profile[key]) || 'Por preencher'}</span>
             )}
           </div>
         ))}
