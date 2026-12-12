@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation'
 import { TODAY as TODAY_PT, TASKS as MOCK_TASKS, PROJECTS as MOCK_PROJECTS, paymentPlanFor, type Project as DataProject } from './_data/projects'
 import { NotificationBell } from './_components/NotificationBell'
 import { MessagesBell } from './_components/MessagesBell'
+import RailCrm, { type ItemRail } from '../crm/RailCrm'
+import '../crm/crm-vidro.css'
 import { loadFreelancerProfile, rememberEditorId, rememberAdminMode, getEditorId } from './_data/freelancer-profile'
 
 // Hoje (derivado da constante canónica)
@@ -83,73 +85,79 @@ const MOCK_PROJECTS_STAGES: Record<string, string> = {
 }
 const EDITING_STAGES = ['Em Edição','Color Grading','Trailer em Produção','Áudio / Sincronização','Para Revisão','Correções','Finalizado']
 
-type NavItem = { key: string; label: string; icon: string; href?: string }
-const NAV_ITEMS: NavItem[] = [
-  { key: 'dashboard',   label: 'Dashboard',           icon: '⌂' },
-  { key: 'novos',       label: 'Projetos',            icon: '+', href: '/painel-editor/novos-projetos' },
-  { key: 'pagamentos',  label: 'Pagamentos',          icon: '€', href: '/painel-editor/pagamentos' },
-  { key: 'tarefas',     label: 'Tarefas',             icon: '◷', href: '/painel-editor/tarefas' },
-  { key: 'calendario',  label: 'Calendário',          icon: '◉', href: '/painel-editor/calendario' },
-  { key: 'workflow',    label: 'Workflow',            icon: '☰', href: '/painel-editor/workflow' },
-  { key: 'biblioteca',  label: 'Biblioteca',          icon: '♪', href: '/painel-editor/musicas' },
-  { key: 'dados',       label: 'Dados Pessoais',      icon: '☻', href: '/painel-editor/dados-pessoais' },
-  { key: 'guia',        label: 'Guia do Portal',      icon: '?', href: '/painel-editor/guia' },
+function fmtDate(d: string) {
+  const [y, m, dd] = (d || '').slice(0, 10).split('-')
+  return y && m && dd ? `${dd}/${m}/${y}` : ''
+}
+
+// Trabalho real do editor, já com as edições da RL aplicadas por cima do envio
+type Trabalho = {
+  id: string; noivos: string; local: string; data: string; prazo: string; recebido: string
+  entregueEm: string; foto: string; stage: string; lida: boolean
+}
+const FEITO = ['Finalizado', 'Entregue']
+const COR_STAGE: Record<string, string> = {
+  'Novo': '#e3a090', 'Em Edição': '#dba27c', 'Para Revisão': '#a9b8c4', 'Finalizado': '#c3afd0', 'Entregue': '#9db58b',
+}
+const diasEntre = (a: string, b: string) =>
+  Math.round((Date.parse(b.slice(0, 10) + 'T12:00:00Z') - Date.parse(a.slice(0, 10) + 'T12:00:00Z')) / 86400000)
+const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+// Barra da esquerda do painel
+const RAIL: ItemRail[] = [
+  ['/painel-editor', 'Dashboard', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
+  ['/painel-editor/novos-projetos', 'Projetos', 'M3 7h12v10H3zM15 11l6-3.5v9L15 13'],
+  ['/painel-editor/pagamentos', 'Pagamentos', 'M17 6.5A6.5 6.5 0 1017 17.5M4 10.5h9M4 13.5h9'],
+  ['/painel-editor/tarefas', 'Tarefas', 'M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M11 6.5h9M11 13.5h9M11 19h6'],
+  ['/painel-editor/calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  ['/painel-editor/workflow', 'Workflow', 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v4a2 2 0 002 2h5'],
+  ['/painel-editor/musicas', 'Biblioteca', 'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z'],
+  ['/painel-editor/dados-pessoais', 'Dados Pessoais', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5'],
+  ['/painel-editor/guia', 'Guia do Portal', 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 113.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01'],
 ]
 
-function fmtDate(d: string) {
-  const [y,m,dd] = d.split('-').map(Number)
-  return `${String(dd).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}`
+/** Miniatura do projeto; sem fotografia fica o símbolo do filme. */
+function Foto({ src, nome }: { src?: string; nome: string }) {
+  return (
+    <span className="ed-foto">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src ? <img src={src} alt={nome} /> : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M3 7h12v10H3zM15 11l6-3.5v9L15 13" /></svg>}
+    </span>
+  )
 }
 
 // Foto fallback para o caso de o freelancer não ter foto
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop&crop=face'
 
-// ── Trabalhos reais enviados pela RL a este editor (Fase 2) ──────────────────
-function TrabalhosRLSection({ freelancerId }: { freelancerId: string | null }) {
-  const [jobs, setJobs] = useState<any[]>([])
-  const [loaded, setLoaded] = useState(false)
-
-  useEffect(() => {
-    if (!freelancerId) { setLoaded(true); return }
-    let cancelled = false
-    fetch(`/api/painel-editor/projetos?freelancer=${freelancerId}`)
-      .then(r => r.json())
-      .then(d => { if (!cancelled) { setJobs(Array.isArray(d?.jobs) ? d.jobs : []); setLoaded(true) } })
-      .catch(() => { if (!cancelled) setLoaded(true) })
-    return () => { cancelled = true }
-  }, [freelancerId])
-
-  if (!loaded || jobs.length === 0) return null
-
+// ── Trabalhos reais enviados pela RL a este editor ──────────────────
+function TrabalhosRLSection({ jobs, hoje }: { jobs: Trabalho[]; hoje: string }) {
+  if (jobs.length === 0) return null
+  const ordem = [...jobs].sort((a, b) =>
+    Number(FEITO.includes(a.stage)) - Number(FEITO.includes(b.stage)) || (a.prazo || '9').localeCompare(b.prazo || '9'))
   return (
-    <div className="rounded-2xl border border-gold/25 p-5 mb-5"
-      style={{ background: 'linear-gradient(180deg, rgba(20,15,8,0.5), rgba(11,11,11,0.7))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}>
-      <div className="flex items-center gap-2 mb-4">
-        <span className="text-gold text-lg">🎬</span>
-        <h3 className="text-[15px] font-semibold text-white">Trabalhos da RL para Editar</h3>
-        <span className="text-[10px] text-white/35 tracking-widest uppercase">{jobs.length}</span>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {jobs.map((j, i) => {
-          const dia = j.data_casamento ? new Date(j.data_casamento).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }) : null
-          // O download só abre na página do trabalho, depois de o vídeo estar Em Edição
-          const id = j.referencia || j.notifId || String(i)
+    <section className="cv-panel ed-bloco">
+      <div className="cv-ph"><h2>Trabalhos da RL para editar</h2><span className="ed-n">{jobs.length}</span></div>
+      <div className="ed-trabalhos">
+        {ordem.map(j => {
+          const d = j.prazo ? diasEntre(hoje, j.prazo) : null
           return (
-            <Link key={j.notifId ?? i} href={`/painel-editor/novos-projetos?open=${encodeURIComponent(id)}`}
-              className="block rounded-xl border border-white/10 bg-white/[0.02] p-4 hover:border-gold/40 transition-all">
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <p className="text-[14px] text-white font-medium">{j.noivos || j.local || 'Evento'}</p>
-                {!j.lida && <span className="text-[9px] px-2 py-0.5 rounded-full bg-gold text-black uppercase tracking-widest font-bold">Novo</span>}
-              </div>
-              {(j.local || dia) && <p className="text-[11px] text-white/45">{[j.local, dia].filter(Boolean).join(' · ')}</p>}
-              <span className="inline-flex items-center gap-1.5 mt-3 text-[11px] px-3 py-1.5 rounded-lg bg-gold/15 border border-gold/35 text-gold font-semibold tracking-wider uppercase">
-                Abrir trabalho →
-              </span>
+            // O download só abre na página do trabalho, depois de o vídeo estar Em Edição
+            <Link key={j.id} href={`/painel-editor/novos-projetos?open=${encodeURIComponent(j.id)}`}
+              className="cv-tile ed-trab" style={{ borderLeftColor: COR_STAGE[j.stage] ?? '#d8be93' }}>
+              <p className="t"><b>{j.noivos}</b>{!j.lida && <em className="novo">Novo</em>}</p>
+              <small>{[j.local, fmtDate(j.data)].filter(Boolean).join(' · ')}</small>
+              <p className="f">
+                <span className="cv-ponto"><i style={{ background: COR_STAGE[j.stage] ?? '#d8be93' }} />{j.stage}</span>
+                {!FEITO.includes(j.stage) && d !== null && (
+                  <span className={d < 0 ? 'mau' : d < 30 ? 'perto' : ''}>{d < 0 ? `Atrasado ${-d} dias` : `Prazo em ${d} dias`}</span>
+                )}
+              </p>
+              <span className="abrir">Abrir trabalho →</span>
             </Link>
           )
         })}
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -225,7 +233,9 @@ export default function PainelEditor() {
   //   2) Profile do localStorage (só como fallback; é partilhado no browser, por
   //      isso NÃO pode sobrepor-se ao membro carregado) 3) fallback genérico.
   const effectiveNome = (freelancer?.nome || profileNome.trim() || 'Editor Pro').trim()
-  const displayName  = effectiveNome.split(' ')[0]
+  // Nomes guardados em maiúsculas aparecem só com a inicial grande
+  const primeiro = effectiveNome.split(' ')[0]
+  const displayName  = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase()
   const displayFull  = effectiveNome
   const displayEmail = freelancer?.email ?? 'editorpro@mail.com'
   // Cargo a partir do status REAL da BD (mapeado); só usa o profileFuncao do
@@ -243,8 +253,6 @@ export default function PainelEditor() {
   const displayPhoto = freelancerId
     ? (freelancer?.foto_url || perfilFoto.trim() || DEFAULT_AVATAR)
     : (profileFoto.trim() || DEFAULT_AVATAR)
-
-  const [active, setActive] = useState('dashboard')
 
   // ── Novos Projetos — mock só quando NÃO há editor real (?freelancer=) ──
   const hasEditor = !!freelancerId
@@ -264,7 +272,8 @@ export default function PainelEditor() {
   const [kpiCounts, setKpiCounts] = useState(initialKpis)
 
   // ── DADOS REAIS do editor (substituem o mock quando há ?freelancer=<id>) ──
-  const realMode = !!freelancerId
+  const [trabalhos, setTrabalhos] = useState<Trabalho[]>([])
+  const hoje = hojeIso()
   const [realPagamentos, setRealPagamentos] = useState<any[]>([])
   const FINALIZADO_STAGES = ['Finalizado', 'Entregue']
   useEffect(() => {
@@ -281,24 +290,37 @@ export default function PainelEditor() {
       const pagamentos: any[] = Array.isArray(pg?.pagamentos) ? pg.pagamentos : []
       setRealPagamentos(pagamentos)
       const stageOf = (j: any) => wf[j.referencia || j.notifId] || 'Novo'
+      setTrabalhos(jobs.map((j, i) => {
+        const o = j.overrides ?? {}
+        return {
+          id: j.referencia || j.notifId || String(i),
+          noivos: o.noivos || j.noivos || j.local || 'Evento',
+          local: o.local || j.local || '',
+          data: ptToISODate(o.dataCasamento || '') || String(j.data_casamento ?? ''),
+          prazo: ptToISODate(o.entregaPrevista || '') || String(j.prazoVideo ?? ''),
+          recebido: ptToISODate(o.recebido || '') || String(j.sentAt ?? ''),
+          entregueEm: String(j.revisao?.entregaEm ?? ''),
+          foto: o.foto || '', stage: stageOf(j), lida: !!j.lida,
+        }
+      }))
       const novos = jobs.filter(j => stageOf(j) === 'Novo')
       const andamento = jobs.filter(j => { const s = stageOf(j); return s !== 'Novo' && !FINALIZADO_STAGES.includes(s) })
       const finalizados = jobs.filter(j => FINALIZADO_STAGES.includes(stageOf(j)))
       setNovosProjetos(novos.map(j => ({
-        id: j.referencia || j.notifId, noivos: j.noivos || j.local || 'Evento',
-        data: j.data_casamento ?? '', entrega: '', foto: '', status: 'Novo', createdAt: j.sentAt ?? '',
+        id: j.referencia || j.notifId, noivos: j.overrides?.noivos || j.noivos || j.local || 'Evento',
+        data: j.data_casamento ?? '', entrega: ptToISODate(j.overrides?.entregaPrevista || '') || j.prazoVideo || '', foto: j.overrides?.foto || '', status: 'Novo', createdAt: j.sentAt ?? '',
       })) as NovoMini[])
       setFinalizadosProjetos(finalizados.map(j => ({
-        id: j.referencia || j.notifId, noivos: j.noivos || j.local || 'Evento', entrega: '', foto: '',
+        id: j.referencia || j.notifId, noivos: j.overrides?.noivos || j.noivos || j.local || 'Evento', entrega: j.revisao?.entregaEm || '', foto: j.overrides?.foto || '',
       })) as any)
       setKpiCounts({ novos: novos.length, andamento: andamento.length, finalizados: finalizados.length })
     })
     return () => { cancelled = true }
   }, [freelancerId])
 
-  // Recebimentos reais (soma dos pagamentos pagos) — usado no KPI e financeiro.
+  // Recebimentos reais deste ano (pagamentos pagos) — usado no KPI e financeiro.
   const realRecebido = useMemo(
-    () => realPagamentos.filter(p => String(p.status ?? '').toUpperCase() === 'PAGO').reduce((s, p) => s + (Number(p.valor) || 0), 0),
+    () => realPagamentos.filter(p => String(p.status ?? '').toUpperCase() === 'PAGO' && String(p.data_pago ?? '').startsWith(String(new Date().getFullYear()))).reduce((s, p) => s + (Number(p.valor) || 0), 0),
     [realPagamentos],
   )
 
@@ -376,15 +398,23 @@ export default function PainelEditor() {
   }, [])
 
   // Calendário — hoje derivado de TODAY canónico
-  const today = new Date(TODAY_YEAR_NUM, TODAY_MONTH_IDX, TODAY_DAY_NUM)
-  const [view, setView] = useState({ y: 2026, m: 4 })
+  const today = hasEditor ? new Date() : new Date(TODAY_YEAR_NUM, TODAY_MONTH_IDX, TODAY_DAY_NUM)
+  const anoAtual = today.getFullYear()
+  const [view, setView] = useState({ y: today.getFullYear(), m: today.getMonth() })
 
   // ── Marcas no calendário: criações + entregas + tarefas ───────────────
   // Mapa: 'YYYY-MM-DD' → { creations: string[], deliveries: string[], tasks: string[] }
   const calendarMarks = useMemo(() => {
     const marks: Record<string, { creations: string[]; deliveries: string[]; tasks: string[] }> = {}
-    if (hasEditor) return marks  // editor real: sem marcas mock no calendário
     const ensure = (k: string) => { if (!marks[k]) marks[k] = { creations: [], deliveries: [], tasks: [] }; return marks[k] }
+    if (hasEditor) {
+      // Editor real: dia em que recebeu o trabalho e prazo dos que faltam entregar
+      for (const t of trabalhos) {
+        if (t.recebido) ensure(t.recebido.slice(0, 10)).creations.push(t.noivos)
+        if (t.prazo && !FEITO.includes(t.stage)) ensure(t.prazo.slice(0, 10)).deliveries.push(t.noivos)
+      }
+      return marks
+    }
 
     // 1) Projetos criados pelo utilizador (localStorage) — têm recebido + entregaPrevista
     try {
@@ -460,7 +490,7 @@ export default function PainelEditor() {
     } catch {}
 
     return marks
-  }, [novosProjetos, storageTick])
+  }, [novosProjetos, storageTick, hasEditor, trabalhos])
 
   const firstDay = new Date(view.y, view.m, 1).getDay()
   const lastDate = new Date(view.y, view.m + 1, 0).getDate()
@@ -484,29 +514,20 @@ export default function PainelEditor() {
   }
   while (cells.length % 7 !== 0) cells.push({ day: cells.length - lastDate - firstDay + 1, current: false, isToday: false })
 
-  // Gráfico (SVG path)
-  const chartPath = useMemo(() => {
-    const w = 320, h = 90, pad = 6
-    // Editor real: linha plana no valor real recebido (sem curva fictícia).
-    const revenue = hasEditor ? new Array(MOCK_REVENUE.length).fill(realRecebido) : MOCK_REVENUE
-    const max = Math.max(...revenue, 1)
-    const step = (w - pad*2) / (revenue.length - 1)
-    const pts = revenue.map((v, i) => {
-      const x = pad + i * step
-      const y = h - pad - (v / max) * (h - pad*2)
-      return { x, y }
-    })
-    // smooth curve
-    let d = `M ${pts[0].x} ${pts[0].y}`
-    for (let i = 1; i < pts.length; i++) {
-      const p0 = pts[i-1], p1 = pts[i]
-      const cx = (p0.x + p1.x) / 2
-      d += ` Q ${cx} ${p0.y}, ${cx} ${(p0.y + p1.y) / 2}`
-      d += ` T ${p1.x} ${p1.y}`
+  // Gráfico: recebido em cada mês do ano (editor real: pagamentos pagos)
+  const porMes = useMemo(() => {
+    const m = new Array(12).fill(0) as number[]
+    if (!hasEditor) return m.map((_, i) => MOCK_REVENUE[i + 4] ?? 0)
+    for (const p of realPagamentos) {
+      const d = String(p.data_pago ?? '')
+      if (String(p.status ?? '').toUpperCase() === 'PAGO' && d.startsWith(String(anoAtual))) m[Number(d.slice(5, 7)) - 1] += Number(p.valor) || 0
     }
-    const last = pts[pts.length - 1]
-    return { path: d, last, points: pts, w, h }
-  }, [hasEditor, realRecebido])
+    return m
+  }, [hasEditor, realPagamentos, anoAtual])
+  const maxMes = Math.max(1, ...porMes)
+  const porReceber = hasEditor
+    ? realPagamentos.filter(p => !['PAGO', 'CANCELADO'].includes(String(p.status ?? '').toUpperCase())).reduce((t, p) => t + (Number(p.valor) || 0), 0)
+    : 0
 
   // ── Stats de Performance: total + on-time + late + média de dias ─────
   const performanceStats = useMemo(() => {
@@ -879,657 +900,278 @@ export default function PainelEditor() {
     })
   }
 
-  // Notificações: ver componente partilhado NotificationBell (sino + popover)
+  // ── Editor real: performance, atrasos e próximos prazos a partir dos trabalhos ──
+  const perf = useMemo(() => {
+    if (!hasEditor) return performanceStats
+    const feitos = trabalhos.filter(t => FEITO.includes(t.stage))
+    const comData = feitos.filter(t => t.entregueEm)
+    const dias = comData.filter(t => t.recebido).map(t => Math.max(0, diasEntre(t.recebido, t.entregueEm)))
+    const late = comData.filter(t => t.prazo && t.entregueEm.slice(0, 10) > t.prazo.slice(0, 10)).length
+    return {
+      total: trabalhos.length, onTime: feitos.length - late, late, emCurso: trabalhos.length - feitos.length,
+      mediaDias: dias.length ? Math.round(dias.reduce((a, b) => a + b, 0) / dias.length) : 0,
+    }
+  }, [hasEditor, trabalhos, performanceStats])
+  const atrasados = hasEditor
+    ? trabalhos.filter(t => !FEITO.includes(t.stage) && t.prazo && diasEntre(t.prazo, hoje) > 0)
+        .map(t => ({ id: t.id, noivos: t.noivos, entregaPrevista: fmtDate(t.prazo), diasAtraso: diasEntre(t.prazo, hoje), foto: t.foto }))
+        .sort((a, b) => b.diasAtraso - a.diasAtraso)
+    : projetosAtrasados
+  const proximos: { hora: string; titulo: string; sub: string; overdue: boolean }[] = hasEditor
+    ? trabalhos.filter(t => !FEITO.includes(t.stage) && t.prazo)
+        .sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 5)
+        .map(t => ({ hora: fmtDate(t.prazo).slice(0, 5), titulo: `Entregar filme · ${t.noivos}`, sub: `${t.stage} · prazo ${fmtDate(t.prazo)}`, overdue: t.prazo < hoje }))
+    : compromissos
+
+  const sufixo = freelancerId ? `?freelancer=${freelancerId}` : ''
+  const rail = RAIL.map(([href, nome, d]): ItemRail => [href + sufixo, nome, d])
+  const porVer = novosProjetos.filter(p => unseenIds.has(p.id)).length
+  const entregues = perf.onTime + perf.late
+  const segs = [
+    { v: perf.onTime, cor: '#9db58b', l: 'No prazo' },
+    { v: perf.late, cor: '#e3a090', l: 'Fora do prazo' },
+    { v: perf.emCurso, cor: '#d8be93', l: 'Em curso' },
+  ]
 
   return (
-    <div className="min-h-screen text-white relative" style={{ background: '#070707' }}>
-      {/* Animação gold pulse para projetos novos não-abertos + alert red pulse para projetos atrasados */}
-      <style jsx global>{`
-        @keyframes unseenGlow {
-          0%, 100% { box-shadow: 0 0 0 rgba(201,164,92,0), 0 0 16px -4px rgba(201,164,92,0.25); }
-          50%      { box-shadow: 0 0 0 rgba(201,164,92,0), 0 0 32px 0 rgba(201,164,92,0.55); }
-        }
-        .unseen-glow { animation: unseenGlow 2.4s ease-in-out infinite; }
-        @keyframes alertPulse {
-          0%, 100% { box-shadow: 0 0 0 rgba(239,68,68,0), 0 0 24px -4px rgba(239,68,68,0.35), inset 0 0 0 1px rgba(239,68,68,0.15); }
-          50%      { box-shadow: 0 0 0 rgba(239,68,68,0), 0 0 48px 0 rgba(239,68,68,0.7), inset 0 0 0 1px rgba(239,68,68,0.45); }
-        }
-        .alert-glow { animation: alertPulse 1.8s ease-in-out infinite; }
-      `}</style>
-      {/* ── Background atmosférico (radial gold + grid sutil) ─────────────── */}
-      <div className="pointer-events-none fixed inset-0 z-0"
-        style={{ background: 'radial-gradient(ellipse 80% 60% at 80% 20%, rgba(201,164,92,0.06), transparent 65%)' }} />
-      <div className="pointer-events-none fixed inset-0 z-0"
-        style={{ background: 'radial-gradient(ellipse 60% 50% at 20% 80%, rgba(201,164,92,0.04), transparent 70%)' }} />
+    <main className="crm-v ft ed">
+      <div className="ft-fundo" aria-hidden />
+      <RailCrm ativo={'/painel-editor' + sufixo} itens={rail} />
 
-      {/* ── SIDEBAR ───────────────────────────────────────────────────────── */}
-      <aside
-        className="painel-sidebar flex fixed top-0 left-0 bottom-0 w-[240px] z-30 flex-col"
-        style={{
-          background: 'linear-gradient(180deg, #0a0805 0%, #0e0b07 50%, #0a0805 100%)',
-          borderRight: '0.5px solid rgba(201,164,92,0.18)',
-          boxShadow: 'inset -1px 0 30px rgba(201,164,92,0.04), 4px 0 24px rgba(0,0,0,0.45)',
-        }}
-      >
-        {/* Top corner ornaments */}
-        <div className="absolute top-0 left-0 w-[28px] h-[28px] pointer-events-none" style={{ borderTop: '0.5px solid rgba(201,164,92,0.25)', borderLeft: '0.5px solid rgba(201,164,92,0.25)' }} />
-        <div className="absolute top-0 right-0 w-[28px] h-[28px] pointer-events-none" style={{ borderTop: '0.5px solid rgba(201,164,92,0.25)', borderRight: '0.5px solid rgba(201,164,92,0.25)' }} />
+      <div className="cv-wrap">
+        {/* ── TOPO ── */}
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">✳</span>
+            <div>
+              <h1>Painel do Editor</h1>
+              <p>RL Photo.Video · <b>{displayFuncao}</b></p>
+            </div>
+          </div>
+          <div className="cv-sp" />
+          <div className="ed-sinos">
+            <NotificationBell />
+            <MessagesBell />
+          </div>
+          <div className="cv-user">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <span><img src={displayPhoto} alt="" /></span>
+            <div><b>{displayName}</b><small>{displayRole}</small></div>
+          </div>
+        </header>
 
-        {/* Logo */}
-        <div className="px-6 pt-10 pb-7 flex flex-col items-center">
-          <div className="w-16 h-16 flex items-center justify-center mb-3 overflow-hidden relative"
-            style={{ background: 'radial-gradient(circle at 30% 30%, rgba(201,164,92,0.18), rgba(201,164,92,0.03))', border: '0.5px solid #c9a96e', boxShadow: '0 0 22px rgba(201,164,92,0.18)' }}>
-            <div className="absolute top-0 left-0 w-2 h-2" style={{ borderTop: '0.5px solid #c9a96e', borderLeft: '0.5px solid #c9a96e' }} />
-            <div className="absolute top-0 right-0 w-2 h-2" style={{ borderTop: '0.5px solid #c9a96e', borderRight: '0.5px solid #c9a96e' }} />
-            <div className="absolute bottom-0 left-0 w-2 h-2" style={{ borderBottom: '0.5px solid #c9a96e', borderLeft: '0.5px solid #c9a96e' }} />
-            <div className="absolute bottom-0 right-0 w-2 h-2" style={{ borderBottom: '0.5px solid #c9a96e', borderRight: '0.5px solid #c9a96e' }} />
-            <img src="/logo_rl_gold.png" alt="RL" className="w-11 h-11 object-contain" />
+        {/* ── CAPA ── */}
+        <section className="ft-hero">
+          <span className="ed-avatar">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={displayPhoto} alt={displayFull} />
+          </span>
+          <h2>Olá, {displayName}</h2>
+          <p>Cada corte conta uma história. Cada história merece emoção.</p>
+          <div className="ed-acoes">
+            <Link href={`/painel-editor/novos-projetos${sufixo}`} className="cv-btn ouro">Os meus projetos →</Link>
+            <Link href={`/painel-editor/calendario${sufixo}`} className="cv-btn">Calendário</Link>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="h-px w-3" style={{ background: 'linear-gradient(90deg, transparent, rgba(201,164,92,0.45))' }} />
-            <p className="text-[9px] tracking-[0.5em] uppercase font-light italic" style={{ color: '#c9a96e', opacity: 0.85 }}>{displayFuncao}</p>
-            <div className="h-px w-3" style={{ background: 'linear-gradient(90deg, rgba(201,164,92,0.45), transparent)' }} />
-          </div>
+        </section>
+
+        {/* ── NÚMEROS ── */}
+        <div className="ft-kpis">
+          {[
+            { l: 'Novos projetos', v: String(kpiCounts.novos), sub: 'Aguardam início', cor: '#e3a090', href: '/painel-editor/novos-projetos' },
+            { l: 'Em andamento', v: String(kpiCounts.andamento), sub: 'Em edição ativa', cor: '#dba27c', href: '/painel-editor/novos-projetos' },
+            { l: 'Finalizados', v: String(kpiCounts.finalizados), sub: 'No total', cor: '#9db58b', href: '/painel-editor/novos-projetos' },
+            { l: 'Recebimentos', v: totalAnualLabel, sub: `Total ${anoAtual}`, cor: '#d8be93', href: '/painel-editor/pagamentos' },
+          ].map(k => (
+            <Link key={k.l} href={k.href + sufixo} className="cv-panel ft-kpi">
+              <span className="cv-ponto"><i style={{ background: k.cor }} />{k.l}</span>
+              <div><b style={{ color: k.v === '0' ? undefined : k.cor }}>{k.v}</b><small>{k.sub}</small></div>
+            </Link>
+          ))}
         </div>
 
-        <div className="h-px mx-7" style={{ background: 'linear-gradient(90deg, transparent, rgba(201,164,92,0.25), transparent)' }} />
-
-        {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-4 py-5 flex flex-col gap-0.5">
-          {NAV_ITEMS.map(it => {
-            const isActive = active === it.key
-            const inner = (
-              <>
-                <span className="w-5 text-center text-[14px] transition-colors"
-                  style={{ color: isActive ? '#c9a96e' : 'rgba(255,255,255,0.30)' }}>{it.icon}</span>
-                {isActive ? (
-                  <span className="flex-1 text-[14px] italic" style={{ color: '#c9a96e' }}>{it.label}</span>
-                ) : (
-                  <span className="flex-1 text-[10px] tracking-[0.3em] uppercase font-light text-white/45 group-hover:text-white/85 transition-colors">{it.label}</span>
-                )}
-              </>
-            )
-            const styleProps = {
-              background: isActive ? 'linear-gradient(90deg, rgba(201,164,92,0.10) 0%, rgba(201,164,92,0.02) 60%, transparent 100%)' : 'transparent',
-              borderLeft: isActive ? '1.5px solid #c9a96e' : '1.5px solid transparent',
-              boxShadow: isActive ? 'inset 12px 0 24px -16px rgba(201,164,92,0.5)' : 'none',
-            }
-            const cls = 'group w-full flex items-center gap-3 pl-4 pr-3 py-2.5 text-left transition-all'
-
-            if (it.href) {
-              const href = freelancerId ? `${it.href}?freelancer=${freelancerId}` : it.href
-              return (
-                <Link key={it.key} href={href} className={cls} style={styleProps}>{inner}</Link>
-              )
-            }
-            return (
-              <button
-                key={it.key}
-                onClick={() => setActive(it.key)}
-                className={cls}
-                style={styleProps}
-              >
-                {inner}
-              </button>
-            )
-          })}
-        </nav>
-
-        {/* Quote */}
-        <div className="px-6 py-5 mt-auto">
-          <div className="h-px mb-4" style={{ background: 'linear-gradient(90deg, transparent, rgba(201,164,92,0.25), transparent)' }} />
-          <div className="text-center text-[10px] tracking-[0.4em] mb-2" style={{ color: '#5a4828' }}>—&nbsp;·&nbsp;◆&nbsp;·&nbsp;—</div>
-          <p className="text-[11px] italic leading-relaxed text-center" style={{ color: '#7a6340' }}>Cada corte conta uma história.</p>
-          <p className="text-[11px] italic leading-relaxed text-center" style={{ color: '#7a6340' }}>Cada história merece emoção.</p>
-        </div>
-
-        {/* Bottom corner ornaments */}
-        <div className="absolute bottom-0 left-0 w-[28px] h-[28px] pointer-events-none" style={{ borderBottom: '0.5px solid rgba(201,164,92,0.25)', borderLeft: '0.5px solid rgba(201,164,92,0.25)' }} />
-        <div className="absolute bottom-0 right-0 w-[28px] h-[28px] pointer-events-none" style={{ borderBottom: '0.5px solid rgba(201,164,92,0.25)', borderRight: '0.5px solid rgba(201,164,92,0.25)' }} />
-      </aside>
-
-      {/* ── MAIN ──────────────────────────────────────────────────────────── */}
-      <main className="painel-main relative z-10 pl-[240px]">
-        <div className="px-6 sm:px-8 py-6">
-
-          {/* ── CAPA (cartaz, como o portal do freelancer) ─────────────── */}
-          <section className="relative -mx-6 sm:-mx-8 -mt-6 mb-8 min-h-[480px] lg:min-h-[64vh] flex flex-col overflow-hidden border-b border-[#C9A84C]/15">
-            <div className="absolute inset-y-0 right-0 w-full lg:w-[62%]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/boas-vindas-camera.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35 lg:opacity-55" />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
-              <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
+        {/* ── ALERTAS: prazo de entrega ultrapassado ── */}
+        {atrasados.length > 0 && (
+          <section className="cv-panel ed-bloco ed-alerta">
+            <div className="cv-ph">
+              <h2>{atrasados.length} projeto{atrasados.length === 1 ? '' : 's'} com entrega atrasada</h2>
+              <Link href={`/painel-editor/novos-projetos${sufixo}`} className="ed-ver">Resolver →</Link>
             </div>
-            <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
-            <p className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 text-[11px] tracking-[0.4em] uppercase text-white/30 [writing-mode:vertical-rl]">
-              Equipa RL · {new Date().getFullYear()}
-            </p>
-
-            <div className="painel-hero-linha relative z-20 flex justify-end px-5 sm:px-8 pt-5 min-h-[56px]">
-              <div className="painel-acoes painel-acoes-topo painel-acoes-perfil flex items-center gap-3 shrink-0">
-                <NotificationBell />
-                <MessagesBell />
-                <div className="flex items-center gap-3 px-3 py-2 rounded-full border border-white/15 bg-black/40 backdrop-blur-md">
-                  <div className="w-9 h-9 rounded-full overflow-hidden border border-[#C9A84C]/40 shrink-0">
-                    <img src={displayPhoto} alt={displayFull} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="hidden sm:block min-w-0 pr-1">
-                    <p className="text-[13px] font-semibold text-white truncate max-w-[140px]">{displayName}</p>
-                    <p className="text-[10px] text-white/40 tracking-wide truncate max-w-[140px]">{displayRole}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="relative flex-1 flex flex-col justify-end pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pb-10 lg:pb-14 min-w-0">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border border-[#C9A84C]/50 mb-6 grayscale-[30%]">
-                <img src={displayPhoto} alt={displayFull} className="w-full h-full object-cover" />
-              </div>
-              <p className="text-[13px] sm:text-[17px] font-bold tracking-[0.5em] uppercase text-[#C9A84C]">RL Photo.Video</p>
-              <h1 className="font-bold uppercase text-white leading-[0.88] text-[54px] sm:text-[100px] lg:text-[124px] mt-2 break-words">Olá, {displayName}</h1>
-              <div className="flex items-center gap-4 mt-5">
-                <span className="hidden sm:block w-12 h-px bg-[#C9A84C]" />
-                <p className="text-[13px] sm:text-[17px] tracking-[0.22em] uppercase text-white/70">
-                  {displayRole} · <span className="text-[#C9A84C]">Painel criativo</span>
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 mt-7">
-                <Link href={`/painel-editor/novos-projetos${freelancerId ? `?freelancer=${freelancerId}` : ''}`}
-                  className="inline-flex items-center gap-2.5 rounded-full border border-[#C9A84C]/70 bg-[#C9A84C]/15 hover:bg-[#C9A84C]/30 px-6 py-3 text-[14px] font-semibold tracking-[0.18em] uppercase text-white transition-all shadow-[0_0_34px_-12px_rgba(201,168,76,0.7)]">
-                  Os meus projetos <span className="text-[#C9A84C]">→</span>
+            <div className="ed-lista">
+              {atrasados.slice(0, 5).map(p => (
+                <Link key={p.id} href={`/painel-editor/novos-projetos?open=${encodeURIComponent(p.id)}`} className="ed-linha">
+                  <Foto src={p.foto} nome={p.noivos} />
+                  <span className="n"><b>{p.noivos}</b><small>Entrega prevista: {p.entregaPrevista}</small></span>
+                  <span className="v"><b>{p.diasAtraso}</b><small>dias de atraso</small></span>
                 </Link>
-                <Link href={`/painel-editor/calendario${freelancerId ? `?freelancer=${freelancerId}` : ''}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 hover:border-white/35 bg-black/30 px-6 py-3 text-[14px] font-semibold tracking-[0.18em] uppercase text-white/85 transition-all">
-                  / Calendário
-                </Link>
-              </div>
+              ))}
             </div>
+            {atrasados.length > 5 && <p className="cv-nota">+{atrasados.length - 5} outros projetos atrasados</p>}
           </section>
+        )}
 
-          {/* ── KPI CARDS (clicáveis e dinâmicos) ───────────────────── */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            {([
-              { label: 'Novos Projetos', value: kpiCounts.novos.toString(),       sub: 'Aguardando início', icon: '◫', href: '/painel-editor/novos-projetos' },
-              { label: 'Em Andamento',   value: kpiCounts.andamento.toString(),   sub: 'Em edição ativa',   icon: '✎', href: '/painel-editor/novos-projetos' },
-              { label: 'Finalizados',    value: kpiCounts.finalizados.toString(), sub: 'Este mês',          icon: '✓', href: '/painel-editor/novos-projetos' },
-              { label: 'Recebimentos',   value: totalAnualLabel,                  sub: `Total ${TODAY_YEAR_NUM}`, icon: '€', href: '/painel-editor/pagamentos' },
-            ]).map((k, i) => (
-              <Link key={i} href={k.href}
-                className="group relative overflow-hidden rounded-2xl border border-white/[0.08] p-5 hover:border-gold/30 transition-all cursor-pointer"
-                style={{ background: 'linear-gradient(135deg, rgba(20,15,8,0.6), rgba(11,11,11,0.85))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}
-              >
-                <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                  style={{ background: 'radial-gradient(circle, rgba(201,164,92,0.18), transparent 70%)' }} />
-                <div className="relative flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl border border-gold/30 flex items-center justify-center text-2xl text-gold"
-                      style={{ background: 'radial-gradient(circle at 30% 30%, rgba(201,164,92,0.15), rgba(201,164,92,0.04))', boxShadow: '0 0 22px -4px rgba(201,164,92,0.25)' }}>
-                      {k.icon}
-                    </div>
-                    <div>
-                      <p className="text-[11px] tracking-[0.3em] uppercase text-white/45 font-medium mb-1">{k.label}</p>
-                      <p className="text-3xl font-bold text-white leading-none">{k.value}</p>
-                      <p className="text-[11px] text-white/35 mt-1.5">{k.sub}</p>
-                    </div>
-                  </div>
-                  <span className="w-9 h-9 rounded-full border border-gold/30 flex items-center justify-center text-gold/60 group-hover:text-gold group-hover:bg-gold/10 transition-all">›</span>
-                </div>
-              </Link>
-            ))}
+        {/* ── Trabalhos reais enviados pela RL ── */}
+        <TrabalhosRLSection jobs={trabalhos} hoje={hoje} />
+
+        <div className="ed-tres">
+          {/* ── PROJETOS ── */}
+          <div className="ed-col">
+            <section className="cv-panel">
+              <div className="cv-ph">
+                <h2>Novos projetos</h2>
+                {porVer > 0 && <span className="ed-n">{porVer} por ver</span>}
+                <Link href={`/painel-editor/novos-projetos${sufixo}`} className="ed-ver">Ver todos →</Link>
+              </div>
+              {!novosProjetos.length && <p className="cv-vazio">Sem projetos por começar.</p>}
+              <div className="ed-lista">
+                {novosProjetos.map(p => (
+                  <Link key={p.id} href={`/painel-editor/novos-projetos?open=${encodeURIComponent(p.id)}`}
+                    className={`ed-linha${unseenIds.has(p.id) ? ' por-ver' : ''}`}>
+                    <Foto src={p.foto} nome={p.noivos} />
+                    <span className="n"><b>{p.noivos}</b><small>Casamento · {fmtDate(p.data)}</small></span>
+                    <span className="v"><small>Entrega prevista</small><em>{fmtDate(p.entrega) || 'A definir'}</em></span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+
+            <section className="cv-panel">
+              <div className="cv-ph">
+                <h2>Projetos finalizados</h2>
+                <Link href={`/painel-editor/novos-projetos${sufixo}`} className="ed-ver">Ver todos →</Link>
+              </div>
+              {!finalizadosProjetos.length && <p className="cv-vazio">Ainda não há projetos finalizados.</p>}
+              <div className="ed-lista">
+                {finalizadosProjetos.map(p => (
+                  <Link key={p.id} href={`/painel-editor/novos-projetos?open=${encodeURIComponent(p.id)}`} className="ed-linha">
+                    <Foto src={p.foto} nome={p.noivos} />
+                    <span className="n"><b>{p.noivos}</b>{p.entrega && <small>Entrega: {fmtDate(p.entrega)}</small>}</span>
+                    <span className="ok" aria-label="Finalizado">✓</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
           </div>
 
-          {/* ── Trabalhos reais enviados pela RL (Fase 2) ── */}
-          <TrabalhosRLSection freelancerId={freelancerId} />
-
-          {/* ── GRID 3-col: Projetos | Calendário | Tarefas/Financeiro ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-            {/* COLUNA ESQUERDA — Projetos */}
-            <div className="lg:col-span-1 flex flex-col gap-5">
-
-              {/* Novos Projetos */}
-              <div className="rounded-2xl border border-white/[0.08] p-5"
-                style={{ background: 'linear-gradient(180deg, rgba(20,15,8,0.4), rgba(11,11,11,0.7))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-[15px] font-semibold text-white">Novos Projetos</h3>
-                    {(() => {
-                      const unseenInList = novosProjetos.filter(p => unseenIds.has(p.id)).length
-                      return unseenInList > 0 && (
-                        <span className="inline-flex items-center gap-1 text-[9px] px-2 py-0.5 rounded-full bg-gold text-black uppercase tracking-widest font-bold"
-                          style={{ boxShadow: '0 0 10px rgba(201,164,92,0.7)' }}>
-                          <span className="w-1 h-1 rounded-full bg-black animate-pulse" />
-                          {unseenInList} novo{unseenInList > 1 ? 's' : ''}
-                        </span>
-                      )
-                    })()}
-                  </div>
-                  <Link href="/painel-editor/novos-projetos" className="text-[11px] tracking-widest uppercase text-gold/70 hover:text-gold transition-colors">Ver todos →</Link>
-                </div>
-                <div className="space-y-3">
-                  {novosProjetos.map(p => {
-                    const unseen = unseenIds.has(p.id)
-                    return (
-                      <Link key={p.id}
-                        href={`/painel-editor/novos-projetos?open=${p.id}`}
-                        className={`relative group flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer ${unseen ? 'unseen-glow border-gold/55' : 'border-white/[0.04] hover:border-gold/25 hover:bg-white/[0.02]'}`}>
-                        <div className="w-16 h-12 rounded-lg overflow-hidden shrink-0 border border-white/10">
-                          <img src={p.foto} alt={p.noivos} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <p className="text-[13px] font-medium text-white truncate">{p.noivos}</p>
-                            {unseen ? (
-                              <span className="inline-flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded-md bg-gold text-black uppercase tracking-wider shrink-0 font-bold"
-                                style={{ boxShadow: '0 0 10px rgba(201,164,92,0.7)' }}>
-                                <span className="w-1 h-1 rounded-full bg-black animate-pulse" />
-                                Novo
-                              </span>
-                            ) : (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-gold/15 border border-gold/30 text-gold uppercase tracking-wider shrink-0">{p.status}</span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-white/35">Casamento · {fmtDate(p.data)}</p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-[10px] text-white/35 mb-0.5">Entrega prevista</p>
-                          <p className="text-[12px] font-semibold text-gold">{fmtDate(p.entrega)}</p>
-                        </div>
-                      </Link>
-                    )
-                  })}
+          {/* ── CALENDÁRIO E COMPROMISSOS ── */}
+          <div className="ed-col">
+            <section className="cv-panel">
+              <div className="cv-ph">
+                <h2>{MESES[view.m]} {view.y}</h2>
+                <div className="ed-setas">
+                  <button type="button" className="cv-sq" aria-label="Mês anterior" onClick={() => { const d = new Date(view.y, view.m - 1, 1); setView({ y: d.getFullYear(), m: d.getMonth() }) }}>‹</button>
+                  <button type="button" className="cv-sq" aria-label="Mês seguinte" onClick={() => { const d = new Date(view.y, view.m + 1, 1); setView({ y: d.getFullYear(), m: d.getMonth() }) }}>›</button>
                 </div>
               </div>
-
-              {/* Projetos Finalizados */}
-              <div className="rounded-2xl border border-white/[0.08] p-5"
-                style={{ background: 'linear-gradient(180deg, rgba(20,15,8,0.4), rgba(11,11,11,0.7))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[15px] font-semibold text-white">Projetos Finalizados</h3>
-                  <Link href="/painel-editor/novos-projetos" className="text-[11px] tracking-widest uppercase text-gold/70 hover:text-gold transition-colors">Ver todos →</Link>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {finalizadosProjetos.map(p => (
-                    <Link key={p.id} href={`/painel-editor/novos-projetos?open=${p.id}`} className="group cursor-pointer">
-                      <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-white/[0.08] mb-2 group-hover:border-gold/30 transition-all">
-                        <img src={p.foto} alt={p.noivos} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                        <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-emerald-500/90 border border-emerald-300 flex items-center justify-center text-[10px] font-bold text-black">✓</div>
-                      </div>
-                      <p className="text-[12px] font-medium text-white truncate group-hover:text-gold transition-colors">{p.noivos}</p>
-                      <p className="text-[10px] text-white/35">Entrega: {fmtDate(p.entrega)}</p>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* COLUNA CENTRAL — Calendário + Compromissos */}
-            <div className="lg:col-span-1 flex flex-col gap-5">
-              <div className="rounded-2xl border border-white/[0.08] p-5"
-                style={{ background: 'linear-gradient(180deg, rgba(20,15,8,0.4), rgba(11,11,11,0.7))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[15px] font-semibold text-white">Calendário</h3>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => { const d = new Date(view.y, view.m - 1, 1); setView({ y: d.getFullYear(), m: d.getMonth() }) }}
-                      className="w-7 h-7 rounded-md border border-white/10 text-white/50 hover:text-gold hover:border-gold/30 transition-all">‹</button>
-                    <button onClick={() => { const d = new Date(view.y, view.m + 1, 1); setView({ y: d.getFullYear(), m: d.getMonth() }) }}
-                      className="w-7 h-7 rounded-md border border-white/10 text-white/50 hover:text-gold hover:border-gold/30 transition-all">›</button>
-                  </div>
-                </div>
-                <p className="text-center text-[15px] font-light tracking-wider text-white/85 mb-4">{MESES[view.m]} {view.y}</p>
-
-                <div className="grid grid-cols-7 gap-1 mb-2">
-                  {DIAS.map((d, i) => <div key={i} className="text-center text-[10px] tracking-widest uppercase text-white/30 py-1.5">{d}</div>)}
-                </div>
-                <div className="grid grid-cols-7 gap-1">
-                  {cells.map((c, i) => {
-                    const tooltip = [
-                      ...(c.creationNames ?? []).map(n => `📅 Criado: ${n}`),
-                      ...(c.deliveryNames ?? []).map(n => `🎯 Entrega: ${n}`),
-                      ...(c.taskNames ?? []).map(n => `◷ Tarefa: ${n}`),
-                    ].join('\n')
-                    return (
-                      <button key={i}
-                        title={tooltip || undefined}
-                        className={`relative aspect-square flex items-center justify-center text-[12px] rounded-lg transition-all ${
-                          c.isToday
-                            ? 'bg-gold text-black font-bold shadow-lg'
-                            : c.current
-                              ? 'text-white/70 hover:bg-white/[0.05]'
-                              : 'text-white/15'
-                        }`}
-                        style={c.isToday ? { boxShadow: '0 0 16px rgba(201,164,92,0.5)' } : {}}
-                      >
-                        {c.day}
-                        {/* Dot azul top-left: criação de projeto */}
-                        {c.hasCreation && c.current && !c.isToday && (
-                          <span className="absolute top-1 left-1 w-1.5 h-1.5 rounded-full bg-blue-400"
-                            style={{ boxShadow: '0 0 6px rgba(96,165,250,0.8)' }} />
-                        )}
-                        {/* Dot gold bottom-right: entrega prevista */}
-                        {c.hasDelivery && c.current && !c.isToday && (
-                          <span className="absolute bottom-1 right-1 w-1.5 h-1.5 rounded-full bg-gold"
-                            style={{ boxShadow: '0 0 6px rgba(201,164,92,0.9)' }} />
-                        )}
-                        {/* Dot dourado top-right: tarefa */}
-                        {c.hasTask && c.current && !c.isToday && (
-                          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-gold/80"
-                            style={{ boxShadow: '0 0 6px rgba(201,164,92,0.7)' }} />
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-
-                {/* Legenda */}
-                <div className="mt-4 flex items-center justify-center gap-4 text-[10px] text-white/45 pt-3 border-t border-white/[0.04] flex-wrap">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400" style={{ boxShadow: '0 0 5px rgba(96,165,250,0.7)' }} />
-                    Criação
+              <div className="ed-cal">
+                {DIAS.map((d, i) => <small key={'d' + i}>{d}</small>)}
+                {cells.map((c, i) => (
+                  <span key={i} className={`${c.current ? '' : 'fora'}${c.isToday ? ' hoje' : ''}`}
+                    title={[
+                      ...(c.creationNames ?? []).map(n => `Recebido: ${n}`),
+                      ...(c.deliveryNames ?? []).map(n => `Entrega: ${n}`),
+                      ...(c.taskNames ?? []).map(n => `Tarefa: ${n}`),
+                    ].join('\n') || undefined}>
+                    {c.day}
+                    <i>
+                      {c.hasCreation && <u style={{ background: '#a9b8c4' }} />}
+                      {c.hasDelivery && <u style={{ background: '#e3a090' }} />}
+                      {c.hasTask && <u style={{ background: '#d8be93' }} />}
+                    </i>
                   </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gold" style={{ boxShadow: '0 0 5px rgba(201,164,92,0.8)' }} />
-                    Entrega
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gold/80" style={{ boxShadow: '0 0 5px rgba(201,164,92,0.6)' }} />
-                    Tarefa
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-sm bg-gold" />
-                    Hoje
-                  </span>
-                </div>
+                ))}
               </div>
+              <p className="ed-legenda">
+                <span className="cv-ponto"><i style={{ background: '#a9b8c4' }} />Recebido</span>
+                <span className="cv-ponto"><i style={{ background: '#e3a090' }} />Entrega</span>
+                <span className="cv-ponto"><i style={{ background: '#d8be93' }} />Tarefa</span>
+              </p>
+            </section>
 
-              {/* ALERTAS CRÍTICOS — projetos com prazo de entrega ultrapassado */}
-              {projetosAtrasados.length > 0 && (
-                <div className="alert-glow rounded-2xl border border-red-500/40 p-5 mb-5"
-                  style={{ background: 'linear-gradient(180deg, rgba(40,8,8,0.6), rgba(11,11,11,0.85))' }}>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl animate-pulse text-red-400">⚠</span>
-                      <div>
-                        <p className="text-[10px] tracking-[0.4em] uppercase text-red-300/80 font-bold">Alertas Críticos</p>
-                        <h3 className="text-[15px] font-semibold text-white">
-                          {projetosAtrasados.length} projeto{projetosAtrasados.length === 1 ? '' : 's'} com entrega atrasada
-                        </h3>
-                      </div>
-                    </div>
-                    <Link href="/painel-editor/novos-projetos"
-                      className="text-[11px] tracking-widest uppercase text-red-300/80 hover:text-red-200 transition-colors">
-                      Resolver →
-                    </Link>
+            <section className="cv-panel">
+              <div className="cv-ph">
+                <h2>Próximos compromissos</h2>
+                <Link href={`/painel-editor/tarefas${sufixo}`} className="ed-ver">Ver todas →</Link>
+              </div>
+              {!proximos.length && <p className="cv-vazio">Sem compromissos próximos. <Link href={`/painel-editor/tarefas${sufixo}`}>Criar tarefa →</Link></p>}
+              <div>
+                {proximos.map((c, i) => (
+                  <div key={i} className="ed-comp">
+                    <b>{c.hora}</b>
+                    <span><strong>{c.titulo}</strong><small>{c.sub}</small></span>
+                    <i style={{ background: c.overdue ? '#e3a090' : '#d8be93' }} />
                   </div>
-                  <div className="space-y-2">
-                    {projetosAtrasados.slice(0, 5).map(p => (
-                      <Link key={p.id} href={`/painel-editor/novos-projetos?open=${p.id}`}
-                        className="flex items-center gap-3 p-2 -mx-2 rounded-lg hover:bg-red-500/[0.06] transition-colors group">
-                        {p.foto ? (
-                          <div className="w-10 h-10 rounded-lg overflow-hidden border border-red-500/30 shrink-0">
-                            <img src={p.foto} alt={p.noivos} className="w-full h-full object-cover" />
-                          </div>
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg border border-red-500/30 bg-red-500/10 flex items-center justify-center text-red-300 shrink-0">⚠</div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[13px] font-medium text-white truncate">{p.noivos}</p>
-                          <p className="text-[11px] text-white/40 mt-0.5">
-                            Entrega prevista: <span className="text-white/65">{p.entregaPrevista}</span>
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-[16px] font-bold text-red-300 leading-none">{p.diasAtraso}d</p>
-                          <p className="text-[9px] tracking-widest uppercase text-red-300/60 mt-1">atraso</p>
-                        </div>
-                        <span className="text-red-300/40 group-hover:text-red-200 text-lg">›</span>
-                      </Link>
-                    ))}
-                  </div>
-                  {projetosAtrasados.length > 5 && (
-                    <p className="text-[10px] text-red-300/60 mt-3 text-center">
-                      +{projetosAtrasados.length - 5} outros projetos atrasados
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Próximos compromissos — tarefas reais criadas em /painel-editor/tarefas */}
-              <div className="rounded-2xl border border-white/[0.08] p-5"
-                style={{ background: 'linear-gradient(180deg, rgba(20,15,8,0.4), rgba(11,11,11,0.7))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[15px] font-semibold text-white">Próximos compromissos</h3>
-                  <Link href="/painel-editor/tarefas" className="text-[11px] tracking-widest uppercase text-gold/70 hover:text-gold transition-colors">Ver todas →</Link>
-                </div>
-                <div className="space-y-3">
-                  {compromissos.length === 0 ? (
-                    <p className="text-[12px] text-white/30 italic py-2">Sem compromissos próximos. <Link href="/painel-editor/tarefas" className="text-gold/70 hover:text-gold underline">Criar tarefa →</Link></p>
-                  ) : compromissos.map((c, i) => (
-                    <div key={i} className="flex items-start gap-3">
-                      <p className="text-[13px] text-white/60 w-12 shrink-0 font-mono">{c.hora}</p>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-medium text-white truncate">{c.titulo}</p>
-                        <p className="text-[11px] text-white/40 truncate">{c.sub}</p>
-                      </div>
-                      <span className={`w-2 h-2 rounded-full mt-2 shrink-0 ${c.overdue ? 'bg-red-400' : 'bg-gold'}`}
-                        style={{ boxShadow: c.overdue ? '0 0 6px rgba(248,113,113,0.7)' : '0 0 6px rgba(201,164,92,0.7)' }} />
-                    </div>
-                  ))}
-                </div>
+                ))}
               </div>
-            </div>
-
-            {/* COLUNA DIREITA — Tarefas + Resumo Financeiro */}
-            <div className="lg:col-span-1 flex flex-col gap-5">
-
-              {/* Tarefas — 2 últimas concluídas + 3 mais recentes (novas brilham até clicar) */}
-              <div className="rounded-2xl border border-white/[0.08] p-5"
-                style={{ background: 'linear-gradient(180deg, rgba(20,15,8,0.4), rgba(11,11,11,0.7))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[15px] font-semibold text-white">Tarefas</h3>
-                  <Link href="/painel-editor/tarefas" className="text-[11px] tracking-widest uppercase text-gold/70 hover:text-gold transition-colors">Ver todas →</Link>
-                </div>
-                <div className="space-y-4">
-                  {tarefasWidget.length === 0 ? (
-                    <p className="text-[12px] text-white/30 italic py-2">Sem tarefas. <Link href="/painel-editor/tarefas" className="text-gold/70 hover:text-gold underline">Criar tarefa →</Link></p>
-                  ) : tarefasWidget.map(t => {
-                    const isUnseen = unseenTaskIds.has(t.id) && !t.done
-                    return (
-                      <Link key={t.id} href={`/painel-editor/tarefas`}
-                        onClick={() => markTaskSeen(t.id)}
-                        className={`block group rounded-lg p-2 -m-2 transition-all ${isUnseen ? 'unseen-glow border border-gold/30 bg-gold/[0.03]' : ''}`}>
-                        <div className="flex items-center gap-3 mb-1.5">
-                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                            t.done ? 'bg-emerald-500/20 border-emerald-500' : isUnseen ? 'border-gold/70' : 'border-white/30'
-                          }`}>
-                            {t.done && <span className="text-[10px] text-emerald-300">✓</span>}
-                            {isUnseen && !t.done && <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />}
-                          </div>
-                          <p className={`flex-1 text-[12px] truncate ${t.done ? 'text-white/55 line-through' : 'text-white/85'}`}>{t.label}</p>
-                          {isUnseen && !t.done && (
-                            <span className="text-[8px] px-1.5 py-0.5 rounded bg-gold/15 border border-gold/30 text-gold tracking-widest uppercase font-bold">Novo</span>
-                          )}
-                          <p className={`text-[12px] font-medium ${t.done ? 'text-emerald-300/80' : 'text-white/70'}`}>{t.pct}%</p>
-                          <span className="text-white/30 group-hover:text-gold transition-colors text-sm">›</span>
-                        </div>
-                        <div className="h-1 rounded-full bg-white/[0.06] ml-8 overflow-hidden">
-                          <div className="h-full rounded-full transition-all duration-700"
-                            style={{
-                              width: `${t.pct}%`,
-                              background: t.done
-                                ? 'linear-gradient(90deg, #34d399, #6ee7b7)'
-                                : 'linear-gradient(90deg, #C9A45C, #E8C76D)',
-                              boxShadow: t.done ? '0 0 10px rgba(52,211,153,0.5)' : '0 0 10px rgba(201,164,92,0.5)',
-                            }} />
-                        </div>
-                      </Link>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Resumo Financeiro */}
-              <div className="rounded-2xl border border-white/[0.08] p-5"
-                style={{ background: 'linear-gradient(180deg, rgba(20,15,8,0.4), rgba(11,11,11,0.7))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[15px] font-semibold text-white">Resumo Financeiro</h3>
-                  <button className="text-[11px] tracking-wider text-white/40 hover:text-gold transition-colors px-2 py-1 rounded-md border border-white/10 hover:border-gold/30">Este mês ▾</button>
-                </div>
-
-                {/* SVG chart */}
-                <div className="relative">
-                  <svg viewBox={`0 0 ${chartPath.w} ${chartPath.h}`} className="w-full h-32">
-                    <defs>
-                      <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#C9A45C" stopOpacity="0.45" />
-                        <stop offset="100%" stopColor="#C9A45C" stopOpacity="0" />
-                      </linearGradient>
-                      <linearGradient id="goldLine" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#C9A45C" />
-                        <stop offset="50%" stopColor="#E8C76D" />
-                        <stop offset="100%" stopColor="#C9A45C" />
-                      </linearGradient>
-                    </defs>
-                    {/* Filled area below curve */}
-                    <path d={`${chartPath.path} L ${chartPath.last.x} ${chartPath.h} L 6 ${chartPath.h} Z`} fill="url(#goldGrad)" />
-                    {/* Line */}
-                    <path d={chartPath.path} fill="none" stroke="url(#goldLine)" strokeWidth="2.2" strokeLinecap="round" />
-                    {/* Last point */}
-                    <circle cx={chartPath.last.x} cy={chartPath.last.y} r="4" fill="#C9A45C" />
-                    <circle cx={chartPath.last.x} cy={chartPath.last.y} r="9" fill="#C9A45C" opacity="0.18" />
-                  </svg>
-
-                  {/* Tooltip — Total Anual real (alinhado com /pagamentos) */}
-                  <div className="absolute top-1 right-1 px-2.5 py-1.5 rounded-lg bg-black/80 border border-gold/30">
-                    <p className="text-[11px] text-gold font-bold leading-none">{totalAnualLabel}</p>
-                    <p className="text-[9px] text-white/40 mt-0.5">Total {TODAY_YEAR_NUM}</p>
-                  </div>
-                </div>
-
-                {/* Eixo X labels (simplificado) */}
-                <div className="flex justify-between mt-2 text-[10px] text-white/30 px-1">
-                  <span>1</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>31</span>
-                </div>
-              </div>
-
-              {/* PERFORMANCE — total + on-time + late + média dias (debaixo do Resumo Financeiro) */}
-              <div className="rounded-2xl border border-white/[0.08] p-5"
-                style={{ background: 'linear-gradient(180deg, rgba(20,15,8,0.4), rgba(11,11,11,0.7))', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[15px] font-semibold text-white">Performance</h3>
-                  <Link href="/painel-editor/novos-projetos" className="text-[11px] tracking-widest uppercase text-gold/70 hover:text-gold transition-colors">Ver →</Link>
-                </div>
-
-                {(() => {
-                  const { total, onTime, late, emCurso, mediaDias } = performanceStats
-                  const totalEntregues = onTime + late
-                  const pctOn = totalEntregues > 0 ? Math.round((onTime / totalEntregues) * 100) : 0
-                  const segs = [
-                    { value: onTime,  color: '#34d399', label: 'No prazo' },
-                    { value: late,    color: '#ef4444', label: 'Fora prazo' },
-                    { value: emCurso, color: '#C9A45C', label: 'Em curso' },
-                  ]
-                  const sumAll = segs.reduce((s, x) => s + x.value, 0) || 1
-
-                  // Donut SVG (90px)
-                  let cumPct = 0
-                  const radius = 36, cx = 50, cy = 50
-                  const polar = (deg: number) => {
-                    const r = (deg - 90) * Math.PI / 180
-                    return [cx + radius * Math.cos(r), cy + radius * Math.sin(r)] as const
-                  }
-                  const arcs = segs.map(s => {
-                    const pct = s.value / sumAll
-                    if (pct === 0) return null
-                    const startDeg = cumPct * 360
-                    const endDeg = (cumPct + pct) * 360
-                    cumPct += pct
-                    const [x1, y1] = polar(startDeg)
-                    const [x2, y2] = polar(endDeg)
-                    const largeArc = endDeg - startDeg > 180 ? 1 : 0
-                    return { path: `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`, color: s.color }
-                  }).filter(Boolean) as { path: string; color: string }[]
-
-                  return (
-                    <>
-                      {/* Top row: donut + média lado a lado */}
-                      <div className="flex items-center gap-4 mb-5">
-                        {/* Donut com total no centro */}
-                        <div className="relative w-[100px] h-[100px] shrink-0">
-                          <svg viewBox="0 0 100 100" className="w-full h-full">
-                            <circle cx="50" cy="50" r="36" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="11" />
-                            {arcs.map((a, i) => (
-                              <path key={i} d={a.path} fill="none" stroke={a.color} strokeWidth="11" strokeLinecap="butt"
-                                style={{ filter: `drop-shadow(0 0 4px ${a.color}80)` }} />
-                            ))}
-                          </svg>
-                          <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <p className="text-[8px] tracking-widest uppercase text-white/35 leading-none">Total</p>
-                            <p className="text-[22px] font-bold text-white leading-none mt-0.5" style={{ fontFamily: 'Georgia, serif' }}>{total}</p>
-                          </div>
-                        </div>
-
-                        {/* Média dias */}
-                        <div className="flex-1 min-w-0 border-l border-white/[0.06] pl-4">
-                          <p className="text-[9px] tracking-[0.3em] uppercase text-gold/70 font-bold mb-1.5 leading-tight">Tempo médio</p>
-                          <div className="flex items-baseline gap-1.5">
-                            <p className="text-[36px] font-bold text-gold leading-none" style={{ fontFamily: 'Georgia, serif' }}>
-                              {mediaDias}
-                            </p>
-                            <p className="text-[11px] text-white/55 font-light">{mediaDias === 1 ? 'dia' : 'dias'}</p>
-                          </div>
-                          <p className="text-[10px] text-white/40 mt-1 leading-snug">
-                            Recebido → Entrega final
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Stats verticais com barras */}
-                      <div className="space-y-2.5">
-                        {segs.map((s, i) => {
-                          const pct = sumAll > 0 ? Math.round((s.value / sumAll) * 100) : 0
-                          return (
-                            <div key={i}>
-                              <div className="flex items-center justify-between text-[11px] mb-1">
-                                <span className="flex items-center gap-1.5 text-white/65">
-                                  <span className="w-2 h-2 rounded-full" style={{ background: s.color, boxShadow: `0 0 5px ${s.color}99` }} />
-                                  {s.label}
-                                </span>
-                                <span className="font-bold tabular-nums" style={{ color: s.color }}>
-                                  {s.value} <span className="text-white/30 font-normal text-[10px]">· {pct}%</span>
-                                </span>
-                              </div>
-                              <div className="h-1 rounded-full bg-white/[0.05] overflow-hidden">
-                                <div className="h-full transition-all duration-700" style={{ width: `${pct}%`, background: s.color, boxShadow: `0 0 6px ${s.color}80` }} />
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-
-                      {totalEntregues > 0 && (
-                        <p className="text-[10px] text-white/40 pt-3 mt-3 border-t border-white/[0.04]">
-                          <span className="text-emerald-300 font-bold">{pctOn}%</span> dos entregues no prazo
-                        </p>
-                      )}
-                      {totalEntregues === 0 && (
-                        <p className="text-[10px] text-white/25 italic mt-3 text-center">Sem projetos entregues ainda</p>
-                      )}
-                    </>
-                  )
-                })()}
-              </div>
-            </div>
+            </section>
           </div>
 
-          {/* Footer */}
-          <div className="mt-10 mb-4 flex items-center justify-between">
-            <p className="text-[10px] tracking-[0.4em] uppercase text-white/20">RL Photo.Video · Painel Editor</p>
-            <Link href="/photo" className="text-[11px] tracking-widest uppercase text-white/30 hover:text-gold transition-colors">← Voltar ao Menu Principal</Link>
+          {/* ── TAREFAS, FINANCEIRO E PERFORMANCE ── */}
+          <div className="ed-col">
+            <section className="cv-panel">
+              <div className="cv-ph">
+                <h2>Tarefas</h2>
+                <Link href={`/painel-editor/tarefas${sufixo}`} className="ed-ver">Ver todas →</Link>
+              </div>
+              {!tarefasWidget.length && <p className="cv-vazio">Sem tarefas. <Link href={`/painel-editor/tarefas${sufixo}`}>Criar tarefa →</Link></p>}
+              <div className="ed-lista">
+                {tarefasWidget.map(t => (
+                  <Link key={t.id} href={`/painel-editor/tarefas${sufixo}`} onClick={() => markTaskSeen(t.id)}
+                    className={`ed-tarefa${t.done ? ' feita' : ''}${unseenTaskIds.has(t.id) && !t.done ? ' por-ver' : ''}`}>
+                    <p><span>{t.done ? '✓ ' : ''}{t.label}</span><b>{t.pct}%</b></p>
+                    <div className="cv-bar"><i style={{ width: `${t.pct}%` }} /></div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+
+            <section className="cv-panel">
+              <div className="cv-ph">
+                <h2>Resumo financeiro</h2>
+                <Link href={`/painel-editor/pagamentos${sufixo}`} className="ed-ver">Ver →</Link>
+              </div>
+              <p className="ed-total"><b>{totalAnualLabel}</b><small>Total {anoAtual}</small></p>
+              <ul className="ed-meses">
+                {porMes.map((v, i) => (
+                  <li key={i} title={`${MESES[i]}: ${v.toLocaleString('pt-PT')} €`}>
+                    <i className={v ? '' : 'zero'} style={{ height: v ? `${Math.max(6, (v / maxMes) * 100)}%` : undefined }} />
+                    <small>{MESES_SHORT[i]}</small>
+                  </li>
+                ))}
+              </ul>
+              {porReceber > 0 && <p className="ed-receber">Por receber <b>{porReceber.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</b></p>}
+            </section>
+
+            <section className="cv-panel">
+              <div className="cv-ph">
+                <h2>Performance</h2>
+                <Link href={`/painel-editor/novos-projetos${sufixo}`} className="ed-ver">Ver →</Link>
+              </div>
+              <div className="ed-perf">
+                <div className="ed-anel" style={{ background: perf.total
+                  ? `conic-gradient(#9db58b 0 ${perf.onTime / perf.total * 360}deg,#e3a090 0 ${entregues / perf.total * 360}deg,#d8be93 0)`
+                  : 'rgba(255,255,255,.07)' }}><span><b>{perf.total}</b><small>projetos</small></span></div>
+                <div>
+                  <small>Tempo médio</small>
+                  <p>{perf.mediaDias ? <><b>{perf.mediaDias}</b> {perf.mediaDias === 1 ? 'dia' : 'dias'}</> : '–'}</p>
+                  <small>Do material recebido à entrega final</small>
+                </div>
+              </div>
+              {segs.map(x => (
+                <div key={x.l} className="ed-seg">
+                  <p><span className="cv-ponto"><i style={{ background: x.cor }} />{x.l}</span><b>{x.v}<small>{perf.total ? Math.round(x.v / perf.total * 100) : 0}%</small></b></p>
+                  <div className="cv-bar"><i style={{ width: `${perf.total ? x.v / perf.total * 100 : 0}%`, background: x.cor }} /></div>
+                </div>
+              ))}
+              <p className="cv-nota">{entregues ? `${Math.round(perf.onTime / entregues * 100)}% dos entregues no prazo.` : 'Sem projetos entregues ainda.'}</p>
+            </section>
           </div>
         </div>
-      </main>
-    </div>
+
+        <footer className="ed-rodape">
+          <span>RL Photo.Video · Painel do Editor</span>
+          <Link href="/photo">← Voltar ao Menu Principal</Link>
+        </footer>
+      </div>
+    </main>
   )
 }
