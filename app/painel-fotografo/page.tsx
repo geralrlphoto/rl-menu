@@ -10,6 +10,7 @@ import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import '../crm/crm-vidro.css'
 import '../edicao-fotografia/aneis-entregas.css'
 import './painel-vidro.css'
+import { RAIL_PAINEL } from './_components/MolduraPainel'
 import { loadFreelancerProfile, rememberFotografoId, DEFAULT_FREELANCER_PROFILE } from './_data/freelancer-profile'
 
 // Hoje (derivado da constante canónica)
@@ -86,19 +87,6 @@ const MOCK_PROJECTS_STAGES: Record<string, string> = {
   p5: 'Finalizado',        // Sofia & Ricardo
 }
 const EDITING_STAGES = ['Em Edição','Color Grading','Trailer em Produção','Áudio / Sincronização','Para Revisão','Correções','Finalizado']
-
-// Barra da esquerda do painel (mesmo componente do Departamento de Fotografia)
-const RAIL_PAINEL: ItemRail[] = [
-  ['/painel-fotografo', 'Início', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
-  ['/painel-fotografo/novos-projetos', 'Os meus casamentos', 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z'],
-  ['/painel-fotografo/pagamentos', 'Pagamentos', 'M18 6.5A7 7 0 1018 17.5M4 10.5h9M4 13.5h9'],
-  ['/painel-fotografo/tarefas', 'Tarefas', 'M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6h8M12 12h8M12 18h8'],
-  ['/painel-fotografo/calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
-  ['/painel-fotografo/workflow', 'Workflow', 'M4 4h6v6H4zM14 14h6v6h-6zM10 7h7v7'],
-  ['/painel-fotografo/edicao-fotos', 'Edição de fotos', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01'],
-  ['/painel-fotografo/dados-pessoais', 'Dados pessoais', 'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.5-7 8-7s8 3 8 7'],
-  ['/painel-fotografo/guia', 'Guia do portal', 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14'],
-]
 
 const OURO = '#d8be93', VERDE = '#9db58b', ROSA = '#e3a090'
 const MARCAS = { evento: '#a9b8c4', entrega: OURO, tarefa: '#c3afd0' }

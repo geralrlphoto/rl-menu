@@ -1,13 +1,9 @@
 'use client'
 
+import { MolduraPainel } from '../_components/MolduraPainel'
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { NotificationBell } from '../_components/NotificationBell'
-import { MessagesBell } from '../_components/MessagesBell'
-import { BrandLogo } from '../_components/BrandLogo'
 import { PROJECTS as MOCK_PROJECTS } from '../_data/projects'
 import { loadAssociacao, associate, disassociate } from '../_data/musicas-associacao'
-import { PainelUserCard } from '@/app/components/PainelUserCard'
 
 // ── Helpers de URL/plataforma ───────────────────────────────────────────
 function detectPlataforma(url: string): Plataforma {
@@ -49,18 +45,6 @@ function youtubeThumb(url: string): string | null {
 //  BIBLIOTECA DE MÚSICAS — Wedding Moments Films
 //  Editorial table-based design organizado por momentos do casamento
 // ────────────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS = [
-  { key: 'dashboard',   label: 'Dashboard',           icon: '⌂', href: '/painel-fotografo' },
-  { key: 'novos',       label: 'Os Meus Casamentos',       icon: '+', href: '/painel-fotografo/novos-projetos' },
-  { key: 'pagamentos',  label: 'Pagamentos',          icon: '€', href: '/painel-fotografo/pagamentos' },
-  { key: 'tarefas',     label: 'Tarefas',             icon: '◷', href: '/painel-fotografo/tarefas' },
-  { key: 'calendario',  label: 'Calendário',          icon: '◉', href: '/painel-fotografo/calendario' },
-  { key: 'workflow',    label: 'Workflow',            icon: '☰', href: '/painel-fotografo/workflow' },
-  { key: 'edicao',      label: 'Edição Fotos',        icon: '◐', href: '/painel-fotografo/edicao-fotos', active: true },
-  { key: 'dados',       label: 'Dados Pessoais',      icon: '☻', href: '/painel-fotografo/dados-pessoais' },
-  { key: 'guia',        label: 'Guia do Portal',      icon: '?', href: '/painel-fotografo/guia' },
-]
 
 // ── Tipos ─────────────────────────────────────────────────────────────────
 type Momento =
@@ -242,17 +226,9 @@ export default function MusicasPage() {
   }
 
   return (
-    <div className="min-h-screen text-white relative" style={{ background: '#0A0A0A' }}>
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 80% 15%, rgba(201,164,92,0.07), transparent 65%)' }} />
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 60% 50% at 15% 85%, rgba(201,164,92,0.05), transparent 70%)' }} />
-
-      <Sidebar />
-
-      <main className="painel-main relative z-10 pl-[250px]">
-        <div className="px-6 sm:px-8 py-6 max-w-[1700px] mx-auto">
-
-          {/* HERO */}
-          <Hero onAdd={() => setShowAddModal(true)} />
+    <div className="crm-v ft pf pd">
+      <MolduraPainel titulo="Biblioteca de músicas" texto={"Músicas escolhidas e organizadas por momento do casamento."}
+        acoes={<><button type="button" className="cv-btn ouro" onClick={() => setShowAddModal(true)}>Adicionar música</button></>}>
 
           {/* SEARCH + FILTERS */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 mt-5 mb-5">
@@ -515,9 +491,7 @@ export default function MusicasPage() {
             </aside>
           </div>
 
-          <p className="text-center text-[10px] tracking-[0.4em] uppercase text-white/15 mt-12 mb-4">RL Photo.Video · Biblioteca de Músicas</p>
-        </div>
-      </main>
+      </MolduraPainel>
 
       {/* Modal: Adicionar Música */}
       {showAddModal && (
@@ -562,90 +536,6 @@ function momentoIcon(m: Momento): string {
     'Entrega do Ramo': '✾', 'Dança dos Noivos': '✧',
   }
   return map[m] ?? '♪'
-}
-
-function Sidebar() {
-  return (
-    <aside
-      className="painel-sidebar flex fixed top-0 left-0 bottom-0 w-[250px] z-30 flex-col"
-      style={{
-        background: 'linear-gradient(180deg, rgba(15,12,8,0.96) 0%, rgba(11,9,5,0.98) 100%)',
-        backdropFilter: 'blur(20px)',
-        borderRight: '1px solid rgba(201,164,92,0.12)',
-      }}>
-      <BrandLogo />
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-0.5">
-        {NAV_ITEMS.map(it => {
-          const isActive = !!it.active
-          const cls = `w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left transition-all group ${
-            isActive ? 'bg-gold/10 border border-gold/30 text-gold' : 'border border-transparent text-white/45 hover:text-white/90 hover:bg-white/[0.03]'
-          }`
-          const inner = (
-            <>
-              <span className={`w-5 text-center text-base ${isActive ? 'text-gold' : 'text-white/35 group-hover:text-white/70'}`}>{it.icon}</span>
-              <span className="text-[13px] font-medium tracking-wide">{it.label}</span>
-            </>
-          )
-          return it.href
-            ? <Link key={it.key} href={it.href} className={cls} style={isActive ? { boxShadow: '0 0 18px -4px rgba(201,164,92,0.35)' } : {}}>{inner}</Link>
-            : <button key={it.key} className={cls}>{inner}</button>
-        })}
-      </nav>
-      <div className="px-4 pb-3">
-        <div className="rounded-xl border border-gold/15 p-3"
-          style={{ background: 'linear-gradient(135deg, rgba(201,164,92,0.06), transparent)' }}>
-          <p className="text-gold/40 text-xl font-serif leading-none mb-1.5">&ldquo;</p>
-          <p className="text-[11px] text-white/55 italic leading-relaxed">A música certa transforma momentos em memórias eternas.</p>
-        </div>
-      </div>
-      <div className="px-4 py-3 border-t border-white/[0.04]">
-        <PainelUserCard />
-      </div>
-    </aside>
-  )
-}
-
-function Hero({ onAdd }: { onAdd: () => void }) {
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/[0.08]"
-      style={{ boxShadow: '0 30px 60px -20px rgba(0,0,0,0.6)' }}>
-      <div className="absolute inset-0 z-0">
-        <img src="https://images.unsplash.com/photo-1606800052052-a08af7148866?w=1600&h=260&fit=crop"
-          alt="" className="w-full h-full object-cover" style={{ filter: 'blur(2px)' }} />
-      </div>
-      <div className="absolute inset-0 z-[1]"
-        style={{ background: 'linear-gradient(90deg, rgba(10,10,10,0.96) 0%, rgba(10,10,10,0.85) 35%, rgba(10,10,10,0.45) 70%, rgba(10,10,10,0.05) 100%)' }} />
-      <div className="painel-hero-linha relative z-10 flex items-center justify-between gap-6 px-8 sm:px-12 py-7">
-        <div className="flex items-center gap-5 max-w-2xl">
-          <div className="w-16 h-16 rounded-2xl border border-gold/40 flex items-center justify-center text-2xl text-gold shrink-0"
-            style={{ background: 'radial-gradient(circle at 30% 30%, rgba(201,164,92,0.18), rgba(201,164,92,0.04))', boxShadow: '0 0 22px -4px rgba(201,164,92,0.3)' }}>♪</div>
-          <div>
-            <h1 className="text-4xl sm:text-5xl font-light text-white tracking-tight" style={{ fontFamily: 'Georgia, serif' }}>
-              Biblioteca de <span className="italic text-gold">Músicas</span>
-            </h1>
-            <p className="text-[13px] text-white/55 mt-1 leading-relaxed max-w-md">
-              Músicas selecionadas e organizadas por momento do casamento.<br />
-              Perfeitas para criar histórias inesquecíveis.
-            </p>
-          </div>
-        </div>
-        <div className="painel-acoes flex items-center gap-3 shrink-0">
-          <div className="painel-acoes-topo flex items-center gap-2">
-            <NotificationBell />
-            <MessagesBell />
-          </div>
-          <button className="w-11 h-11 rounded-2xl border border-white/15 bg-black/40 backdrop-blur-md hover:border-gold/40 transition-all flex items-center justify-center text-white/75 hover:text-gold" title="Importar Playlist">↓</button>
-          <button
-            type="button"
-            onClick={onAdd}
-            className="inline-flex items-center gap-2 px-5 h-11 rounded-xl bg-gold text-black text-[13px] font-semibold tracking-wider hover:bg-gold/90 transition-all"
-            style={{ boxShadow: '0 0 24px -4px rgba(201,164,92,0.5)' }}>
-            <span className="text-lg leading-none">+</span> Adicionar Música
-          </button>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 function FilterSelect<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: string[] }) {

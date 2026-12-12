@@ -1,27 +1,12 @@
 'use client'
 
+import { MolduraPainel, NumerosPainel } from '../_components/MolduraPainel'
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
-import { NotificationBell } from '../_components/NotificationBell'
-import { MessagesBell } from '../_components/MessagesBell'
-import { BrandLogo } from '../_components/BrandLogo'
 
 // ────────────────────────────────────────────────────────────────────────
 //  EDIÇÃO DE FOTOGRAFIAS — Wedding Moments Films (Painel Fotógrafo)
 //  Presets, LUTs, estilos visuais e referências de edição
 // ────────────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS = [
-  { key: 'dashboard',   label: 'Dashboard',           icon: '⌂', href: '/painel-fotografo' },
-  { key: 'novos',       label: 'Os Meus Casamentos',       icon: '+', href: '/painel-fotografo/novos-projetos' },
-  { key: 'pagamentos',  label: 'Pagamentos',          icon: '€', href: '/painel-fotografo/pagamentos' },
-  { key: 'tarefas',     label: 'Tarefas',             icon: '◷', href: '/painel-fotografo/tarefas' },
-  { key: 'calendario',  label: 'Calendário',          icon: '◉', href: '/painel-fotografo/calendario' },
-  { key: 'workflow',    label: 'Workflow',            icon: '☰', href: '/painel-fotografo/workflow' },
-  { key: 'edicao',      label: 'Edição Fotos',        icon: '◐', href: '/painel-fotografo/edicao-fotos', active: true },
-  { key: 'dados',       label: 'Dados Pessoais',      icon: '☻', href: '/painel-fotografo/dados-pessoais' },
-  { key: 'guia',        label: 'Guia do Portal',      icon: '?', href: '/painel-fotografo/guia' },
-]
 
 // ── Tipos ─────────────────────────────────────────────────────────────────
 type Estilo =
@@ -153,17 +138,15 @@ export default function EdicaoFotosPage() {
   }
 
   return (
-    <div className="min-h-screen text-white relative" style={{ background: '#0A0A0A' }}>
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 80% 15%, rgba(201,164,92,0.07), transparent 65%)' }} />
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 60% 50% at 15% 85%, rgba(201,164,92,0.05), transparent 70%)' }} />
-
-      <Sidebar />
-
-      <main className="painel-main relative z-10 pl-[250px]">
-        <div className="px-6 sm:px-8 py-6 max-w-[1700px] mx-auto">
-
-          {/* HERO */}
-          <Hero onAdd={() => setShowAddModal(true)} stats={stats} />
+    <div className="crm-v ft pf pd">
+      <MolduraPainel titulo="Edição de fotos" texto={"Presets, LUTs e estilos para dar identidade às tuas fotografias de casamento."}
+        acoes={<><button type="button" className="cv-btn ouro" onClick={() => setShowAddModal(true)}>Novo preset</button></>}
+        lado={<NumerosPainel titulo="A tua biblioteca" itens={[
+            { l: 'Presets', v: stats.total },
+            { l: 'LUTs', v: stats.luts },
+            { l: 'Favoritos', v: stats.favoritas },
+            { l: 'Fotos editadas', v: stats.fotosEditadas.toLocaleString('pt-PT'), cor: '#d8be93' },
+          ]} />}>
 
           {/* SEARCH + FILTERS */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-3 mt-5 mb-5">
@@ -346,7 +329,7 @@ export default function EdicaoFotosPage() {
                             <span className="text-white/45 tabular-nums">{n.toLocaleString('pt-PT')}</span>
                           </div>
                           <div className="h-1.5 rounded-full bg-white/[0.04] overflow-hidden">
-                            <div className="h-full rounded-full" style={{ width: `${(n / max) * 100}%`, background: 'linear-gradient(90deg, #C9A45C 0%, #d4af6c 100%)' }} />
+                            <div className="h-full rounded-full" style={{ width: `${(n / max) * 100}%`, background: 'linear-gradient(90deg, #d8be93 0%, #d4af6c 100%)' }} />
                           </div>
                         </div>
                       ))}
@@ -357,16 +340,7 @@ export default function EdicaoFotosPage() {
             </div>
           </div>
 
-        </div>
-
-        {/* Footer */}
-        <footer className="border-t border-white/[0.06] mt-10 py-6 px-8">
-          <div className="max-w-[1700px] mx-auto flex items-center justify-between">
-            <p className="text-[10px] tracking-[0.5em] uppercase text-white/30">RL Photo.Video · Painel Fotógrafo</p>
-            <p className="text-[10px] tracking-widest uppercase text-white/30">© 2026 · v1.0</p>
-          </div>
-        </footer>
-      </main>
+      </MolduraPainel>
 
       {/* Modal Adicionar Preset */}
       {showAddModal && <AddPresetModal onClose={() => setShowAddModal(false)} onSave={(p) => { setPresets(prev => [p, ...prev]); setShowAddModal(false) }} />}
@@ -377,85 +351,6 @@ export default function EdicaoFotosPage() {
 // ────────────────────────────────────────────────────────────────────────
 //  COMPONENTS
 // ────────────────────────────────────────────────────────────────────────
-
-function Sidebar() {
-  return (
-    <aside
-      className="painel-sidebar flex fixed top-0 left-0 bottom-0 w-[250px] z-30 flex-col"
-      style={{
-        background: 'linear-gradient(180deg, rgba(15,12,8,0.96) 0%, rgba(11,9,5,0.98) 100%)',
-        backdropFilter: 'blur(20px)',
-        borderRight: '1px solid rgba(201,164,92,0.12)',
-      }}
-    >
-      <BrandLogo />
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-0.5">
-        {NAV_ITEMS.map(it => {
-          const cls = `w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all group ${
-            (it as any).active
-              ? 'bg-gold/10 border border-gold/30 text-gold'
-              : 'border border-transparent text-white/45 hover:text-white/90 hover:bg-white/[0.03]'
-          }`
-          return (
-            <Link key={it.key} href={it.href} className={cls}>
-              <span className={`w-5 text-center text-base ${(it as any).active ? 'text-gold' : 'text-white/35 group-hover:text-white/70'}`}>{it.icon}</span>
-              <span className="text-[13px] font-medium tracking-wide">{it.label}</span>
-            </Link>
-          )
-        })}
-      </nav>
-      <div className="px-5 py-5 border-t border-white/[0.04]">
-        <p className="text-gold/40 text-2xl font-serif leading-none mb-2">&ldquo;</p>
-        <p className="text-[11px] text-white/35 italic leading-relaxed">A foto perfeita não é capturada.</p>
-        <p className="text-[11px] text-white/35 italic leading-relaxed">É editada com alma.</p>
-      </div>
-    </aside>
-  )
-}
-
-function Hero({ onAdd, stats }: { onAdd: () => void; stats: { total: number; favoritas: number; fotosEditadas: number; luts: number } }) {
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] mb-5"
-      style={{ boxShadow: '0 30px 60px -20px rgba(0,0,0,0.5)', background: 'linear-gradient(135deg, rgba(20,15,8,0.6), rgba(11,11,11,0.85))' }}>
-      <div className="absolute inset-0 z-0">
-        <img src="https://images.unsplash.com/photo-1554941829-202a0b2403b8?w=1600&h=400&fit=crop" alt="" className="w-full h-full object-cover opacity-15" />
-      </div>
-      <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(90deg, rgba(11,11,11,0.85) 0%, rgba(11,11,11,0.6) 60%, rgba(11,11,11,0.3) 100%)' }} />
-      <div className="relative z-10 px-7 py-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div>
-          <p className="text-[11px] tracking-[0.5em] text-gold/70 uppercase mb-2">Atelier Visual</p>
-          <h1 className="text-3xl sm:text-4xl font-light text-white tracking-tight" style={{ fontFamily: 'Georgia, serif' }}>
-            Edição de <span className="italic text-gold">Fotografias</span>
-          </h1>
-          <div className="mt-3 h-px w-16 bg-gradient-to-r from-gold/70 to-transparent" />
-          <p className="text-[13px] text-white/55 mt-3 leading-relaxed max-w-md">
-            Presets, LUTs e estilos visuais para dar identidade às tuas fotografias de casamento.
-          </p>
-        </div>
-
-        {/* Mini-stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <MiniStat label="Presets" value={stats.total} />
-          <MiniStat label="LUTs" value={stats.luts} />
-          <MiniStat label="Favoritos" value={stats.favoritas} />
-          <MiniStat label="Editadas" value={stats.fotosEditadas} highlight />
-        </div>
-
-        <button onClick={onAdd}
-          className="self-start lg:self-center inline-flex items-center gap-2 px-5 py-3 rounded-xl text-[12px] tracking-widest uppercase font-semibold text-black bg-gold hover:bg-gold/90 transition-all"
-          style={{ boxShadow: '0 0 18px rgba(201,164,92,0.45)' }}>
-          + Novo Preset
-        </button>
-      </div>
-
-      {/* Bells flutuantes */}
-      <div className="absolute top-5 right-5 z-20 flex items-center gap-2">
-        <MessagesBell />
-        <NotificationBell />
-      </div>
-    </div>
-  )
-}
 
 function MiniStat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
   return (

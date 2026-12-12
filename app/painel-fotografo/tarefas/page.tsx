@@ -1,13 +1,10 @@
 'use client'
 
+import { MolduraPainel } from '../_components/MolduraPainel'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { PROJECTS, TASKS, TODAY, comparePtDate, eventsFromProjects, type Task, type Priority, type TaskStatus, type Project } from '../_data/projects'
 import { loadFreelancerProfile, type FreelancerProfile, DEFAULT_FREELANCER_PROFILE } from '../_data/freelancer-profile'
-import { NotificationBell } from '../_components/NotificationBell'
-import { MessagesBell } from '../_components/MessagesBell'
-import { BrandLogo } from '../_components/BrandLogo'
-import { PainelUserCard } from '@/app/components/PainelUserCard'
 
 const AVATAR_EDITOR = 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=80&h=80&fit=crop&crop=face'
 
@@ -68,18 +65,6 @@ function generateTasksForUserProject(p: any): Task[] {
 // ────────────────────────────────────────────────────────────────────────
 //  TAREFAS — Wedding Moments Films
 // ────────────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS = [
-  { key: 'dashboard',   label: 'Dashboard',           icon: '⌂', href: '/painel-fotografo' },
-  { key: 'novos',       label: 'Os Meus Casamentos',       icon: '+', href: '/painel-fotografo/novos-projetos' },
-  { key: 'pagamentos',  label: 'Pagamentos',          icon: '€', href: '/painel-fotografo/pagamentos' },
-  { key: 'tarefas',     label: 'Tarefas',             icon: '◷', href: '/painel-fotografo/tarefas', active: true },
-  { key: 'calendario',  label: 'Calendário',          icon: '◉', href: '/painel-fotografo/calendario' },
-  { key: 'workflow',    label: 'Workflow',            icon: '☰', href: '/painel-fotografo/workflow' },
-  { key: 'edicao',      label: 'Edição Fotos',        icon: '◐', href: '/painel-fotografo/edicao-fotos' },
-  { key: 'dados',       label: 'Dados Pessoais',      icon: '☻', href: '/painel-fotografo/dados-pessoais' },
-  { key: 'guia',        label: 'Guia do Portal',      icon: '?', href: '/painel-fotografo/guia' },
-]
 
 const FILTERS = ['Todas','Pendentes','Em andamento','Concluídas','Atrasadas','Alta prioridade','Minha equipa'] as const
 type FilterTab = typeof FILTERS[number]
@@ -250,10 +235,10 @@ export default function TarefasPage() {
     const segs: { color: string; from: number; to: number }[] = []
     let acc = 0
     const items = [
-      { value: counts.pendentes,   color: '#94a3b8' }, // pendentes — cinza
-      { value: counts.emAndamento, color: '#facc15' }, // gold/amarelo
-      { value: counts.concluidas,  color: '#34d399' }, // verde
-      { value: counts.atrasadas,   color: '#ef4444' }, // vermelho
+      { value: counts.pendentes,   color: '#a9b8c4' }, // pendentes — cinza
+      { value: counts.emAndamento, color: '#e6c98f' }, // gold/amarelo
+      { value: counts.concluidas,  color: '#9db58b' }, // verde
+      { value: counts.atrasadas,   color: '#e3a090' }, // vermelho
     ]
     items.forEach(it => {
       if (it.value === 0) return
@@ -362,17 +347,9 @@ export default function TarefasPage() {
   const proxPrazo = proximas[0] ?? atrasadas[0] ?? hoje[0]
 
   return (
-    <div className="min-h-screen text-white relative" style={{ background: '#0A0A0A' }}>
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 80% 60% at 80% 15%, rgba(201,164,92,0.07), transparent 65%)' }} />
-      <div className="pointer-events-none fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 60% 50% at 15% 85%, rgba(201,164,92,0.05), transparent 70%)' }} />
-
-      <Sidebar />
-
-      <main className="painel-main relative z-10 pl-[250px]">
-        <div className="px-6 sm:px-8 py-6 max-w-[1600px] mx-auto">
-
-          {/* HERO */}
-          <Hero onNovaTarefa={() => setShowNewTaskModal(true)} />
+    <div className="crm-v ft pf pd">
+      <MolduraPainel titulo="Tarefas" texto={"As tuas tarefas, ligadas aos teus casamentos e aos prazos de entrega."}
+        acoes={<><button type="button" className="cv-btn ouro" onClick={() => setShowNewTaskModal(true)}>Nova tarefa</button></>}>
 
           {/* GRID */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
@@ -461,10 +438,10 @@ export default function TarefasPage() {
                 <div className="flex items-center gap-5">
                   <Donut segments={donut.segments} total={donut.total} />
                   <div className="flex-1 space-y-2.5">
-                    <Legend color="#94a3b8" label="Pendentes"   value={counts.pendentes} />
-                    <Legend color="#facc15" label="Em andamento" value={counts.emAndamento} />
-                    <Legend color="#34d399" label="Concluídas"   value={counts.concluidas} />
-                    <Legend color="#ef4444" label="Atrasada"     value={counts.atrasadas} />
+                    <Legend color="#a9b8c4" label="Pendentes"   value={counts.pendentes} />
+                    <Legend color="#e6c98f" label="Em andamento" value={counts.emAndamento} />
+                    <Legend color="#9db58b" label="Concluídas"   value={counts.concluidas} />
+                    <Legend color="#e3a090" label="Atrasada"     value={counts.atrasadas} />
                   </div>
                 </div>
               </Panel>
@@ -570,9 +547,7 @@ export default function TarefasPage() {
             </aside>
           </div>
 
-          <p className="text-center text-[10px] tracking-[0.4em] uppercase text-white/15 mt-12 mb-4">RL Photo.Video · Tarefas sincronizadas</p>
-        </div>
-      </main>
+      </MolduraPainel>
 
       {/* Modal Nova Tarefa */}
       {showNewTaskModal && (
@@ -598,96 +573,6 @@ export default function TarefasPage() {
 // ────────────────────────────────────────────────────────────────────────
 //  COMPONENTS
 // ────────────────────────────────────────────────────────────────────────
-
-function Sidebar() {
-  return (
-    <aside
-      className="painel-sidebar flex fixed top-0 left-0 bottom-0 w-[250px] z-30 flex-col"
-      style={{
-        background: 'linear-gradient(180deg, rgba(15,12,8,0.96) 0%, rgba(11,9,5,0.98) 100%)',
-        backdropFilter: 'blur(20px)',
-        borderRight: '1px solid rgba(201,164,92,0.12)',
-      }}>
-      {/* Logo */}
-      <BrandLogo />
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-0.5">
-        {NAV_ITEMS.map(it => {
-          const isActive = !!it.active
-          const cls = `w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left transition-all group ${
-            isActive ? 'bg-gold/10 border border-gold/30 text-gold' : 'border border-transparent text-white/45 hover:text-white/90 hover:bg-white/[0.03]'
-          }`
-          const inner = (
-            <>
-              <span className={`w-5 text-center text-base ${isActive ? 'text-gold' : 'text-white/35 group-hover:text-white/70'}`}>{it.icon}</span>
-              <span className="text-[13px] font-medium tracking-wide">{it.label}</span>
-            </>
-          )
-          return it.href
-            ? <Link key={it.key} href={it.href} className={cls} style={isActive ? { boxShadow: '0 0 18px -4px rgba(201,164,92,0.35)' } : {}}>{inner}</Link>
-            : <button key={it.key} className={cls}>{inner}</button>
-        })}
-      </nav>
-
-      {/* Quote */}
-      <div className="px-4 pb-3">
-        <div className="rounded-xl border border-gold/15 p-3"
-          style={{ background: 'linear-gradient(135deg, rgba(201,164,92,0.06), transparent)' }}>
-          <div className="flex items-start gap-2">
-            <span className="text-gold text-base">📝</span>
-            <p className="text-[10px] text-white/50 italic leading-relaxed">Todas as tarefas sincronizadas com os projetos.</p>
-          </div>
-          <button className="mt-2 text-[10px] tracking-widest uppercase text-gold/80 hover:text-gold transition-colors flex items-center gap-1">
-            Saber mais <span>→</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Profile */}
-      <div className="px-4 py-3 border-t border-white/[0.04]">
-        <PainelUserCard />
-      </div>
-    </aside>
-  )
-}
-
-function Hero({ onNovaTarefa }: { onNovaTarefa: () => void }) {
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/[0.08]"
-      style={{ boxShadow: '0 30px 60px -20px rgba(0,0,0,0.6)' }}>
-      <div className="absolute inset-0 z-0">
-        <img src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=1600&h=300&fit=crop"
-          alt="" className="w-full h-full object-cover" style={{ filter: 'blur(1.5px)' }} />
-      </div>
-      <div className="absolute inset-0 z-[1]"
-        style={{ background: 'linear-gradient(90deg, rgba(10,10,10,0.96) 0%, rgba(10,10,10,0.85) 35%, rgba(10,10,10,0.45) 70%, rgba(10,10,10,0.05) 100%)' }} />
-      <div className="painel-hero-linha relative z-10 flex items-center justify-between gap-6 px-8 sm:px-12 py-8">
-        <div className="flex items-center gap-5 max-w-xl">
-          <div className="w-16 h-16 rounded-2xl border border-gold/40 flex items-center justify-center text-3xl text-gold shrink-0"
-            style={{ background: 'radial-gradient(circle at 30% 30%, rgba(201,164,92,0.18), rgba(201,164,92,0.04))', boxShadow: '0 0 22px -4px rgba(201,164,92,0.3)' }}>📋</div>
-          <div>
-            <h1 className="text-4xl sm:text-5xl font-light text-white tracking-tight" style={{ fontFamily: 'Georgia, serif' }}>Tarefas</h1>
-            <p className="text-[13px] text-white/55 mt-1 leading-relaxed">Gerencia todas as tuas tarefas. Sincronizadas com os teus projetos e prazos.</p>
-            <div className="mt-2 h-px w-14 bg-gradient-to-r from-gold/70 to-transparent" />
-          </div>
-        </div>
-        <div className="painel-acoes flex items-center gap-3 shrink-0">
-          <div className="painel-acoes-topo flex items-center gap-2">
-            <NotificationBell />
-            <MessagesBell />
-          </div>
-          <button
-            type="button"
-            onClick={onNovaTarefa}
-            className="inline-flex items-center gap-2 px-5 h-11 rounded-xl bg-gold text-black text-[13px] font-semibold tracking-wider hover:bg-gold/90 transition-all"
-            style={{ boxShadow: '0 0 24px -4px rgba(201,164,92,0.5)' }}>
-            <span className="text-lg leading-none">+</span> Nova Tarefa
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function Section({ title, count, accent, children }: { title: string; count: number; accent?: 'red'|'emerald'; children: React.ReactNode }) {
   const accentCls =

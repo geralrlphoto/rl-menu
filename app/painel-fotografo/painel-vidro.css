@@ -104,3 +104,92 @@ body:has(.gm-botao) .pf .cv-top{padding-right:34px}
   .pf .ft-kpi b{font-size:25px}
   .pf .pf-atrasos .pf-lista{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ── Páginas de dentro (.pd): moldura em _components/MolduraPainel.tsx ──
+   O conteúdo continua em Tailwind; aqui passa ao vidro e às cores do departamento. */
+.pd .pd-marca{display:block;font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1}
+.pd .pd-abre{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin:26px 0 24px}
+.pd .ft-hero{flex:1 1 0;min-width:0;max-width:680px;padding:clamp(20px,5vh,56px) 0 8px 4px}
+.pd .ft-hero h1{font-size:clamp(30px,3.3vw,50px);font-weight:600;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+.pd .pd-numeros{flex:0 0 372px;padding:22px}
+.pd .pd-numeros h2{font-size:19px;font-weight:600}
+.pd .pd-numeros>div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pd .pd-numeros small{display:block;font-size:11.5px;color:var(--tx2)}
+.pd .pd-numeros b{display:block;margin-top:8px;font-size:24px;font-weight:600;line-height:1}
+.pd .pd-numeros p{margin-top:12px;font-size:11.5px;line-height:1.5;color:var(--tx2)}
+.pd .pd-h2{margin:44px 0 16px}
+.pd .pd-chip{display:inline-flex;align-items:center}
+@media (max-width:860px){
+  .pd .pd-abre{flex-direction:column;align-items:stretch;gap:20px;margin-top:8px}
+  .pd .ft-hero{flex:none}
+  .pd .pd-numeros{flex:none}
+}
+
+/* caixas em vidro */
+.painel-novo .pd main :is(.rounded-2xl,.rounded-3xl)[class*="border"]:not(button):not([class*="w-1"]):not([class*="aspect-"]),
+.painel-novo .pd main [class*="bg-[#111111]"]{
+  background:rgba(15,12,9,.72)!important;border-radius:24px!important;border-color:var(--linha)!important;
+  backdrop-filter:blur(22px) saturate(1.1);-webkit-backdrop-filter:blur(22px) saturate(1.1)}
+.painel-novo .pd main :is(.rounded-2xl,.rounded-3xl)[class*="border"]:not(button){border-left:1px solid var(--linha)!important}
+.painel-novo .pd main [style*="box-shadow"]{box-shadow:none!important}
+.painel-novo .pd main [class*="border-white/"]{border-color:var(--linha)!important}
+/* janelas */
+.painel-novo .pd>.fixed.inset-0>div{background:rgba(18,14,10,.97)!important;border:1px solid var(--linha)!important;border-radius:24px!important;box-shadow:0 30px 70px -20px #000!important}
+
+/* letras: frases normais em vez de maiúsculas espaçadas, tamanhos e contraste legíveis */
+.painel-novo .pd .uppercase{text-transform:none}
+.painel-novo .pd [class*="tracking-"]{letter-spacing:0}
+.painel-novo .pd :is(.text-\[8px\],.text-\[9px\],.text-\[9\.5px\],.text-\[10px\]){font-size:11px}
+.painel-novo .pd [class*="text-white/2"],.painel-novo .pd [class*="text-white/3"],.painel-novo .pd [class*="text-white/4"]{color:rgba(243,237,226,.58)}
+.painel-novo .pd main h3{font-size:17px;font-weight:600}
+
+/* cores de estado do departamento */
+.painel-novo .pd [class*="text-gold"]:not(.bg-gold),.painel-novo .pd [class*="text-[#C9A84C]"]{color:var(--ouro)!important}
+.painel-novo .pd [class*="text-red"]{color:#e3a090!important}
+.painel-novo .pd :is([class*="text-emerald"],[class*="text-green"]){color:#9db58b!important}
+.painel-novo .pd :is([class*="text-blue"],[class*="text-sky"],[class*="text-cyan"]){color:#a9b8c4!important}
+.painel-novo .pd :is([class*="text-purple"],[class*="text-violet"],[class*="text-pink"]){color:#c3afd0!important}
+.painel-novo .pd :is([class*="text-orange"],[class*="text-amber"],[class*="text-yellow"]){color:#e6c98f!important}
+.painel-novo .pd [class*="border-red"]{border-color:rgba(227,160,144,.4)!important}
+.painel-novo .pd [class*="border-emerald"]{border-color:rgba(157,181,139,.4)!important}
+.painel-novo .pd [class*="border-blue"]{border-color:rgba(169,184,196,.4)!important}
+.painel-novo .pd [class*="border-purple"]{border-color:rgba(195,175,208,.4)!important}
+.painel-novo .pd [class*="bg-red"]{background-color:rgba(227,160,144,.14)!important}
+.painel-novo .pd [class*="bg-emerald"]{background-color:rgba(157,181,139,.14)!important}
+.painel-novo .pd [class*="bg-blue"]{background-color:rgba(169,184,196,.14)!important}
+.painel-novo .pd [class*="bg-purple"]{background-color:rgba(195,175,208,.14)!important}
+/* pontos e vistos cheios */
+.painel-novo .pd :is(.bg-red-400,.bg-red-500){background-color:#e3a090!important}
+.painel-novo .pd :is(.bg-emerald-400,.bg-emerald-500){background-color:#9db58b!important}
+.painel-novo .pd :is(.bg-blue-400,.bg-blue-500){background-color:#a9b8c4!important}
+.painel-novo .pd :is(.bg-purple-400,.bg-purple-500){background-color:#c3afd0!important}
+.painel-novo .pd :is(.bg-yellow-400,.bg-orange-400,.bg-amber-400){background-color:#e6c98f!important}
+.painel-novo .pd :is(button,a).bg-gold{background:linear-gradient(160deg,#ecdcbc,#d8be93)!important;color:#1a140c!important;border-color:transparent!important}
+
+/* campos */
+.painel-novo .pd :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-radius:12px;background-color:rgba(0,0,0,.34);border-color:var(--linha);color-scheme:dark}
+.painel-novo .pd :is(input,select,textarea):focus{border-color:rgba(216,190,147,.55)}
+.pd option{background:#17130e;color:#f3ede2}
+
+/* nestas páginas lê-se mais: a câmara fica mais escura, e o lado do texto quase preto */
+.pd .ft-fundo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,6,4,.82),rgba(8,6,4,.6) 45%,rgba(8,6,4,.42))}
+/* a coluna principal encolhe em vez de empurrar a da direita para fora do ecrã */
+@media (min-width:1024px){.pd .lg\:grid-cols-\[1fr_320px\]{grid-template-columns:minmax(0,1fr) 320px}}
+.pd .lg\:grid-cols-\[1fr_320px\]>*{min-width:0}
+.pd [class*="overflow-x-auto"],.pd [class*="overflow-y-auto"]{scrollbar-width:thin;scrollbar-color:rgba(216,190,147,.4) transparent}
+@media (max-width:860px){
+  .pd .grid-cols-9{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 10px}
+  .pd .relative:has(>.grid-cols-9)>.absolute{display:none}
+}
+/* telemóvel: a cara do membro fica no lugar do logótipo */
+@media (max-width:640px){
+  .pd .cv-logo{display:none}
+  .pd .cv-brand{margin-right:auto}
+  .pd .cv-user{display:flex;padding:0 4px;border-radius:50%}
+  .pd .cv-user>div{display:none}
+}
+/* tabela do workflow: em ecrãs pequenos desliza para o lado em vez de se sobrepor */
+@media (max-width:1023px){
+  .painel-novo .pd main .overflow-hidden:has([class*="grid-cols-[1.7fr"]){overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(216,190,147,.4) transparent}
+  .pd [class*="grid-cols-[1.7fr"]{min-width:860px}
+}

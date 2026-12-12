@@ -1,10 +1,8 @@
 'use client'
 
+import { MolduraPainel } from '../_components/MolduraPainel'
 import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
 import { PROJECTS, paymentPlanFor, comparePtDate, TODAY, type Project, type Installment } from '../_data/projects'
-import { BrandLogo } from '../_components/BrandLogo'
-import { PainelUserCard } from '@/app/components/PainelUserCard'
 
 /** Limpa horário "DD/MM/YYYY — HH:MM" → "DD/MM/YYYY" */
 function stripTime(d: string): string {
@@ -54,18 +52,6 @@ function progressFromStage(stage: string): number {
 //  PAGAMENTOS — Wedding Moments Films
 //  Sincronizado em real-time com os projetos
 // ────────────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS = [
-  { key: 'dashboard',   label: 'Dashboard',           icon: '⌂', href: '/painel-fotografo' },
-  { key: 'novos',       label: 'Os Meus Casamentos',       icon: '+', href: '/painel-fotografo/novos-projetos' },
-  { key: 'pagamentos',  label: 'Pagamentos',          icon: '€', href: '/painel-fotografo/pagamentos', active: true },
-  { key: 'tarefas',     label: 'Tarefas',             icon: '◷', href: '/painel-fotografo/tarefas' },
-  { key: 'calendario',  label: 'Calendário',          icon: '◉', href: '/painel-fotografo/calendario' },
-  { key: 'workflow',    label: 'Workflow',            icon: '☰', href: '/painel-fotografo/workflow' },
-  { key: 'edicao',      label: 'Edição Fotos',        icon: '◐', href: '/painel-fotografo/edicao-fotos' },
-  { key: 'dados',       label: 'Dados Pessoais',      icon: '☻', href: '/painel-fotografo/dados-pessoais' },
-  { key: 'guia',        label: 'Guia do Portal',      icon: '?', href: '/painel-fotografo/guia' },
-]
 
 const FILTERS = ['Todos','Recebidos','A receber','Atrasados','Parciais','Cancelados'] as const
 type FilterTab = typeof FILTERS[number]
@@ -300,28 +286,9 @@ export default function PagamentosPage() {
   }
 
   return (
-    <div className="min-h-screen text-white relative" style={{ background: '#0A0A0A' }}>
-      {/* Atmosfera */}
-      <div className="pointer-events-none fixed inset-0 z-0"
-        style={{ background: 'radial-gradient(ellipse 80% 60% at 80% 15%, rgba(201,164,92,0.07), transparent 65%)' }} />
-      <div className="pointer-events-none fixed inset-0 z-0"
-        style={{ background: 'radial-gradient(ellipse 60% 50% at 15% 85%, rgba(201,164,92,0.05), transparent 70%)' }} />
-
-      {/* SIDEBAR */}
-      <Sidebar />
-
-      {/* MAIN */}
-      <main className="painel-main relative z-10 pl-[230px]">
-        <div className="px-6 sm:px-8 py-6 max-w-[1600px] mx-auto">
-
-          {/* HERO */}
-          <Hero
-            total={kpis.totalAnual}
-            facturasPendentes={kpis.facturasPendentes}
-            aguardamPagamento={kpis.aguardamPagamento}
-            onNovoRecebimento={() => setShowNovoRecebimento(true)}
-            onExportar={exportarCSV}
-          />
+    <div className="crm-v ft pf pd">
+      <MolduraPainel titulo="Pagamentos" texto={`Pagamentos por receber: ${kpis.facturasPendentes}. Entregas aprovadas à espera de pagamento: ${kpis.aguardamPagamento}.`}
+        acoes={<><button type="button" className="cv-btn ouro" onClick={() => setShowNovoRecebimento(true)}>Novo recebimento</button><button type="button" className="cv-btn" onClick={exportarCSV}>Exportar</button></>}>
 
           {/* KPIs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -505,19 +472,19 @@ export default function PagamentosPage() {
                   <svg viewBox={`0 0 ${chartPath.w} ${chartPath.h}`} className="w-full h-32">
                     <defs>
                       <linearGradient id="goldArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#C9A45C" stopOpacity="0.4" />
-                        <stop offset="100%" stopColor="#C9A45C" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#d8be93" stopOpacity="0.4" />
+                        <stop offset="100%" stopColor="#d8be93" stopOpacity="0" />
                       </linearGradient>
                       <linearGradient id="goldStroke" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#C9A45C" />
-                        <stop offset="50%" stopColor="#E8C76D" />
-                        <stop offset="100%" stopColor="#C9A45C" />
+                        <stop offset="0%" stopColor="#d8be93" />
+                        <stop offset="50%" stopColor="#d8be93" />
+                        <stop offset="100%" stopColor="#d8be93" />
                       </linearGradient>
                     </defs>
                     <path d={`${chartPath.path} L ${chartPath.last.x} ${chartPath.h} L 8 ${chartPath.h} Z`} fill="url(#goldArea)" />
                     <path d={chartPath.path} fill="none" stroke="url(#goldStroke)" strokeWidth="2.2" strokeLinecap="round" />
-                    <circle cx={chartPath.highlight.x} cy={chartPath.highlight.y} r="4" fill="#C9A45C" />
-                    <circle cx={chartPath.highlight.x} cy={chartPath.highlight.y} r="9" fill="#C9A45C" opacity="0.18" />
+                    <circle cx={chartPath.highlight.x} cy={chartPath.highlight.y} r="4" fill="#d8be93" />
+                    <circle cx={chartPath.highlight.x} cy={chartPath.highlight.y} r="9" fill="#d8be93" opacity="0.18" />
                   </svg>
                   <div className="absolute top-1 right-1 px-2.5 py-1.5 rounded-lg bg-black/80 border border-gold/30">
                     <p className="text-[11px] text-gold font-bold leading-none">{fmtEUR(chartPath.currentValue)}</p>
@@ -533,9 +500,9 @@ export default function PagamentosPage() {
               <Panel title="Distribuição">
                 <div className="space-y-3">
                   {[
-                    { label: 'Recebidos', value: allRows.filter(r => r.inst.status === 'Recebido').reduce((s, r) => s + r.inst.value, 0), color: '#34d399' },
-                    { label: 'A receber', value: allRows.filter(r => r.inst.status === 'A receber').reduce((s, r) => s + r.inst.value, 0), color: '#facc15' },
-                    { label: 'Atrasados', value: allRows.filter(r => r.inst.status === 'Atrasado').reduce((s, r) => s + r.inst.value, 0), color: '#ef4444' },
+                    { label: 'Recebidos', value: allRows.filter(r => r.inst.status === 'Recebido').reduce((s, r) => s + r.inst.value, 0), color: '#9db58b' },
+                    { label: 'A receber', value: allRows.filter(r => r.inst.status === 'A receber').reduce((s, r) => s + r.inst.value, 0), color: '#e6c98f' },
+                    { label: 'Atrasados', value: allRows.filter(r => r.inst.status === 'Atrasado').reduce((s, r) => s + r.inst.value, 0), color: '#e3a090' },
                     { label: 'Cancelados', value: allRows.filter(r => r.inst.status === 'Cancelado').reduce((s, r) => s + r.inst.value, 0), color: '#737373' },
                   ].map((s, i) => {
                     const total = allRows.reduce((acc, r) => acc + r.inst.value, 0) || 1
@@ -589,9 +556,7 @@ export default function PagamentosPage() {
           </div>
 
           {/* Footer */}
-          <p className="text-center text-[10px] tracking-[0.4em] uppercase text-white/15 mt-12 mb-4">RL Photo.Video · Pagamentos sincronizados com Projetos</p>
-        </div>
-      </main>
+      </MolduraPainel>
 
       {/* Modal Novo Recebimento */}
       {showNovoRecebimento && (
@@ -612,90 +577,6 @@ export default function PagamentosPage() {
 // ────────────────────────────────────────────────────────────────────────
 //  COMPONENTS
 // ────────────────────────────────────────────────────────────────────────
-
-function Sidebar() {
-  return (
-    <aside
-      className="painel-sidebar flex fixed top-0 left-0 bottom-0 w-[230px] z-30 flex-col"
-      style={{
-        background: 'linear-gradient(180deg, rgba(15,12,8,0.96) 0%, rgba(11,9,5,0.98) 100%)',
-        backdropFilter: 'blur(20px)',
-        borderRight: '1px solid rgba(201,164,92,0.12)',
-      }}>
-      <BrandLogo />
-      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-0.5">
-        {NAV_ITEMS.map(it => {
-          const isActive = !!it.active
-          const cls = `w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left transition-all group ${
-            isActive ? 'bg-gold/10 border border-gold/30 text-gold' : 'border border-transparent text-white/45 hover:text-white/90 hover:bg-white/[0.03]'
-          }`
-          const inner = (
-            <>
-              <span className={`w-5 text-center text-base ${isActive ? 'text-gold' : 'text-white/35 group-hover:text-white/70'}`}>{it.icon}</span>
-              <span className="text-[13px] font-medium tracking-wide">{it.label}</span>
-            </>
-          )
-          return it.href
-            ? <Link key={it.key} href={it.href} className={cls} style={isActive ? { boxShadow: '0 0 18px -4px rgba(201,164,92,0.35)' } : {}}>{inner}</Link>
-            : <button key={it.key} className={cls}>{inner}</button>
-        })}
-      </nav>
-      <div className="px-5 py-4 border-t border-white/[0.04]">
-        <PainelUserCard compacto />
-      </div>
-    </aside>
-  )
-}
-
-function Hero({ total, facturasPendentes, aguardamPagamento, onNovoRecebimento, onExportar }: { total: number; facturasPendentes: number; aguardamPagamento: number; onNovoRecebimento: () => void; onExportar: () => void }) {
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] mb-6"
-      style={{ boxShadow: '0 30px 60px -20px rgba(0,0,0,0.6)' }}>
-      <div className="absolute inset-0 z-0">
-        <img src="https://images.unsplash.com/photo-1606800052052-a08af7148866?w=1600&h=400&fit=crop"
-          alt="" className="w-full h-full object-cover scale-105" style={{ filter: 'blur(2px)' }} />
-      </div>
-      <div className="absolute inset-0 z-[1]"
-        style={{ background: 'linear-gradient(90deg, rgba(10,10,10,0.95) 0%, rgba(10,10,10,0.85) 40%, rgba(10,10,10,0.5) 70%, rgba(10,10,10,0.15) 100%)' }} />
-      <div className="relative z-10 flex items-start justify-between gap-6 px-8 sm:px-12 py-10">
-        <div className="max-w-xl">
-          <p className="text-[12px] tracking-[0.5em] text-gold/70 uppercase mb-2">Sincronizado com Projetos</p>
-          <h1 className="text-4xl sm:text-5xl font-light text-white tracking-tight" style={{ fontFamily: 'Georgia, serif' }}>
-            PAGA<span className="italic text-gold">mentos</span>
-          </h1>
-          <div className="mt-4 h-px w-16 bg-gradient-to-r from-gold/70 to-transparent" />
-          <p className="text-[14px] text-white/55 mt-4 leading-relaxed max-w-md">
-            Acompanhe os recebimentos sincronizados com todos os projetos, casamentos, entregas e aprovações dos clientes.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 mt-4">
-            <span className="text-[11px] tracking-widest uppercase px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-white/55">
-              {facturasPendentes} faturas pendentes
-            </span>
-            <span className="text-[11px] tracking-widest uppercase px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
-              {aguardamPagamento} entregas aprovadas a aguardar pagamento
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onNovoRecebimento}
-            className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-gold text-black text-[13px] font-semibold tracking-wider hover:bg-gold/90 transition-all"
-            style={{ boxShadow: '0 0 24px -4px rgba(201,164,92,0.5)' }}>
-            <span className="text-lg leading-none">+</span> Novo Recebimento
-          </button>
-          <button
-            type="button"
-            onClick={onExportar}
-            className="inline-flex items-center gap-2 px-4 h-10 rounded-xl border border-white/15 text-white/75 text-[13px] font-medium tracking-wider hover:bg-white/[0.05] hover:border-white/30 transition-all">
-            ↓ Exportar
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function KpiCard({ icon, label, value, sub, trend, red }: { icon: string; label: string; value: string; sub?: string; trend?: number; red?: boolean }) {
   return (
@@ -829,7 +710,7 @@ function DetailPanel({
                   <div className="w-9 h-9 rounded-lg flex items-center justify-center text-base font-bold"
                     style={{
                       background: inst.status === 'Recebido' ? 'rgba(52,211,153,0.15)' : 'rgba(201,164,92,0.1)',
-                      color: inst.status === 'Recebido' ? '#6ee7b7' : '#C9A45C',
+                      color: inst.status === 'Recebido' ? '#9db58b' : '#d8be93',
                       border: `1px solid ${inst.status === 'Recebido' ? 'rgba(52,211,153,0.3)' : 'rgba(201,164,92,0.3)'}`,
                     }}>{inst.percent}%</div>
                   <div className="flex-1 min-w-0">

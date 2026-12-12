@@ -280,14 +280,14 @@ export type CalendarEvent = {
 }
 
 const EVENT_COLORS: Record<EventType, { dot: string; bg: string; text: string; badge: string }> = {
-  Casamento: { dot: '#a78bfa', bg: 'bg-purple-500/10',   text: 'text-purple-200', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
-  Prazo:     { dot: '#34d399', bg: 'bg-emerald-500/10',  text: 'text-emerald-200', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-  Entrega:   { dot: '#60a5fa', bg: 'bg-blue-500/10',     text: 'text-blue-200',    badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
-  Revisão:   { dot: '#facc15', bg: 'bg-yellow-500/10',   text: 'text-yellow-200',  badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30' },
-  Pagamento: { dot: '#fb923c', bg: 'bg-orange-500/10',   text: 'text-orange-200',  badge: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
-  Reunião:   { dot: '#06b6d4', bg: 'bg-cyan-500/10',     text: 'text-cyan-200',    badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
-  Tarefa:    { dot: '#C9A45C', bg: 'bg-gold/10',         text: 'text-gold',        badge: 'bg-gold/15 text-gold border-gold/30' },
-  Urgente:   { dot: '#ef4444', bg: 'bg-red-500/10',      text: 'text-red-200',     badge: 'bg-red-500/15 text-red-300 border-red-500/30' },
+  Casamento: { dot: '#c3afd0', bg: 'bg-purple-500/10',   text: 'text-purple-200', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
+  Prazo:     { dot: '#9db58b', bg: 'bg-emerald-500/10',  text: 'text-emerald-200', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+  Entrega:   { dot: '#a9b8c4', bg: 'bg-blue-500/10',     text: 'text-blue-200',    badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
+  Revisão:   { dot: '#e6c98f', bg: 'bg-yellow-500/10',   text: 'text-yellow-200',  badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30' },
+  Pagamento: { dot: '#dba27c', bg: 'bg-orange-500/10',   text: 'text-orange-200',  badge: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
+  Reunião:   { dot: '#a9b8c4', bg: 'bg-cyan-500/10',     text: 'text-cyan-200',    badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+  Tarefa:    { dot: '#d8be93', bg: 'bg-gold/10',         text: 'text-gold',        badge: 'bg-gold/15 text-gold border-gold/30' },
+  Urgente:   { dot: '#e3a090', bg: 'bg-red-500/10',      text: 'text-red-200',     badge: 'bg-red-500/15 text-red-300 border-red-500/30' },
 }
 
 export function eventColorFor(t: EventType) { return EVENT_COLORS[t] }

@@ -7,9 +7,10 @@
 
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { MolduraPainel, NumerosPainel } from '../_components/MolduraPainel'
 import { getFotografoId } from '../_data/freelancer-profile'
 
-const OURO = '#C9A84C'
+const OURO = '#d8be93'
 
 type Quem = 'Tu' | 'RL' | 'Noivos' | 'Automático'
 type Passo = { n: string; titulo: string; quem: Quem; onde: string; texto: string[]; dica?: string }
@@ -124,70 +125,25 @@ function Guia() {
   const portal = id ? `/freelancers/${id}?view=freelancer` : '/login'
 
   return (
-    <main className="min-h-screen bg-[#070707] overflow-x-clip font-cond text-white">
-      {/* ── CAPA ─────────────────────────────────────────────────────────── */}
-      <section className="relative min-h-[460px] lg:min-h-[58vh] flex flex-col overflow-hidden">
-        <div className="absolute inset-y-0 right-0 w-full lg:w-[64%]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/boas-vindas-camera.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-60 lg:opacity-80" />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
-        </div>
-        <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
-
-        <div className="relative flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_330px] gap-10 items-end pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pt-14 lg:pt-8 pb-12 lg:pb-16">
-          <div className="min-w-0 flex flex-col h-full">
-            <a href={portal} className="text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ O meu portal</a>
-            <div className="mt-auto pt-16">
-              <p className="text-[13px] sm:text-[18px] font-bold tracking-[0.55em] uppercase text-[#C9A84C]">RL Photo.Video</p>
-              <h1 className="font-bold uppercase text-white leading-[0.88] text-[52px] sm:text-[88px] xl:text-[112px] mt-2">Guia do<br />portal</h1>
-              <div className="flex items-center gap-4 mt-5">
-                <span className="hidden sm:block w-12 h-px bg-[#C9A84C]" />
-                <p className="text-[13px] sm:text-[17px] tracking-[0.22em] uppercase text-white/70"><span className="text-[#C9A84C]">Fotógrafo</span> · Edição · Álbum</p>
-              </div>
-              <p className="font-light text-white/50 text-[15px] sm:text-[17px] leading-relaxed mt-5 max-w-2xl">
-                Tudo o que acontece desde que entras num casamento até as fotografias e o álbum chegarem aos noivos: provas, seleção, edição, álbum e pagamento.
-              </p>
-            </div>
-          </div>
-
-          <aside className="rounded-[22px] border border-[#C9A84C]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(201,168,76,0.5)]">
-            <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/85">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] shadow-[0_0_8px_#C9A84C]" />
-              Os teus prazos
-            </p>
-            <div className="grid grid-cols-2 gap-3 mt-4">
-              {[
-                { l: 'Disponibilidade', v: '48 h' },
-                { l: 'Provas', v: '7 dias' },
-                { l: 'Seleção', v: '20 dias', ouro: true },
-                { l: 'Edição', v: '30 dias' },
-              ].map(x => (
-                <div key={x.l} className="rounded-[14px] border border-white/[0.08] bg-black/30 px-3.5 py-3">
-                  <p className="text-[10px] tracking-[0.2em] uppercase text-white/40">{x.l}</p>
-                  <p className={`font-semibold text-[22px] leading-none mt-1.5 ${x.ouro ? 'text-[#C9A84C]' : 'text-white'}`}>{x.v}</p>
-                </div>
-              ))}
-            </div>
-            <p className="text-[11px] text-white/40 mt-3">Provas e seleção contam a partir do casamento; a edição, a partir da escolha dos noivos.</p>
-          </aside>
-        </div>
-      </section>
-
-      <div className="px-5 sm:px-16 lg:px-24 pb-24 max-w-[1400px]">
+    <div className="crm-v ft pf pd">
+      <MolduraPainel titulo="Guia do portal"
+        texto="Tudo o que acontece desde que entras num casamento até as fotografias e o álbum chegarem aos noivos: provas, seleção, edição, álbum e pagamento."
+        acoes={<><a href={portal} className="cv-btn ouro">Abrir o meu portal</a><a href="/fluxo-trabalho" className="cv-btn">Fluxo de trabalho</a></>}
+        lado={<NumerosPainel titulo="Os teus prazos" itens={[
+          { l: 'Disponibilidade', v: '48 h' },
+          { l: 'Provas', v: '7 dias' },
+          { l: 'Seleção', v: '20 dias', cor: OURO },
+          { l: 'Edição', v: '30 dias' },
+        ]} nota="Provas e seleção contam a partir do casamento; a edição, a partir da escolha dos noivos." />}>
         <nav className="flex flex-wrap gap-2 mb-4">
           {[['#processo', 'O processo'], ['#fases', 'As fases das fotografias'], ['#paginas', 'O portal']].map(([h, t]) => (
-            <a key={h} href={h} className="inline-flex items-center text-[12px] px-4 py-2 rounded-full border border-white/12 text-white/60 hover:text-white hover:border-[#C9A84C]/60 tracking-[0.12em] uppercase font-semibold transition-all">{t}</a>
+            <a key={h} href={h} className="cv-chip pd-chip">{t}</a>
           ))}
-          <a href="/fluxo-trabalho" className="inline-flex items-center text-[12px] px-4 py-2 rounded-full border border-[#C9A84C]/50 bg-[#C9A84C]/10 text-[#C9A84C] tracking-[0.12em] uppercase font-semibold transition-all">Fluxo de Trabalho →</a>
         </nav>
 
         {/* ── O processo ─────────────────────────────────────────────────── */}
         <section id="processo" className="scroll-mt-6">
-          <div className="flex items-center gap-4 mt-14 mb-6">
-            <span className="w-10 h-px bg-[#C9A84C]" />
-            <h2 className="text-[15px] sm:text-[18px] font-bold tracking-[0.3em] uppercase text-white">O processo, passo a passo</h2>
-          </div>
+          <h2 className="cv-h2 pd-h2">O processo, passo a passo</h2>
           <ol className="grid gap-5">
             {PASSOS.map(p => (
               <li key={p.n} className="rounded-[22px] border border-white/[0.08] bg-[#111111] p-5 sm:p-7 grid sm:grid-cols-[96px_1fr] gap-4 sm:gap-6"
@@ -216,10 +172,7 @@ function Guia() {
 
         {/* ── Fases das fotografias (Departamento) ───────────────────────── */}
         <section id="fases" className="scroll-mt-6">
-          <div className="flex items-center gap-4 mt-16 mb-6">
-            <span className="w-10 h-px bg-[#C9A84C]" />
-            <h2 className="text-[15px] sm:text-[18px] font-bold tracking-[0.3em] uppercase text-white">As fases das fotografias</h2>
-          </div>
+          <h2 className="cv-h2 pd-h2">As fases das fotografias</h2>
           <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))' }}>
             {ESTADOS.map((s, i) => (
               <div key={s.e} className="rounded-[18px] border border-white/[0.08] bg-[#111111] p-5" style={{ borderLeft: `2px solid ${corQuem(s.quem)}` }}>
@@ -234,10 +187,7 @@ function Guia() {
 
         {/* ── O portal ───────────────────────────────────────────────────── */}
         <section id="paginas" className="scroll-mt-6">
-          <div className="flex items-center gap-4 mt-16 mb-6">
-            <span className="w-10 h-px bg-[#C9A84C]" />
-            <h2 className="text-[15px] sm:text-[18px] font-bold tracking-[0.3em] uppercase text-white">O que tens no portal</h2>
-          </div>
+          <h2 className="cv-h2 pd-h2">O que tens no portal</h2>
           <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))' }}>
             {PAGINAS.map(p => (
               <div key={p.t} className="rounded-[18px] border border-white/[0.08] bg-[#111111] p-5" style={{ borderLeft: `2px solid ${OURO}` }}>
@@ -246,13 +196,9 @@ function Guia() {
               </div>
             ))}
           </div>
-          <a href={portal}
-            className="mt-8 inline-flex items-center gap-2.5 rounded-full border border-[#C9A84C]/70 bg-[#C9A84C]/15 hover:bg-[#C9A84C]/30 px-6 py-3 text-[14px] font-semibold tracking-[0.18em] uppercase text-white transition-all shadow-[0_0_34px_-12px_rgba(201,168,76,0.7)]">
-            Abrir o meu portal <span className="text-[#C9A84C]">→</span>
-          </a>
         </section>
-      </div>
-    </main>
+      </MolduraPainel>
+    </div>
   )
 }
 
