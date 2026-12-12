@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { faltaEquipa } from '@/lib/equipaEvento'
 import { createClient } from '@supabase/supabase-js'
 
 /* ============================================================
@@ -208,19 +209,13 @@ export async function GET(req: NextRequest) {
     return Number(c.valor_servico ?? 0) + Number(c.kms ?? 0) * Number(c.valor_ao_km ?? 0)
   }
   const equipas = proximos.map(e => {
-    const sf = lista(e.servico_foto).join(' ').toUpperCase()
-    const sv = lista(e.servico_video).join(' ').toUpperCase()
-    const precisaFoto = Number(e.valor_foto ?? 0) > 0 || sf.length > 0 ? (/DOIS FOT|2 FOT/.test(sf) ? 2 : 1) : 0
-    const precisaVideo = Number(e.valor_video ?? 0) > 0 || sv.length > 0 ? (/DOIS VIDE|2 VIDE/.test(sv) ? 2 : 1) : 0
     const eq = eqPorRef.get(e.referencia)
     const fotografos = arr(eq?.fotografo)
     const videografos = arr(eq?.videografo)
     const confs = (conf ?? []).filter((c: any) => c.referencia === e.referencia)
     const confirmados = confs.filter((c: any) => c.data_confirmada || c.data_confirmada_videografo).map((c: any) => flPorId.get(c.freelancer_id)?.nome).filter(Boolean)
     const indisponiveis = confs.filter((c: any) => c.indisponivel || c.indisponivel_videografo).map((c: any) => flPorId.get(c.freelancer_id)?.nome).filter(Boolean)
-    const falta: string[] = []
-    if (fotografos.length < precisaFoto) falta.push(precisaFoto - fotografos.length === 1 ? '1 fotógrafo' : `${precisaFoto - fotografos.length} fotógrafos`)
-    if (videografos.length < precisaVideo) falta.push(precisaVideo - videografos.length === 1 ? '1 videógrafo' : `${precisaVideo - videografos.length} videógrafos`)
+    const { precisaFoto, precisaVideo, falta } = faltaEquipa(e, fotografos.length, videografos.length)
     const receita = Number(e.valor_liquido ?? 0) || (Number(e.valor_foto ?? 0) + Number(e.valor_video ?? 0))
     const custos = [...fotografos, ...videografos].map(n => custoDe(flPorNome.get(norm(n))?.id))
     const custo = custos.length && custos.every(c => c !== null) ? custos.reduce((s, c) => s + (c ?? 0), 0) : null

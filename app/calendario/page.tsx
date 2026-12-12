@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 import { MEET_LINK } from '@/lib/crm'
+import { faltaEquipa } from '@/lib/equipaEvento'
 import CalendarClient, {
   type CalEvent,
   type PreWeddingEvent,
-  type TeamEntry,
   type ReuniaoEvent,
   type TarefaEvent,
 } from './CalendarClient'
@@ -57,6 +57,39 @@ export default async function CalendarioPage() {
     if (data.length < PAGE) break
   }
 
+  // Equipa atribuída na ficha e respostas dos membros (confirmou / indisponível)
+  const [{ data: equipasRaw }, { data: respostasRaw }] = await Promise.all([
+    supabase.from('evento_equipa').select('referencia, evento_id, fotografo, videografo'),
+    supabase.from('freelancer_casamentos')
+      .select('referencia, evento_id, data_casamento, local, data_confirmada, indisponivel, data_confirmada_videografo, indisponivel_videografo, freelancers!inner(nome)')
+      .or('data_confirmada.eq.true,indisponivel.eq.true,data_confirmada_videografo.eq.true,indisponivel_videografo.eq.true'),
+  ])
+  const norm = (v: unknown) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  // Respostas antigas não têm referência: casam pelo dia e pelo local (ou por ser o único evento do dia)
+  const eventosDoDia = new Map<string, number>()
+  for (const e of eventosRaw) if (e.data_evento) eventosDoDia.set(e.data_evento, (eventosDoDia.get(e.data_evento) ?? 0) + 1)
+  const eDoEvento = (c: any, e: any) => {
+    if (c.referencia) return c.referencia === e.referencia
+    if (c.evento_id) return c.evento_id === e.notion_id || c.evento_id === e.id
+    if (!c.data_casamento || c.data_casamento !== e.data_evento) return false
+    return eventosDoDia.get(e.data_evento) === 1 || (!!c.local && norm(c.local) === norm(e.local))
+  }
+  const equipaDe = (row: any): CalEvent['equipa'] => {
+    const eq = (equipasRaw ?? []).find((q: any) => q.referencia ? q.referencia === row.referencia : !!q.evento_id && q.evento_id === row.notion_id)
+    const fotografos = parseArr(eq?.fotografo).filter(n => n.trim())
+    const videografos = parseArr(eq?.videografo).filter(n => n.trim())
+    const respostas = (respostasRaw ?? []).filter((c: any) => eDoEvento(c, row)) as any[]
+    const nomes = (l: any[]) => [...new Set(l.map(c => String(c.freelancers?.nome ?? '').trim()).filter(Boolean))]
+    const confirmados = nomes(respostas.filter(c => c.data_confirmada || c.data_confirmada_videografo))
+    const indisponiveis = nomes(respostas.filter(c => c.indisponivel || c.indisponivel_videografo))
+    const responderam = new Set([...confirmados, ...indisponiveis].map(norm))
+    return {
+      fotografos, videografos, confirmados, indisponiveis,
+      falta: faltaEquipa(row, fotografos.length, videografos.length).falta,
+      porConfirmar: [...new Set([...fotografos, ...videografos])].filter(n => !responderam.has(norm(n))),
+    }
+  }
+
   const events: CalEvent[] = eventosRaw.map((row: any) => ({
     id:          row.notion_id || row.id,
     referencia:  row.referencia ?? '',
@@ -64,8 +97,7 @@ export default async function CalendarioPage() {
     data_evento: row.data_evento ?? null,
     local:       row.local ?? null,
     tipo_evento: parseArr(row.tipo_evento),
-    fotografo:   parseArr(row.fotografo),
-    videografo:  parseArr(row.videografo),
+    equipa:      equipaDe(row),
   }))
 
   // ── 2. Pre-wedding reservations ───────────────────────────────────────────
@@ -93,78 +125,6 @@ export default async function CalendarioPage() {
       local:       slot.local ?? null,
     })
   }
-
-  // ── 3. Team confirmations (freelancer_casamentos) ─────────────────────────
-  // Use direct REST fetch to bypass any JS-client schema-cache issues with new columns
-  const supabaseUrl  = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const serviceKey   = process.env.SUPABASE_SERVICE_ROLE_KEY!
-  const fcRes = await fetch(
-    `${supabaseUrl}/rest/v1/freelancer_casamentos` +
-    `?select=id,data_casamento,local,evento_id,data_confirmada,indisponivel,` +
-    `data_confirmada_videografo,indisponivel_videografo,` +
-    `confirmado_em,indisponivel_em,confirmado_videografo_em,indisponivel_videografo_em,` +
-    `freelancer_id,freelancers!inner(nome)` +
-    `&or=(data_confirmada.eq.true,indisponivel.eq.true,data_confirmada_videografo.eq.true,indisponivel_videografo.eq.true)`,
-    {
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        Accept: 'application/json',
-      },
-      cache: 'no-store',
-    }
-  )
-  const confirmacoes: any[] = fcRes.ok ? await fcRes.json() : []
-
-  const teamEntries: TeamEntry[] = confirmacoes
-    .filter((c: any) => c.data_casamento)
-    .flatMap((c: any) => {
-      const nome = c.freelancers?.nome ?? 'Freelancer'
-      const entries: TeamEntry[] = []
-
-      // fotógrafo confirmado
-      if (c.data_confirmada || c.indisponivel) {
-        const tsRaw: string | null = c.data_confirmada
-          ? c.confirmado_em ?? null
-          : c.indisponivel_em ?? null
-        // Use timestamp date if available, otherwise fall back to event date
-        const calDate = tsRaw
-          ? tsRaw.split('T')[0]
-          : c.data_casamento
-        entries.push({
-          id:              `${c.id}_foto`,
-          freelancer_nome: nome,
-          data_evento:     c.data_casamento,
-          data_calendar:   calDate,
-          local:           c.local ?? null,
-          evento_id:       c.evento_id ?? null,
-          status:          c.data_confirmada ? 'confirmado' : 'indisponivel',
-          tipo:            'confirmacao' as const,
-        })
-      }
-
-      // videógrafo confirmado
-      if (c.data_confirmada_videografo || c.indisponivel_videografo) {
-        const tsRaw: string | null = c.data_confirmada_videografo
-          ? c.confirmado_videografo_em ?? null
-          : c.indisponivel_videografo_em ?? null
-        const calDate = tsRaw
-          ? tsRaw.split('T')[0]
-          : c.data_casamento
-        entries.push({
-          id:              `${c.id}_video`,
-          freelancer_nome: nome,
-          data_evento:     c.data_casamento,
-          data_calendar:   calDate,
-          local:           c.local ?? null,
-          evento_id:       c.evento_id ?? null,
-          status:          c.data_confirmada_videografo ? 'confirmado' : 'indisponivel',
-          tipo:            'confirmacao' as const,
-        })
-      }
-
-      return entries
-    })
 
   // ── 4. CRM Reuniões ───────────────────────────────────────────────────────
   const { data: reunioesRaw } = await supabase
@@ -242,25 +202,10 @@ export default async function CalendarioPage() {
     evento_id:  t.evento_id ?? null,
   }))
 
-  // ── 5. Editing activity logs (FUTURE) ─────────────────────────────────────
-  // When "Edição de Fotos / Álbum / Vídeo" features are built, create a
-  // `freelancer_activity_log` table with columns:
-  //   id, created_at, freelancer_id, freelancer_nome, data_evento,
-  //   local, evento_id, tipo ('edicao_fotos'|'edicao_album'|'edicao_video'),
-  //   status ('iniciado'|'concluido')
-  // Then uncomment and add these to teamEntries:
-  //
-  // const { data: editLogs } = await supabase
-  //   .from('freelancer_activity_log')
-  //   .select('*')
-  // const editEntries: TeamEntry[] = (editLogs ?? []).map(...)
-  // teamEntries.push(...editEntries)
-
   return (
     <CalendarClient
       events={events}
       preWeddings={preWeddings}
-      teamEntries={teamEntries}
       reunioes={reunioes}
       tarefas={tarefas}
     />

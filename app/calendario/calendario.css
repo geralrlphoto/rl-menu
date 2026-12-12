@@ -93,6 +93,68 @@
 .cal .cal-sem7>b{padding-top:8px;font-size:17px;font-weight:600;line-height:1}
 .cal .cal-sem7>b small{display:block;margin-bottom:4px;font-size:10.5px;font-weight:500;color:var(--tx3)}
 
+/* pesquisa */
+.cal .cv-top{position:relative;z-index:6}
+.cal .cal-search{position:relative;z-index:3}
+.cal .cal-achados{position:absolute;left:0;top:50px;width:max(100%,400px);max-width:calc(100vw - 28px);padding:6px;border-radius:18px;background:#17130e;border:1px solid rgba(216,190,147,.25);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.cal .cal-achados p{padding:14px;font-size:12.5px;color:var(--tx3)}
+.cal .cal-achados button{display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border-radius:12px;text-align:left;font:inherit;font-size:13px;line-height:1.3;color:var(--tx)}
+.cal .cal-achados button.on{background:rgba(216,190,147,.13)}
+.cal .cal-achados i{flex-shrink:0;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.cal .cal-achados span{flex:1;min-width:0}
+.cal .cal-achados b,.cal .cal-achados small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal .cal-achados b{font-weight:600}
+.cal .cal-achados small{font-size:11px;color:var(--tx3)}
+.cal .cal-achados em{font-style:normal;font-size:11.5px;color:var(--ouro);white-space:nowrap}
+
+/* equipa em falta (!) ou por confirmar (?) */
+.cal u.falta,.cal u.confirmar{flex-shrink:0;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;font-size:10px;font-weight:700;line-height:1;text-decoration:none}
+.cal u.falta{background:#a8412c;color:#fff}
+.cal u.confirmar{background:rgba(26,20,12,.22);color:inherit}
+.cal .cal-nota u{margin:0 4px 0 10px;vertical-align:-2px}
+.cal .cal-nota u.confirmar{background:rgba(216,190,147,.25);color:var(--ouro)}
+.cal .cal-it u{margin-left:auto}
+.cal .cal-filtros .cal-falta.on{border-color:#c9674f;background:rgba(168,65,44,.28)}
+.cal .cal-ag small{display:block;margin-top:3px;font-size:11px;line-height:1.35;white-space:normal;color:var(--tx3)}
+.cal .cal-ag small.falta{color:#e3a090}
+
+/* mês ou semana */
+.cal .cal-vista{display:flex;height:40px;padding:3px;border-radius:13px;background:var(--tile);border:1px solid var(--linha)}
+.cal .cal-vista button{padding:0 13px;border-radius:10px;font:inherit;font-size:12px;font-weight:600;color:var(--tx2);background:none;border:0;cursor:pointer}
+.cal .cal-vista button.on{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+
+/* vista de semana */
+.cal .cal-sv{overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(216,190,147,.3) transparent}
+.cal .cal-sv-in{min-width:720px}
+.cal .cal-sv-lin{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));gap:4px}
+.cal .cal-sv-lin>span:first-child{align-self:center;font-size:10.5px;color:var(--tx3)}
+.cal .cal-sv-topo button{display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:12px;font:inherit;font-size:11.5px;color:var(--tx3);background:none;border:1px solid transparent;cursor:pointer}
+.cal .cal-sv-topo b{font-size:16px;font-weight:600;color:var(--tx)}
+.cal .cal-sv-topo .fds{color:var(--ouro)}
+.cal .cal-sv-topo .sel{border-color:rgba(216,190,147,.4)}
+.cal .cal-sv-topo .hoje b{min-width:27px;height:27px;border-radius:14px;display:grid;place-items:center;color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+.cal .cal-sv-int{margin:4px 0 10px}
+.cal .cal-sv-int>div{display:flex;flex-direction:column;gap:4px;min-height:31px;padding:4px;border-radius:10px;background:rgba(255,255,255,.028);border:1px solid transparent;min-width:0}
+.cal .cal-sv-lin>:first-child{position:sticky;left:0;z-index:4}
+.cal .cal-sv-h span{display:block;height:var(--h);font-size:11px;line-height:1;color:var(--tx3)}
+.cal .cal-sv-col{position:relative;border-radius:10px;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.09) 1px,transparent 1px) 0 0/100% var(--h) rgba(255,255,255,.02)}
+.cal .cal-sv-col.fds{background-color:rgba(216,190,147,.045)}
+.cal .cal-sv-col.hoje{background-color:rgba(216,190,147,.09)}
+.cal .cal-sv-it{position:absolute;padding:4px 7px;border-radius:8px;overflow:hidden;font-size:11px;line-height:1.3;font-weight:500;color:var(--tx);background:color-mix(in srgb,var(--c) 30%,#17130e);border-top:2px solid var(--c);cursor:pointer}
+.cal .cal-sv-it.tarefa{padding-top:2px;white-space:nowrap;text-overflow:ellipsis}
+.cal .cal-sv-it:hover{z-index:2;background:color-mix(in srgb,var(--c) 44%,#17130e)}
+.cal .cal-sv-it em{font-style:normal;font-weight:600;color:var(--c)}
+.cal .cal-sv-it.feito{opacity:.5;text-decoration:line-through}
+.cal .cal-sv-alvo{position:absolute;left:0;right:0;z-index:3;pointer-events:none;border-top:2px solid var(--ouro);font-size:10.5px;font-weight:600;color:var(--ouro);padding:2px 5px}
+.cal .cal-sv-agora{position:absolute;left:0;right:0;z-index:1;pointer-events:none;border-top:2px solid #c9674f}
+.cal [draggable=true]{cursor:grab}
+.cal .cal-dia.alvo,.cal .cal-sv-int>div.alvo{border-color:var(--ouro);background:rgba(216,190,147,.2)}
+
+/* aviso depois de remarcar */
+.cal .cal-aviso{position:fixed;left:50%;bottom:24px;z-index:40;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100vw - 28px);padding:12px 18px;border-radius:16px;font-size:13px;background:#221b12;border:1px solid rgba(216,190,147,.4);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.cal .cal-aviso button{flex-shrink:0;font:inherit;font-weight:600;color:var(--ouro);background:none;border:0;cursor:pointer}
+.cal .cal-aviso button:hover{text-decoration:underline}
+
 /* janelas: fundo opaco (o crm-vidro torna bg-[#111111] quase transparente) */
 .crm-v.cal .bg-\[\#111111\],.crm-v.cal .bg-\[\#111\],.crm-v.cal .bg-\[\#0d0d0e\]{background:#17130e!important}
 /* blocos de tempo: sem backdrop-filter, para as janelas fixas lá dentro ocuparem o ecrã todo */
@@ -120,10 +182,18 @@
   .cal .cal-meses button{flex:0 0 52px}
   .cal .cal-filtros{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}
   .cal .cal-filtros button{flex-shrink:0}
+  .cal .cal-cab{flex-wrap:wrap}
+  .cal .cal-vista{order:5;width:100%}
+  .cal .cal-vista button{flex:1}
+  .cal .cal-achados{width:100%}
+  .cal .cal-aviso{bottom:80px;width:calc(100vw - 28px);flex-wrap:wrap}
   .cal .cal-sem,.cal .cal-grelha{gap:3px}
   .cal .cal-sem span{padding:0 0 6px;text-align:center}
   .cal .cal-dia{min-height:54px;padding:4px 2px;border-radius:12px;align-items:center;gap:4px}
   .cal .cal-dia-h span,.cal .cal-it,.cal .cal-mais,.cal .cal-nota{display:none}
+  .cal .cal-sv .cal-it{display:flex}
+  .cal .cal-sv-lin>div:first-child,.cal .cal-sv-lin>span:first-child{align-self:stretch;background:#15110c}
+  .cal .cal-sv-int>span{display:grid;align-items:center}
   .cal .cal-pontos{display:flex;gap:3px}
   .cal .cal-pontos i{width:6px;height:6px;border-radius:50%;background:var(--c)}
 }

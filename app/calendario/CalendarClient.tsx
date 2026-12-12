@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import TimeBlocks from './TimeBlocks'
+import Pesquisa, { type Resultado } from './Pesquisa'
+import VistaSemana from './VistaSemana'
 import RailCrm, { type ItemRail } from '@/app/crm/RailCrm'
 import '@/app/crm/crm-vidro.css'
 import './calendario.css'
@@ -22,8 +24,14 @@ export type CalEvent = {
   data_evento: string | null
   local: string | null
   tipo_evento: string[]
-  fotografo: string[]
-  videografo: string[]
+  equipa: {
+    fotografos: string[]
+    videografos: string[]
+    confirmados: string[]
+    indisponiveis: string[]
+    porConfirmar: string[]
+    falta: string[]            // ex.: ['1 fotógrafo', '2 videógrafos']
+  }
 }
 
 export type PreWeddingEvent = {
@@ -33,17 +41,6 @@ export type PreWeddingEvent = {
   data_evento: string
   hora: string | null
   local: string | null
-}
-
-export type TeamEntry = {
-  id: string
-  freelancer_nome: string
-  data_evento: string          // YYYY-MM-DD — the wedding/event date
-  data_calendar: string        // YYYY-MM-DD — the date shown on calendar (confirmation date when available)
-  local: string | null
-  evento_id: string | null
-  status: 'confirmado' | 'indisponivel'
-  tipo: 'confirmacao' | 'edicao_fotos' | 'edicao_album' | 'edicao_video'
 }
 
 export type ReuniaoEvent = {
@@ -74,7 +71,6 @@ export type TarefaEvent = {
 type SelectedItem =
   | { kind: 'event'; data: CalEvent }
   | { kind: 'pw'; data: PreWeddingEvent }
-  | { kind: 'team'; data: TeamEntry }
   | { kind: 'reuniao'; data: ReuniaoEvent }
   | { kind: 'tarefa'; data: TarefaEvent }
 
@@ -84,18 +80,17 @@ const MESES = [
 ]
 const DIAS_SEMANA = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
-type FiltroKey = 'casamento' | 'pw' | 'reuniao' | 'tarefa' | 'equipa'
+type FiltroKey = 'casamento' | 'pw' | 'reuniao' | 'tarefa'
 
 // Uma cor por tipo, todas em tons quentes ou apagados para não fugir ao dourado da marca
 const COR: Record<FiltroKey, string> = {
-  casamento: '#d8be93', pw: '#d99a7c', reuniao: '#93b1cb', tarefa: '#e9e2d4', equipa: '#a4b78c',
+  casamento: '#d8be93', pw: '#d99a7c', reuniao: '#93b1cb', tarefa: '#e9e2d4',
 }
 const FILTRO_META: { key: FiltroKey; label: string }[] = [
   { key: 'casamento', label: 'Casamentos' },
   { key: 'pw',        label: 'Pré-wedding' },
   { key: 'reuniao',   label: 'Reuniões' },
   { key: 'tarefa',    label: 'Tarefas' },
-  { key: 'equipa',    label: 'Equipa' },
 ]
 
 const RAIL_CALENDARIO: ItemRail[] = [
@@ -107,23 +102,27 @@ const RAIL_CALENDARIO: ItemRail[] = [
   ['/tarefas', 'Tarefas', 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'],
 ]
 
-const TIPO_NOMES: Record<TeamEntry['tipo'], string> = {
-  confirmacao:   'confirmação',
-  edicao_fotos:  'ed. fotos',
-  edicao_album:  'ed. álbum',
-  edicao_video:  'ed. vídeo',
-}
-
 // YYYY-MM-DD a partir de um Date local (sem passar por UTC)
 function isoDe(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-const TIPO_COLORS: Record<TeamEntry['tipo'], { bg: string; border: string; text: string }> = {
-  confirmacao:  { bg: 'rgba(168,138,74,0.12)', border: 'rgba(168,138,74,0.28)', text: '#A88A4A' },
-  edicao_fotos: { bg: 'rgba(212,169,90,0.12)', border: 'rgba(212,169,90,0.28)', text: '#D4A95A' },
-  edicao_album: { bg: 'rgba(184,151,90,0.12)', border: 'rgba(184,151,90,0.28)', text: '#A78BFA' },
-  edicao_video: { bg: 'rgba(230,211,163,0.12)', border: 'rgba(230,211,163,0.28)', text: '#E6D3A3' },
+// O que falta na equipa de um evento que ainda não aconteceu
+function alertaEquipa(e: CalEvent, hoje: string): { nivel: 'falta' | 'confirmar'; texto: string } | null {
+  if (!e.data_evento || e.data_evento.slice(0, 10) < hoje) return null
+  const { falta, indisponiveis, porConfirmar } = e.equipa
+  const partes = [
+    falta.length && `Falta ${falta.join(' e ')}`,
+    indisponiveis.length && `Indisponível: ${indisponiveis.join(', ')}`,
+    porConfirmar.length && `Por confirmar: ${porConfirmar.join(', ')}`,
+  ].filter(Boolean)
+  if (!partes.length) return null
+  return { nivel: falta.length || indisponiveis.length ? 'falta' : 'confirmar', texto: partes.join(' · ') }
+}
+
+export type AgendaItem = {
+  key: string; tipo: FiltroKey; label: string; curto: string; hora: string | null
+  feito?: boolean; alerta?: ReturnType<typeof alertaEquipa>; sel: SelectedItem; abrir: () => void
 }
 
 // ─── Link público /marcar: a mesma disponibilidade para quem não é noivo ────
@@ -208,13 +207,11 @@ function GoogleSyncButton() {
 export default function CalendarClient({
   events,
   preWeddings,
-  teamEntries,
-  reunioes,
+  reunioes: initialReunioes,
   tarefas: initialTarefas,
 }: {
   events: CalEvent[]
   preWeddings: PreWeddingEvent[]
-  teamEntries: TeamEntry[]
   reunioes: ReuniaoEvent[]
   tarefas: TarefaEvent[]
 }) {
@@ -230,6 +227,8 @@ export default function CalendarClient({
     fetch('/api/preparacao/slots').then(r => r.json()).then(d => { if (d.ok) setDispSlots(d.slots) }).catch(() => {})
   const [selected, setSelected]   = useState<SelectedItem | null>(null)
   const [tarefas, setTarefas]     = useState<TarefaEvent[]>(initialTarefas)
+  const [reunioes, setReunioes]   = useState<ReuniaoEvent[]>(initialReunioes)
+  useEffect(() => { setReunioes(initialReunioes) }, [initialReunioes])
 
   // Add-task modal state
   const [addTaskDate, setAddTaskDate]       = useState<string | null>(null)
@@ -271,17 +270,23 @@ export default function CalendarClient({
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
     setAddTaskDate(dateStr)
     setTaskTitulo('')
-    setTaskHora('')
+    setTaskHora(horaClicada ?? '')
     setTaskDesc('')
     setTaskEventoId('')
   }
 
   // ── Chooser modal (Tarefa / Reunião / Pré-Wedding) ─────────────────────
   const [chooserDate, setChooserDate] = useState<string | null>(null)
+  // Hora clicada na vista de semana: pré-preenche o formulário escolhido
+  const [horaClicada, setHoraClicada] = useState<string | null>(null)
   // No telemóvel as células só têm pontos: o toque mostra o dia na agenda por baixo
   function clicarDia(iso: string) {
     setDiaSel(iso)
-    if (!window.matchMedia('(max-width:640px)').matches) setChooserDate(iso)
+    if (!window.matchMedia('(max-width:640px)').matches) marcarEm(iso)
+  }
+  function marcarEm(iso: string, hora: string | null = null) {
+    setHoraClicada(hora)
+    setChooserDate(iso)
   }
 
   // ── Reunião CRM modal ──────────────────────────────────────────────────
@@ -338,7 +343,7 @@ export default function CalendarClient({
 
   function openReuniao(dateStr: string) {
     setReuniaoDate(dateStr)
-    setReuniaoCrmId(''); setReuniaoHora('15:00'); setReuniaoTipo('Presencial'); setReuniaoLink(MAPS_LINK)
+    setReuniaoCrmId(''); setReuniaoHora(horaClicada ?? '15:00'); setReuniaoTipo('Presencial'); setReuniaoLink(MAPS_LINK)
     setReuniaoOpen(true)
     setChooserDate(null)
     // Carrega contactos só na primeira vez
@@ -407,7 +412,7 @@ export default function CalendarClient({
   const rlWaBase = whatsappLink(rlTelefone)
 
   function openReuniaoLivre(dateStr: string) {
-    setRlDate(dateStr); setRlNome(''); setRlHora('15:00')
+    setRlDate(dateStr); setRlNome(''); setRlHora(horaClicada ?? '15:00')
     setRlTipo('Videochamada'); setRlLink(MEET_LINK); setRlTelefone(''); setRlNota('')
     setRlOpen(true)
     setChooserDate(null)
@@ -510,7 +515,7 @@ export default function CalendarClient({
 
   function openPreWedding(dateStr: string) {
     setPwDate(dateStr)
-    setPwReferencia(''); setPwBusca(''); setPwHora('14:00'); setPwLocal(''); setPwFreelancerId('')
+    setPwReferencia(''); setPwBusca(''); setPwHora(horaClicada ?? '14:00'); setPwLocal(''); setPwFreelancerId('')
     setPwOpen(true)
     setChooserDate(null)
     if (pwPortais.length === 0) {
@@ -811,11 +816,6 @@ export default function CalendarClient({
       const d = new Date(p.data_evento + 'T00:00:00')
       return d.getFullYear() === viewYear && d.getMonth() === i
     }).length
-    const te = teamEntries.filter(t => {
-      if (t.status !== 'confirmado') return false
-      const d = new Date(t.data_calendar + 'T00:00:00')
-      return d.getFullYear() === viewYear && d.getMonth() === i
-    }).length
     const re = reunioes.filter(r => {
       const d = new Date(r.reuniao_data + 'T00:00:00')
       return d.getFullYear() === viewYear && d.getMonth() === i
@@ -824,12 +824,12 @@ export default function CalendarClient({
       const d = new Date(t.data_prazo + 'T00:00:00')
       return d.getFullYear() === viewYear && d.getMonth() === i
     }).length
-    return ev + pw + te + re + ta
+    return ev + pw + re + ta
   })
 
   // ── Filtros por tipo (a legenda antiga passou a ligar/desligar) ────────
   const [filtros, setFiltros] = useState<Record<FiltroKey, boolean>>({
-    casamento: true, pw: true, reuniao: true, tarefa: true, equipa: true,
+    casamento: true, pw: true, reuniao: true, tarefa: true,
   })
 
   const prefixoMes = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`
@@ -839,38 +839,33 @@ export default function CalendarClient({
     pw:        preWeddings.filter(p => noMes(p.data_evento)).length,
     reuniao:   reunioes.filter(r => noMes(r.reuniao_data)).length,
     tarefa:    tarefas.filter(t => noMes(t.data_prazo)).length,
-    equipa:    teamEntries.filter(t => noMes(t.data_calendar)).length,
   }
 
   // ── Agenda de um dia, já com os filtros aplicados ──────────────────────
-  type AgendaItem = { key: string; tipo: FiltroKey; label: string; curto: string; hora: string | null; feito?: boolean; sel: SelectedItem }
-  function agendaDoDia(iso: string): AgendaItem[] {
-    const out: AgendaItem[] = []
+  const hojeIso = isoDe(today)
+  const [soFalta, setSoFalta] = useState(false)   // só eventos com a equipa incompleta
+  const comFalta = (e: CalEvent) => alertaEquipa(e, hojeIso)?.nivel === 'falta'
+  const nFaltaMes = events.filter(e => noMes(e.data_evento) && comFalta(e)).length
+  function agendaDoDia(iso: string, soEquipa = false): AgendaItem[] {
+    const out: Omit<AgendaItem, 'abrir'>[] = []
     const hhmm = (h: string | null) => h ? h.slice(0, 5) : null
-    if (filtros.casamento) for (const e of events) {
-      if (e.data_evento?.startsWith(iso)) out.push({ key: `ev-${e.id}`, tipo: 'casamento', label: e.cliente || e.referencia, curto: e.cliente || e.referencia, hora: null, sel: { kind: 'event', data: e } })
+    if (filtros.casamento || soEquipa) for (const e of events) {
+      if (e.data_evento?.startsWith(iso) && (!soEquipa || comFalta(e))) out.push({ key: `ev-${e.id}`, tipo: 'casamento', alerta: alertaEquipa(e, hojeIso), label: e.cliente || e.referencia, curto: e.cliente || e.referencia, hora: null, sel: { kind: 'event', data: e } })
     }
-    if (filtros.pw) for (const p of preWeddings) {
+    if (filtros.pw && !soEquipa) for (const p of preWeddings) {
       if (p.data_evento.startsWith(iso)) out.push({ key: `pw-${p.id}`, tipo: 'pw', label: `Pré-wedding · ${p.nomes}`, curto: p.nomes, hora: hhmm(p.hora), sel: { kind: 'pw', data: p } })
     }
-    if (filtros.reuniao) for (const r of reunioes) {
+    if (filtros.reuniao && !soEquipa) for (const r of reunioes) {
       if (r.reuniao_data.startsWith(iso)) out.push({ key: `re-${r.id}`, tipo: 'reuniao', label: `Reunião · ${r.nome}`, curto: r.nome, hora: hhmm(r.reuniao_hora), sel: { kind: 'reuniao', data: r } })
     }
-    if (filtros.tarefa) for (const t of tarefas) {
+    if (filtros.tarefa && !soEquipa) for (const t of tarefas) {
       if (t.data_prazo.startsWith(iso)) out.push({ key: `ta-${t.id}`, tipo: 'tarefa', label: t.titulo, curto: t.titulo, hora: hhmm(t.hora), feito: t.status === 'CONCLUIDA', sel: { kind: 'tarefa', data: t } })
     }
-    if (filtros.equipa) for (const t of teamEntries) {
-      if (t.data_calendar.startsWith(iso)) {
-        const estado = t.status === 'indisponivel' ? 'indisponível' : TIPO_NOMES[t.tipo]
-        out.push({ key: `te-${t.id}`, tipo: 'equipa', label: `${t.freelancer_nome} · ${estado}`, curto: `${t.status === 'indisponivel' ? '✕ ' : ''}${t.freelancer_nome}`, hora: null, sel: { kind: 'team', data: t } })
-      }
-    }
     // Casamentos sempre primeiro (são o dia inteiro), o resto por hora
-    const ordem = (a: AgendaItem) => a.tipo === 'casamento' ? '00' : a.hora ?? '99:99'
-    return out.sort((a, b) => ordem(a).localeCompare(ordem(b)))
+    const ordem = (a: { tipo: FiltroKey; hora: string | null }) => a.tipo === 'casamento' ? '00' : a.hora ?? '99:99'
+    return out.sort((a, b) => ordem(a).localeCompare(ordem(b))).map(i => ({ ...i, abrir: () => setSelected(i.sel) }))
   }
 
-  const hojeIso     = isoDe(today)
   // Dia mostrado na coluna da direita (hoje, até se escolher outro)
   const [diaSel, setDiaSel] = useState(hojeIso)
   const agendaSel = agendaDoDia(diaSel)
@@ -891,11 +886,142 @@ export default function CalendarClient({
       )
     : null
 
-  function irParaHoje() {
-    setViewYear(today.getFullYear())
-    setViewMonth(today.getMonth())
-    setDiaSel(hojeIso)
+  function irParaDia(iso: string) {
+    setDiaSel(iso)
+    setViewYear(Number(iso.slice(0, 4)))
+    setViewMonth(Number(iso.slice(5, 7)) - 1)
   }
+  const irParaHoje = () => irParaDia(hojeIso)
+
+  // ── Vista de mês ou de semana (a semana é a do dia escolhido) ──────────
+  const [vista, setVista] = useState<'mes' | 'semana'>('mes')
+  const somarDias = (iso: string, n: number) =>
+    isoDe(new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n))
+  const segunda = somarDias(diaSel, -((new Date(diaSel + 'T00:00:00').getDay() + 6) % 7))
+  const diasSemana = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i))
+  function andar(n: 1 | -1) {
+    if (vista === 'semana') irParaDia(somarDias(diaSel, 7 * n))
+    else if (n < 0) prevMonth()
+    else nextMonth()
+  }
+  // Na semana, escolher um mês ou ano salta para o primeiro dia dele
+  const diaUm = (ano: number, mes: number) => `${ano}-${String(mes + 1).padStart(2, '0')}-01`
+  function escolherMes(ano: number, mes: number) {
+    if (vista === 'semana') irParaDia(diaUm(ano, mes))
+    else { setViewYear(ano); setViewMonth(mes) }
+  }
+  function mudarVista(v: 'mes' | 'semana') {
+    // Passar à semana mantém o mês que se estava a ver
+    if (v === 'semana' && !diaSel.startsWith(prefixoMes)) setDiaSel(diaUm(viewYear, viewMonth))
+    setVista(v)
+  }
+
+  // ── Pesquisa ───────────────────────────────────────────────────────────
+  const pesquisaveis: Resultado[] = [
+    ...events.filter(e => e.data_evento).map(e => ({
+      key: `ev-${e.id}`, nome: e.cliente || e.referencia, tipo: [e.referencia, e.local].filter(Boolean).join(' · '),
+      cor: COR.casamento, data: e.data_evento!.slice(0, 10), procura: `${e.cliente} ${e.referencia} ${e.local ?? ''}`,
+    })),
+    ...preWeddings.map(p => ({ key: `pw-${p.id}`, nome: p.nomes, tipo: 'Pré-wedding', cor: COR.pw, data: p.data_evento.slice(0, 10), procura: `${p.nomes} ${p.referencia} ${p.local ?? ''}` })),
+    ...reunioes.map(r => ({ key: `re-${r.id}`, nome: r.nome, tipo: 'Reunião', cor: COR.reuniao, data: r.reuniao_data.slice(0, 10), procura: r.nome })),
+    ...tarefas.map(t => ({ key: `ta-${t.id}`, nome: t.titulo, tipo: 'Tarefa', cor: COR.tarefa, data: t.data_prazo.slice(0, 10), procura: t.titulo })),
+  ]
+
+  // ── Arrastar para remarcar (tarefas e reuniões do CRM) ─────────────────
+  // As marcações feitas pelos noivos no link não se arrastam: a hora foi escolhida por eles.
+  const arrastavel = (it: AgendaItem) =>
+    it.sel.kind === 'tarefa' || (it.sel.kind === 'reuniao' && (!it.sel.data.origem || it.sel.data.origem === 'crm'))
+  const pegado = useRef<AgendaItem | null>(null)
+  const [alvoDia, setAlvoDia] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<{ texto: string; anular?: () => void; avisar?: () => void } | null>(null)
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(null), 10000)
+    return () => clearTimeout(t)
+  }, [aviso])
+
+  type Momento = { data: string; hora: string | null }
+  type Remarcavel = Extract<SelectedItem, { kind: 'tarefa' | 'reuniao' }>
+  async function gravarData(sel: Remarcavel, de: Momento, para: Momento): Promise<boolean> {
+    const { id } = sel.data
+    const aplicar = ({ data, hora }: Momento) => {
+      if (sel.kind === 'tarefa') setTarefas(prev => prev.map(t => t.id === id ? { ...t, data_prazo: data, hora } : t))
+      else setReunioes(prev => prev.map(r => r.id === id ? { ...r, reuniao_data: data, reuniao_hora: hora } : r))
+    }
+    aplicar(para)
+    const res = await (sel.kind === 'tarefa'
+      ? fetch(`/api/tarefas/${id}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data_prazo: para.data, hora: para.hora }),
+        })
+      : fetch('/api/calendario-add/reuniao', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ crm_id: id, data: para.data, hora: para.hora, tipo: sel.data.reuniao_tipo, link: sel.data.reuniao_link, remarcar: true }),
+        })
+    ).catch(() => null)
+    if (!res?.ok) {
+      aplicar(de)
+      setAviso({ texto: 'Não foi possível remarcar. Ficou como estava.' })
+      return false
+    }
+    if (sel.kind === 'reuniao') {
+      fetch('/api/revalidate-photo', { method: 'POST' }).catch(() => {})
+      window.dispatchEvent(new CustomEvent('timeblocks-set-day', { detail: { day: para.data, resync: true } }))
+    }
+    startTransition(() => router.refresh())
+    return true
+  }
+
+  // hora: undefined mantém a que tinha; null = largado na linha "Dia"
+  async function largarEm(iso: string, hora?: string | null) {
+    const it = pegado.current
+    pegado.current = null
+    setAlvoDia(null)
+    if (!it || (it.sel.kind !== 'tarefa' && it.sel.kind !== 'reuniao')) return
+    const sel = it.sel
+    const antes: Momento = sel.kind === 'tarefa'
+      ? { data: sel.data.data_prazo.slice(0, 10), hora: sel.data.hora }
+      : { data: sel.data.reuniao_data.slice(0, 10), hora: sel.data.reuniao_hora }
+    let nova = hora === undefined ? antes.hora : hora
+    if (sel.kind === 'reuniao' && !nova) nova = antes.hora ?? '15:00'   // uma reunião tem sempre hora
+    if (iso === antes.data && (nova ?? '').slice(0, 5) === (antes.hora ?? '').slice(0, 5)) return
+    const depois: Momento = { data: iso, hora: nova }
+    setDiaSel(iso)
+    if (!await gravarData(sel, antes, depois)) { setDiaSel(antes.data); return }
+    const dia = new Date(iso + 'T00:00:00').toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })
+    let avisar: (() => void) | undefined
+    if (sel.kind === 'reuniao' && whatsappLink(sel.data.contato)) avisar = () => {
+      setReuniaoRemarcadaId(sel.data.id)
+      setSelected({ kind: 'reuniao', data: { ...sel.data, reuniao_data: iso, reuniao_hora: nova } })
+    }
+    if (sel.kind === 'tarefa' && dadosReuniaoTarefa(sel.data).tel) avisar = () => {
+      setReagendadaId(sel.data.id)
+      setSelected({ kind: 'tarefa', data: { ...sel.data, data_prazo: iso, hora: nova } })
+    }
+    setAviso({
+      texto: `${it.curto}: ${dia}${nova ? `, ${nova.slice(0, 5)}` : ''}`,
+      avisar,
+      anular: () => { setAviso(null); setDiaSel(antes.data); gravarData(sel, depois, antes) },
+    })
+  }
+
+  // Cartão de um item (célula do mês e linha "Dia" da semana)
+  const cartao = (it: AgendaItem) => (
+    <button key={it.key} title={it.alerta ? `${it.label}\n${it.alerta.texto}` : it.label} style={{ ['--c' as string]: COR[it.tipo] }}
+      draggable={arrastavel(it)}
+      onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.key); pegado.current = it }}
+      onDragEnd={() => { pegado.current = null; setAlvoDia(null) }}
+      onClick={e => { e.stopPropagation(); it.abrir() }}
+      className={`cal-it ${it.tipo} ${it.feito ? 'feito' : ''}`}>
+      <i />{it.hora && <em>{it.hora}</em>}<span>{it.curto}</span>
+      {it.alerta && <u className={it.alerta.nivel} aria-label={it.alerta.texto}>{it.alerta.nivel === 'falta' ? '!' : '?'}</u>}
+    </button>
+  )
+  const linhaAgenda = (it: AgendaItem) => (
+    <button key={it.key} onClick={it.abrir} className={`cal-ag ${it.feito ? 'feito' : ''}`} style={{ ['--c' as string]: COR[it.tipo] }}>
+      <i /><span>{it.label}{it.alerta && <small className={it.alerta.nivel}>{it.alerta.texto}</small>}</span>{it.hora && <em>{it.hora}</em>}
+    </button>
+  )
 
   // No telemóvel a fita dos meses desliza: trazer o mês escolhido para o centro
   const fitaRef = useRef<HTMLDivElement>(null)
@@ -912,8 +1038,8 @@ export default function CalendarClient({
       const alvo = e.target as HTMLElement | null
       if (alvo && (/^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName) || alvo.isContentEditable)) return
       if (selected || chooserDate || addTaskDate || reuniaoOpen || pwOpen || rlOpen) return
-      if (e.key === 'ArrowLeft') { e.preventDefault(); prevMonth() }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); nextMonth() }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); andar(-1) }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); andar(1) }
       else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); irParaHoje() }
     }
     window.addEventListener('keydown', onKey)
@@ -934,6 +1060,7 @@ export default function CalendarClient({
               <p>{contagensMes.casamento} {contagensMes.casamento === 1 ? 'casamento' : 'casamentos'} · <b>{MESES[viewMonth]}</b></p>
             </div>
           </div>
+          <Pesquisa itens={pesquisaveis} hoje={hojeIso} onEscolher={r => { setSoFalta(false); setFiltros({ casamento: true, pw: true, reuniao: true, tarefa: true }); irParaDia(r.data) }} />
           <div className="cv-sp" />
           <a href="/preparacao/demo?so=reuniao" target="_blank" rel="noopener noreferrer" className="cv-btn"
             title="Página onde os noivos marcam a reunião (cada casal recebe o link /preparacao/<id> na ficha do evento)">
@@ -945,7 +1072,7 @@ export default function CalendarClient({
             Disponibilidade
           </button>
           <div className="cal-google"><GoogleSyncButton /></div>
-          <button onClick={() => setChooserDate(diaSel)} className="cv-btn ouro">
+          <button onClick={() => marcarEm(diaSel)} className="cv-btn ouro">
             Nova marcação
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
           </button>
@@ -963,23 +1090,30 @@ export default function CalendarClient({
           {/* ── Mês ── */}
           <section className="cv-panel">
             <div className="cal-cab">
-              <div className="cal-titulo"><h2>{MESES[viewMonth]}</h2><span>{viewYear}</span></div>
+              <div className="cal-titulo">
+                <h2>{vista === 'mes' ? MESES[viewMonth] : `${Number(diasSemana[0].slice(8))} a ${Number(diasSemana[6].slice(8))} ${MESES[Number(diasSemana[6].slice(5, 7)) - 1].slice(0, 3).toLowerCase()}`}</h2>
+                <span>{vista === 'mes' ? viewYear : diasSemana[6].slice(0, 4)}</span>
+              </div>
               <div className="cv-sp" />
+              <div className="cal-vista" role="group" aria-label="Vista">
+                <button className={vista === 'mes' ? 'on' : ''} aria-pressed={vista === 'mes'} onClick={() => mudarVista('mes')}>Mês</button>
+                <button className={vista === 'semana' ? 'on' : ''} aria-pressed={vista === 'semana'} onClick={() => mudarVista('semana')}>Semana</button>
+              </div>
               <button onClick={irParaHoje} className="cal-hoje" title="Voltar a hoje (tecla H)">Hoje</button>
-              <button onClick={prevMonth} className="cal-nav" title="Mês anterior (seta esquerda)" aria-label="Mês anterior">‹</button>
-              <button onClick={nextMonth} className="cal-nav" title="Mês seguinte (seta direita)" aria-label="Mês seguinte">›</button>
+              <button onClick={() => andar(-1)} className="cal-nav" title="Anterior (seta esquerda)" aria-label="Anterior">‹</button>
+              <button onClick={() => andar(1)} className="cal-nav" title="Seguinte (seta direita)" aria-label="Seguinte">›</button>
             </div>
 
             <div className="cal-fita">
-              <button className="cal-ano" onClick={() => setViewYear(y => y - 1)}>‹ {viewYear - 1}</button>
+              <button className="cal-ano" onClick={() => escolherMes(viewYear - 1, viewMonth)}>‹ {viewYear - 1}</button>
               <div className="cal-meses" ref={fitaRef}>
                 {MESES.map((m, i) => (
-                  <button key={m} onClick={() => setViewMonth(i)} className={i === viewMonth ? 'on' : ''} aria-label={`${m}, ${monthCounts[i]} marcações`}>
+                  <button key={m} onClick={() => escolherMes(viewYear, i)} className={i === viewMonth ? 'on' : ''} aria-label={`${m}, ${monthCounts[i]} marcações`}>
                     {m.slice(0, 3)}<small>{monthCounts[i] || '·'}</small>
                   </button>
                 ))}
               </div>
-              <button className="cal-ano" onClick={() => setViewYear(y => y + 1)}>{viewYear + 1} ›</button>
+              <button className="cal-ano" onClick={() => escolherMes(viewYear + 1, viewMonth)}>{viewYear + 1} ›</button>
             </div>
 
             <div className="cal-filtros">
@@ -990,8 +1124,19 @@ export default function CalendarClient({
                   <i />{f.label}<b>{contagensMes[f.key]}</b>
                 </button>
               ))}
+              {(nFaltaMes > 0 || soFalta) && (
+                <button aria-pressed={soFalta} onClick={() => setSoFalta(v => !v)} className={`cal-falta ${soFalta ? 'on' : ''}`}
+                  title="Mostrar só os eventos sem a equipa completa">
+                  <u className="falta">!</u>Equipa em falta<b>{nFaltaMes}</b>
+                </button>
+              )}
             </div>
 
+            {vista === 'semana' ? (
+              <VistaSemana dias={diasSemana} hoje={hojeIso} diaSel={diaSel} agenda={iso => agendaDoDia(iso, soFalta)} cor={it => COR[it.tipo]} cartao={cartao}
+                onHora={(iso, hora) => { setDiaSel(iso); marcarEm(iso, hora) }} onDia={setDiaSel}
+                arrastavel={arrastavel} onPegar={it => { pegado.current = it }} aArrastar={() => !!pegado.current} onLargar={largarEm} />
+            ) : (<>
             <div className="cal-sem">
               {[1, 2, 3, 4, 5, 6, 0].map(d => <span key={d} className={d === 0 || d === 6 ? 'fds' : ''}>{DIAS_SEMANA[d]}</span>)}
             </div>
@@ -999,7 +1144,7 @@ export default function CalendarClient({
               {Array.from({ length: totalCells }, (_, i) => {
                 const d = new Date(viewYear, viewMonth, i - firstDay + 1)
                 const iso = isoDe(d)
-                const itens = agendaDoDia(iso)
+                const itens = agendaDoDia(iso, soFalta)
                 const visiveis = itens.length > 3 ? itens.slice(0, 2) : itens
                 const classes = [
                   'cal-dia',
@@ -1007,17 +1152,14 @@ export default function CalendarClient({
                   d.getMonth() !== viewMonth && 'fora',
                   iso === hojeIso && 'hoje',
                   iso === diaSel && 'sel',
+                  iso === alvoDia && 'alvo',
                 ].filter(Boolean).join(' ')
                 return (
-                  <div key={iso} className={classes} onClick={() => clicarDia(iso)}>
+                  <div key={iso} className={classes} onClick={() => clicarDia(iso)}
+                    onDragOver={e => { if (pegado.current) { e.preventDefault(); if (alvoDia !== iso) setAlvoDia(iso) } }}
+                    onDrop={e => { e.preventDefault(); largarEm(iso) }}>
                     <div className="cal-dia-h"><b>{d.getDate()}</b><span aria-hidden>+</span></div>
-                    {visiveis.map(it => (
-                      <button key={it.key} title={it.label} style={{ ['--c' as string]: COR[it.tipo] }}
-                        onClick={e => { e.stopPropagation(); setSelected(it.sel) }}
-                        className={`cal-it ${it.tipo} ${it.feito ? 'feito' : ''}`}>
-                        <i />{it.hora && <em>{it.hora}</em>}<span>{it.curto}</span>
-                      </button>
-                    ))}
+                    {visiveis.map(cartao)}
                     {itens.length > visiveis.length && (
                       <button className="cal-mais" onClick={e => { e.stopPropagation(); setDiaSel(iso) }}>+{itens.length - visiveis.length} mais</button>
                     )}
@@ -1028,7 +1170,11 @@ export default function CalendarClient({
                 )
               })}
             </div>
-            <p className="cal-nota">Clica num dia para criar tarefa, reunião ou pré-wedding.</p>
+            </>)}
+            <p className="cal-nota">
+              {vista === 'mes' ? 'Clica num dia para marcar.' : 'Clica numa hora para marcar.'} Arrasta tarefas e reuniões para as remarcar.
+              <u className="falta">!</u>falta equipa<u className="confirmar">?</u>equipa por confirmar
+            </p>
           </section>
 
           {/* ── Agenda ── */}
@@ -1040,15 +1186,11 @@ export default function CalendarClient({
                   <small>{new Date(diaSel + 'T00:00:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</small>
                   {diaSel !== hojeIso && <button className="cal-volta" onClick={() => setDiaSel(hojeIso)}>Ver hoje</button>}
                 </h3>
-                <button className="cal-nav" onClick={() => setChooserDate(diaSel)} title="Adicionar neste dia" aria-label="Adicionar neste dia">+</button>
+                <button className="cal-nav" onClick={() => marcarEm(diaSel)} title="Adicionar neste dia" aria-label="Adicionar neste dia">+</button>
               </div>
               {agendaSel.length === 0
                 ? <p className="cal-livre">Nada marcado neste dia.</p>
-                : agendaSel.map(it => (
-                  <button key={it.key} onClick={() => setSelected(it.sel)} className={`cal-ag ${it.feito ? 'feito' : ''}`} style={{ ['--c' as string]: COR[it.tipo] }}>
-                    <i /><span>{it.label}</span>{it.hora && <em>{it.hora}</em>}
-                  </button>
-                ))}
+                : agendaSel.map(linhaAgenda)}
             </section>
 
             {proximoCasamento && (
@@ -1065,11 +1207,7 @@ export default function CalendarClient({
                   {proximosDias.map(dia => [
                     <b key={dia.iso}><small>{DIAS_SEMANA[new Date(dia.iso + 'T00:00:00').getDay()]}</small>{Number(dia.iso.slice(8, 10))}</b>,
                     <div key={`${dia.iso}-i`}>
-                      {dia.itens.map(it => (
-                        <button key={it.key} onClick={() => setSelected(it.sel)} className={`cal-ag ${it.feito ? 'feito' : ''}`} style={{ ['--c' as string]: COR[it.tipo] }}>
-                          <i /><span>{it.label}</span>{it.hora && <em>{it.hora}</em>}
-                        </button>
-                      ))}
+                      {dia.itens.map(linhaAgenda)}
                     </div>,
                   ])}
                 </div>
@@ -1083,6 +1221,14 @@ export default function CalendarClient({
       </div>
 
 
+      {aviso && (
+        <div className="cal-aviso" role="status">
+          <span>{aviso.texto}</span>
+          {aviso.avisar && <button onClick={() => { aviso.avisar!(); setAviso(null) }}>Avisar no WhatsApp</button>}
+          {aviso.anular && <button onClick={aviso.anular}>Anular</button>}
+        </div>
+      )}
+
       {/* Modal */}
       {selected && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center p-4"
@@ -1092,11 +1238,7 @@ export default function CalendarClient({
               border: `1px solid ${
                 selected.kind === 'pw'      ? 'rgba(217,154,124,0.25)' :
                 selected.kind === 'reuniao' ? 'rgba(147,177,203,0.30)' :
-                selected.kind === 'team'    ? (
-                  selected.data.status === 'indisponivel'
-                    ? 'rgba(239,68,68,0.25)'
-                    : TIPO_COLORS[selected.data.tipo].border
-                ) : 'rgba(216,190,147,0.2)'
+                'rgba(216,190,147,0.2)'
               }`
             }}
             onClick={e => e.stopPropagation()}>
@@ -1109,8 +1251,10 @@ export default function CalendarClient({
                   {selected.data.data_evento && <Row label="Data">{fmtDate(selected.data.data_evento)}</Row>}
                   {selected.data.local && <Row label="Local">{selected.data.local}</Row>}
                   {selected.data.tipo_evento?.length > 0 && <Row label="Tipo">{selected.data.tipo_evento.join(', ')}</Row>}
-                  {selected.data.fotografo?.length > 0 && <Row label="Foto">{selected.data.fotografo.join(', ')}</Row>}
-                  {selected.data.videografo?.length > 0 && <Row label="Vídeo">{selected.data.videografo.join(', ')}</Row>}
+                  {selected.data.equipa.fotografos.length > 0 && <Row label="Foto">{selected.data.equipa.fotografos.join(', ')}</Row>}
+                  {selected.data.equipa.videografos.length > 0 && <Row label="Vídeo">{selected.data.equipa.videografos.join(', ')}</Row>}
+                  {selected.data.equipa.confirmados.length > 0 && <Row label="Confirmou">{selected.data.equipa.confirmados.join(', ')}</Row>}
+                  {alertaEquipa(selected.data, hojeIso) && <Row label="Equipa"><span style={{ color: '#e3a090' }}>{alertaEquipa(selected.data, hojeIso)!.texto}</span></Row>}
                 </div>
                 <ModalActions>
                   <Link href={`/eventos-2026/${selected.data.id}`}
@@ -1401,42 +1545,6 @@ export default function CalendarClient({
               )
             })()}
 
-            {selected.kind === 'team' && (() => {
-              const t = selected.data
-              const isIndis = t.status === 'indisponivel'
-              const c = isIndis
-                ? { text: '#7D6A45', border: 'rgba(239,68,68,0.30)', bg: 'rgba(239,68,68,0.10)' }
-                : { text: TIPO_COLORS[t.tipo].text, border: TIPO_COLORS[t.tipo].border, bg: TIPO_COLORS[t.tipo].bg }
-              const tipoLabel = t.tipo === 'confirmacao' ? 'CONFIRMAÇÃO DE PRESENÇA'
-                : t.tipo === 'edicao_fotos'  ? 'EDIÇÃO DE FOTOS'
-                : t.tipo === 'edicao_album'  ? 'EDIÇÃO DE ÁLBUM'
-                : 'EDIÇÃO DE VÍDEO'
-              return (
-                <>
-                  <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: c.text + '80' }}>
-                    {tipoLabel}
-                  </div>
-                  <h2 className="text-xl font-light text-white tracking-wide mb-1">{t.freelancer_nome}</h2>
-                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs mb-4"
-                    style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text }}>
-                    {isIndis ? '✕ Indisponível' : '✓ Confirmado'}
-                  </div>
-                  <div className="space-y-2 mb-6">
-                    <Row label="Confirmou em">{fmtDate(t.data_calendar)}</Row>
-                    <Row label="Data evento">{fmtDate(t.data_evento)}</Row>
-                    {t.local && <Row label="Local">{t.local}</Row>}
-                  </div>
-                  <ModalActions>
-                    <Link href="/freelancers"
-                      className="flex-1 text-center py-2.5 rounded-xl text-sm tracking-wider transition-colors"
-                      style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text }}>
-                      Ver Equipa
-                    </Link>
-                    <CloseBtn onClose={() => setSelected(null)} />
-                  </ModalActions>
-                </>
-              )
-            })()}
           </div>
         </div>
       )}
