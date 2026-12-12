@@ -39,8 +39,12 @@
 .mv-hora time{display:block;margin-left:-.045em;font-size:clamp(110px,12.6vw,230px);font-weight:300;letter-spacing:-.06em;line-height:.9;text-shadow:0 4px 50px rgba(8,6,4,.4)}
 .mv-dia{margin-top:22px;font-size:clamp(20px,1.7vw,28px);font-weight:500}
 .mv-dia::first-letter{text-transform:uppercase}
-.mv-tempo{margin-top:8px;font-size:clamp(16px,1.15vw,19px);color:var(--tx2)}
-.mv-tempo b{font-weight:600;color:var(--ouro)}
+.mv-tempo{display:flex;align-items:center;gap:14px;min-height:66px;margin-top:22px}
+.mv-tempo>svg{flex-shrink:0}
+.mv-tempo b{font-size:clamp(46px,3.7vw,62px);font-weight:400;letter-spacing:-.05em;line-height:1}
+.mv-tempo p{padding-left:18px;border-left:1px solid rgba(255,255,255,.18);font-size:14.5px;line-height:1.5;color:var(--tx2)}
+.mv-tempo p span{display:block;font-weight:500;color:var(--tx)}
+.mv-tempo p span::first-letter{text-transform:uppercase}
 
 /* ── setores ── */
 .mv-setores{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -55,6 +59,8 @@
 .mv-txt{display:block;min-width:0;padding-right:58px}
 .mv-txt b{display:block;font-size:clamp(21px,1.6vw,27px);font-weight:600;letter-spacing:-.02em}
 .mv-txt small{display:block;margin-top:4px;font-size:14px;color:var(--tx2)}
+/* ponto dourado: há leads por contactar neste setor */
+.mv-setores em{position:absolute;top:24px;right:26px;width:12px;height:12px;border-radius:50%;background:var(--grad);box-shadow:0 0 0 5px rgba(216,190,147,.16),0 0 18px rgba(216,190,147,.55)}
 .mv-setores i{position:absolute;right:24px;bottom:25px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--tx2);background:rgba(255,255,255,.08);transition:.3s}
 .mv-setores a.on i{color:#1a140c;background:var(--grad)}
 
@@ -70,6 +76,7 @@
   .mv-setores a.on{transform:none}
   .mv-logo{width:84px;height:60px;flex-shrink:0}
   .mv-setores i{top:50%;bottom:auto;margin-top:-23px}
+  .mv-setores em{top:50%;right:88px;margin-top:-6px}
 }
 @media (max-width:640px){
   .mv{padding:16px 16px 20px}
@@ -83,6 +90,11 @@
   .mv-logo{width:66px;height:50px}
   .mv-txt b{font-size:18px}
   .mv-txt small{margin-top:2px;font-size:13px}
+  .mv-tempo{gap:10px;min-height:58px;margin-top:10px}
+  .mv-tempo>svg{width:44px;height:44px}
+  .mv-tempo b{font-size:40px}
+  .mv-tempo p{padding-left:12px;font-size:12.5px;line-height:1.45}
+  .mv-setores em{right:74px}
   .mv-setores i{right:16px;width:40px;height:40px;margin-top:-20px}
 }
 @media (max-height:780px) and (min-width:1101px){
@@ -90,6 +102,7 @@
   .mv-hora{padding:10px 0 18px}
   .mv-hora time{font-size:clamp(100px,11.5vw,180px)}
   .mv-dia{margin-top:14px}
+  .mv-tempo{margin-top:12px}
   .mv-setores a{padding:18px 22px}
   .mv-logo{width:112px;height:68px}
 }
