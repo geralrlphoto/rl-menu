@@ -5,8 +5,9 @@ import sharp from 'sharp'
 export const runtime = 'nodejs'
 
 // Foto do membro do staff para o chat do Atendimento (pública, como /api/staff/cartao).
+// Um dia em cache, para uma foto trocada em /staff aparecer depressa no chat.
 // Pequena (96 px, WebP) e guardada na CDN da Vercel: o Supabase só é lido quando a cache expira.
-const CACHE = 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800'
+const CACHE = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

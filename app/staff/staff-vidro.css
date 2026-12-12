@@ -1,0 +1,134 @@
+/* Gestão › Staff: base em crm-vidro.css (.crm-v .ft); aqui só o que é próprio */
+.stf .cv-panel{background:rgba(15,12,9,.86)}
+.stf .cv-wrap{z-index:auto}
+.stf :where(button,select,input){font:inherit;color:inherit}
+.stf :is(a,button,select,input):focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+.stf .ft-hero{padding:clamp(40px,9vh,96px) 0 clamp(30px,6vh,64px) 4px}
+.stf .ft-hero p{font-size:15.5px;color:rgba(243,237,226,.8)}
+.stf .cv-btn{font-size:13px;letter-spacing:0;white-space:nowrap}
+.stf .st-vazio{padding:26px;font-size:14px;color:var(--tx2)}
+.stf .st-erro{margin-bottom:14px;padding:12px 16px;border-radius:14px;font-size:14px;color:#e3a090;background:rgba(40,18,13,.94);border:1px solid rgba(227,160,144,.35)}
+.stf .st-aviso{position:fixed;z-index:60;left:50%;bottom:26px;translate:-50% 20px;padding:13px 20px;border-radius:16px;font-size:14px;font-weight:500;color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);opacity:0;pointer-events:none;transition:.25s}
+.stf .st-aviso.on{opacity:1;translate:-50% 0}
+.stf .st-foto{flex-shrink:0;display:grid;place-items:center;overflow:hidden;border-radius:50%;font-weight:600;color:var(--ouro);background:#1c160f;box-shadow:0 0 0 1.5px rgba(216,190,147,.55)}
+.stf .st-foto img{width:100%;height:100%;object-fit:cover}
+
+/* pessoas */
+.stf .st-pessoas{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:14px}
+.stf .st-pessoas button{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;padding:20px;text-align:left;cursor:pointer;transition:border-color .2s}
+.stf .st-pessoas button:hover{border-color:rgba(216,190,147,.55)}
+.stf .st-quem b{display:block;font-size:17.5px;font-weight:600;line-height:1.25}
+.stf .st-quem small{display:block;margin-top:5px;font-size:13px;color:var(--ouro)}
+.stf .st-dados{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:14px;border-top:1px solid var(--linha);font-size:13px;color:var(--tx2)}
+.stf .st-dados b{font-size:16px;font-weight:600;color:var(--tx)}
+.stf .pausa>:not(em){opacity:.5}
+.stf .pausa em{position:absolute;top:14px;right:14px;padding:4px 10px;border-radius:20px;font-style:normal;font-size:12px;color:var(--ouro);border:1px solid rgba(216,190,147,.4)}
+
+.stf .st-duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.stf .st-duas .cv-panel{padding:20px 22px}
+.stf .st-bem{margin-top:10px;font-size:14px;line-height:1.55;color:var(--tx2)}
+.stf .st-falta{margin-top:8px;list-style:none}
+.stf .st-falta li{display:flex;align-items:center;gap:16px;padding:13px 0;border-top:1px solid var(--linha)}
+.stf .st-falta li:first-child{border-top:0}
+.stf .st-falta div{flex:1;min-width:0}
+.stf .st-falta b{display:block;font-size:14.5px;font-weight:600;line-height:1.35}
+.stf .st-falta small{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:var(--tx2)}
+.stf .st-falta .cv-btn{height:42px;padding:0 15px}
+
+.stf select,.stf .st-campo input{min-height:42px;border-radius:13px;font-size:13.5px;color:var(--tx);background-color:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color-scheme:dark}
+.stf select{appearance:none;max-width:100%;padding:0 34px 0 13px;cursor:pointer;text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23d8be93' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.stf select:hover{border-color:rgba(216,190,147,.5)}
+.stf select:disabled{opacity:.6;cursor:wait}
+.stf option{background:#17120d;color:var(--tx)}
+
+/* quem assina cada email */
+.stf .st-cab{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin:34px 4px 12px}
+.stf .st-cab span{font-size:13.5px;color:var(--tx2)}
+.stf .st-grupos{columns:2;column-gap:14px}
+.stf .st-grupos section{break-inside:avoid;margin-bottom:14px;padding:18px 22px 10px}
+.stf .st-grupos h3{margin-bottom:6px;font-size:16px;font-weight:600}
+.stf .st-grupos ul{list-style:none}
+.stf .st-grupos li{display:flex;align-items:center;gap:13px;padding:9px 0;border-top:1px solid var(--linha)}
+.stf .st-grupos label{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.stf .st-grupos label span{min-width:0;font-size:14px;line-height:1.35}
+.stf .st-grupos select{flex:0 0 260px;width:260px}
+.stf .st-grupos .sem .st-foto{background:none;box-shadow:none;border:1.5px dashed rgba(243,237,226,.35)}
+.stf .st-grupos .sem select{color:#e3c27a;border-color:rgba(227,194,122,.45)}
+.stf .cv-sq{margin:0;width:42px;height:42px;border-radius:13px;cursor:pointer}
+
+/* janelas */
+.stf .st-janela{margin:auto;padding:0;max-width:none;max-height:none;flex-direction:column;overflow:hidden;border-radius:26px;color:var(--tx);background:#14100b;border:1px solid rgba(216,190,147,.28);box-shadow:0 40px 100px -20px #000}
+.stf .st-janela[open]{display:flex}
+.stf .st-janela::backdrop{background:rgba(6,4,2,.8)}
+.stf .st-janela>header{display:flex;align-items:center;gap:14px;padding:18px 20px 16px 26px;border-bottom:1px solid var(--linha)}
+.stf .st-janela>header h2{flex:1;min-width:0;font-size:20px;font-weight:600}
+.stf .st-editor{width:min(1040px,94vw);height:min(760px,90dvh)}
+.stf .st-email{width:min(660px,94vw);height:min(900px,92dvh)}
+.stf .st-email iframe{flex:1;width:100%;border:0;background:#0b0b0b}
+.stf .st-nota{padding:12px 26px;font-size:13px;color:var(--tx2)}
+.stf .st-janela>.st-erro{margin:0 20px 12px}
+.stf .st-corpo{flex:1;min-height:0;display:grid;grid-template-columns:320px minmax(0,1fr)}
+.stf .st-ficha{overflow-y:auto;padding:22px 24px;border-right:1px solid var(--linha)}
+.stf .st-vista{display:flex;flex-direction:column;align-items:center;padding:16px 14px 20px;border-radius:20px;text-align:center;background:#0b0b0b;border:1px solid var(--linha)}
+.stf .st-vista small{margin-bottom:14px;font-size:12.5px;color:var(--tx2)}
+.stf .st-vista b{margin-top:14px;font-size:18px;font-weight:600}
+.stf .st-vista>span:last-child{margin-top:4px;font-size:13px;color:var(--ouro)}
+.stf .st-fotos{display:flex;gap:8px;margin:12px 0 18px}
+.stf .st-fotos label{position:relative;flex:1;justify-content:center;cursor:pointer}
+.stf .st-fotos label:focus-within{outline:2px solid var(--ouro);outline-offset:2px}
+.stf .st-fotos input{position:absolute;width:1px;height:1px;opacity:0}
+.stf .st-campo{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;font-size:13px;color:var(--tx2)}
+.stf .st-campo input{width:100%;min-height:46px;padding:0 14px;font-size:15px}
+.stf .st-campo input::placeholder{color:rgba(243,237,226,.45)}
+.stf .st-ativo{display:flex;gap:14px;align-items:flex-start;margin-top:18px;cursor:pointer}
+.stf .st-ativo b{display:block;font-size:14px;font-weight:600}
+.stf .st-ativo small{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:var(--tx2)}
+.stf .st-ativo input{appearance:none;flex-shrink:0;position:relative;width:46px;height:27px;border-radius:14px;background:rgba(255,255,255,.14);cursor:pointer;transition:.2s}
+.stf .st-ativo input::after{content:"";position:absolute;top:4px;left:4px;width:19px;height:19px;border-radius:50%;background:#f3ede2;transition:.2s}
+.stf .st-ativo input:checked{background:var(--ouro)}
+.stf .st-ativo input:checked::after{translate:19px 0;background:#1a140c}
+.stf .st-emails{overflow-y:auto;padding:22px 26px}
+.stf .st-emails h3{font-size:16px;font-weight:600}
+.stf .st-emails h3 span{margin-left:6px;color:var(--ouro)}
+.stf .st-emails>p{margin:5px 0 16px;font-size:13px;line-height:1.5;color:var(--tx2)}
+.stf fieldset{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin-bottom:12px;padding:46px 18px 10px;border-radius:18px;background:var(--tile);border:1px solid var(--linha)}
+.stf legend{position:absolute;top:14px;left:18px;font-size:14px;font-weight:600}
+.stf fieldset button{position:absolute;top:8px;right:10px;padding:7px 10px;font-size:13px;color:var(--ouro);background:none;border:0;cursor:pointer}
+.stf fieldset button:hover{text-decoration:underline;text-underline-offset:4px}
+.stf fieldset label{display:flex;gap:11px;align-items:flex-start;padding:9px 0;font-size:14px;line-height:1.35;cursor:pointer}
+.stf fieldset label small{display:block;margin-top:2px;font-size:12.5px;color:var(--tx2)}
+.stf fieldset input{flex-shrink:0;width:18px;height:18px;margin-top:1px;accent-color:#d8be93;color-scheme:dark}
+.stf .st-janela footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 20px;border-top:1px solid var(--linha)}
+.stf .st-mau{color:#e3a090}
+.stf .st-mau:hover{border-color:rgba(227,160,144,.6)}
+.stf .st-apagar p{font-size:14px;font-weight:600}
+.stf .st-apagar label{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--tx2)}
+.stf .cv-btn:disabled{opacity:.5;cursor:wait}
+
+@media (max-width:1250px){.stf .st-grupos{columns:1}}
+@media (max-width:900px){
+  .stf .st-duas{grid-template-columns:minmax(0,1fr)}
+  .stf .st-editor{height:92dvh}
+  .stf .st-corpo{display:block;overflow-y:auto}
+  .stf .st-ficha{border-right:0;border-bottom:1px solid var(--linha)}
+  .stf :is(.st-ficha,.st-emails){overflow:visible}
+}
+@media (max-width:640px){
+  .stf .st-pessoas{grid-template-columns:minmax(0,1fr)}
+  .stf .st-duas .cv-panel{padding:18px 16px}
+  .stf .st-falta li{flex-wrap:wrap}
+  .stf .st-falta div{flex-basis:100%}
+  .stf .st-falta li>:is(select,.cv-btn){flex:1;height:46px;justify-content:center}
+  .stf .st-grupos section{padding:16px 14px 6px}
+  .stf .st-grupos label{flex-direction:column;align-items:stretch;gap:7px}
+  .stf .st-grupos select{flex:none;width:100%}
+  .stf :is(select,.st-campo input){font-size:16px;min-height:46px}
+  .stf .st-janela{width:100vw;height:100dvh;border-radius:0;border:0}
+  .stf .st-janela>header{padding:14px 14px 14px 18px}
+  .stf :is(.st-ficha,.st-emails){padding:18px}
+  .stf fieldset{grid-template-columns:minmax(0,1fr)}
+  .stf fieldset label{padding:11px 0}
+  .stf .st-nota{padding:10px 18px}
+  .stf .st-aviso{width:calc(100vw - 28px);text-align:center}
+}

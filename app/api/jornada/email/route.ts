@@ -3,6 +3,7 @@ import { buildPortalEmailV2 } from '@/lib/portalEmail'
 import { buildTicketHtml } from '@/lib/ticket-html'
 import { buildTicketEditorHtml, buildTicketAprovacaoHtml, prazoVideo } from '@/lib/ticket-editor-html'
 import { buildTicketFilmeHtml, type PassoFilme } from '@/lib/ticket-filme-html'
+import { TICKETS_FOTO, buildTicketFotosHtml, type TicketFoto } from '@/lib/ticketFotos'
 import { cardPagamento } from '@/lib/pagamentoEmail'
 import { ENTREGAS, buildEntregaEmailHtml, type TipoEntrega } from '@/lib/entregaEmail'
 import {
@@ -17,7 +18,7 @@ import {
 
 // Pré-visualização real dos emails ao cliente no mapa da jornada (/crm/follow-up).
 // Usa as mesmas funções de HTML que as rotas de envio, com um casal fictício.
-// GET ?k=<chave>  (portal | ticket | ticket-editor | ticket-aprovacao | filme-<passo> | pagamento | entrega-<tipo> | fl-<tipo> | recuperar | dados-recebidos | nova-lead)
+// GET ?k=<chave>  (portal | ticket | ticket-editor | ticket-aprovacao | filme-<passo> | pagamento | entrega-<tipo> | fotos-<tipo> | fl-<tipo> | recuperar | dados-recebidos | nova-lead)
 // Os emails aos noivos usam todos o bilhete (lib/bilheteNoivos.ts).
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://portal.rlphotovideo.pt'
@@ -58,6 +59,13 @@ function html(k: string): string | null {
     const t = k.slice(8)
     return Object.hasOwn(ENTREGAS, t)
       ? buildEntregaEmailHtml(t as TipoEntrega, { nomes: NOMES, url: `${SITE}/login-noivos`, data: '2027-06-12', local: 'Quinta de Exemplo', referencia: 'CAS_000_27_RL' })
+      : null
+  }
+  // Emails do Departamento de Fotografia (fotos-sneakpeek, fotos-recebida, fotos-lembrete30…)
+  if (k.startsWith('fotos-')) {
+    const t = k.slice(6)
+    return Object.hasOwn(TICKETS_FOTO, t)
+      ? buildTicketFotosHtml(t as TicketFoto, { nomes: NOMES, data: '2027-06-12', local: 'Quinta de Exemplo', referencia: 'CAS_000_27_RL', url: `${SITE}/login-noivos` })
       : null
   }
   // Equipa: card da equipa (lib/cardEquipa.ts) com um membro fictício
