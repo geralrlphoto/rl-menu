@@ -13,6 +13,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import '../crm/crm-vidro.css'
+import '../financas-gerais/[ano]/graficos.css'
 import './account-manager.css'
 import { Agenda, Editores, Leads, Objetivos, Prazos, atrasado, plural, quando } from './Graficos'
 import FecharDia, { PEDIDO_FECHO } from './FecharDia'
@@ -366,14 +367,11 @@ export default function AccountManagerClient() {
 
           <Melhoramentos recarregar={aCarregar} />
 
-          <section className="cv-panel am-bloco">
-            <div className="cv-ph"><h2>Prazos por fase</h2><span className="cv-sub">trabalhos em aberto</span></div>
-            <div className="am-dois">
-              <Prazos titulo="Fotografia" projetos={d.departamentos.fotografia.aFazer} href="/edicao-fotografia" />
-              <Prazos titulo="Vídeo" projetos={d.departamentos.video.aFazer} href="/edicao-video" />
-            </div>
-          </section>
-          <div className="ft-duas"><Leads d={d} /><Objetivos d={d} /></div>
+          <div className="fg-topo"><Leads d={d} /><Objetivos d={d} /></div>
+          <div className="cv-duas am-bloco">
+            <Prazos titulo="Prazos da fotografia" projetos={d.departamentos.fotografia.aFazer} href="/edicao-fotografia" />
+            <Prazos titulo="Prazos do vídeo" projetos={d.departamentos.video.aFazer} href="/edicao-video" />
+          </div>
           <div className="ft-duas"><Editores editores={d.editores} hoje={d.hoje} /><Agenda d={d} /></div>
 
           <section id="assuntos" className="am-assuntos">

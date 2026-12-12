@@ -1,0 +1,89 @@
+/* Gráficos e blocos partilhados: Finanças Gerais e Account Manager (componentes em Graficos.tsx) */
+.crm-v .fg-ph{align-items:flex-start;justify-content:space-between}
+.crm-v .fg-ph p{margin-top:5px;font-size:12px;line-height:1.45;color:var(--tx2)}
+.crm-v .fg-topo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:stretch}
+.crm-v .fg-topo>.cv-panel{display:flex;flex-direction:column}
+.crm-v .fg-lado{display:flex;flex-direction:column;gap:14px;min-width:0}
+.crm-v .fg-quatro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
+.crm-v .fg-quatro .cv-tile{display:flex;flex-direction:column;overflow:hidden}
+.crm-v .fg-v{margin:7px 0 12px}
+.crm-v .fg-v b{font-size:23px;font-weight:600;line-height:1;white-space:nowrap}
+
+/* barras em pílula */
+.crm-v .fg-barras{display:flex;gap:8px;flex:1;min-height:270px;padding-top:8px}
+.crm-v .fg-eixo{position:relative;width:38px;flex-shrink:0;margin-bottom:24px}
+.crm-v .fg-eixo span{position:absolute;left:0;transform:translateY(50%);font-size:11px;color:var(--tx3)}
+.crm-v .fg-barras ul{position:relative;flex:1;min-width:0;display:flex;list-style:none;margin:0;padding:0}
+.crm-v .fg-barras li{position:relative;flex:1;min-width:0;display:flex}
+.crm-v .fg-barras li button{flex:1;min-width:0;display:flex;flex-direction:column;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;border-radius:12px}
+.crm-v .fg-barras li button:focus-visible{outline:2px solid var(--ouro)}
+.crm-v .fg-col{flex:1;display:flex;justify-content:center;gap:4px}
+.crm-v .fg-trilho{position:relative;width:min(20px,62%);border-radius:10px;background:rgba(255,255,255,.045);transition:background .2s}
+.crm-v .duas .fg-trilho{width:min(16px,42%)}
+.crm-v .fg-barras li:hover .fg-trilho{background:rgba(255,255,255,.1)}
+.crm-v .fg-trilho i{position:absolute;left:0;right:0;min-height:6px;border-radius:10px;opacity:.6;transform-origin:bottom;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 45%,#fff),color-mix(in srgb,var(--c) 60%,#4b4339));animation:fgSobe .7s cubic-bezier(.2,.85,.25,1) both}
+.crm-v .fg-trilho i.acesa{opacity:1;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 60%,#fff),var(--c));box-shadow:0 0 20px -4px var(--c)}
+.crm-v .fg-trilho i.antes{opacity:1;background:rgba(243,237,226,.26)}
+@keyframes fgSobe{from{transform:scaleY(0)}}
+.crm-v .fg-barras small{height:24px;display:grid;place-items:end center;font-size:11px;color:var(--tx2)}
+.crm-v .fg-barras li:hover small{color:var(--tx)}
+.crm-v .fg-barras hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:1px solid rgba(255,255,255,.22);pointer-events:none}
+.crm-v .fg-barras hr.meta{border-top:1px dashed var(--ouro);opacity:.75}
+.crm-v .fg-dica{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);min-width:165px;padding:10px 13px;border-radius:13px;pointer-events:none;opacity:0;transition:opacity .15s;
+  background:rgba(17,14,10,.96);border:1px solid rgba(216,190,147,.3);box-shadow:0 14px 34px rgba(0,0,0,.55);font-size:12px}
+.crm-v li.esq .fg-dica{left:80%;transform:none}
+.crm-v li.dir .fg-dica{left:auto;right:80%;transform:none}
+.crm-v .fg-barras li:hover .fg-dica,.crm-v .fg-barras li:focus-within .fg-dica{opacity:1}
+.crm-v .fg-dica b{display:block;margin-bottom:5px;font-weight:600;color:var(--ouro)}
+.crm-v .fg-dica p{display:flex;justify-content:space-between;gap:16px;line-height:1.7;white-space:nowrap}
+.crm-v .fg-dica span{color:var(--tx2)}
+
+/* arcos */
+.crm-v .fg-arcos{display:flex;align-items:center;justify-content:center;gap:clamp(18px,3vw,52px);padding:4px 0}
+.crm-v .fg-arcos svg{width:min(240px,46%);flex-shrink:0}
+.crm-v .fg-arcos text{font-size:20px;font-weight:600;fill:var(--tx)}
+.crm-v .fg-arcos text.u,.crm-v .fg-anel text.u{font-size:7.5px;font-weight:500;letter-spacing:.14em;fill:var(--tx2)}
+.crm-v .fg-arco{animation:fgArco .9s cubic-bezier(.2,.85,.25,1) both}
+@keyframes fgArco{from{stroke-dasharray:0 var(--v)}}
+.crm-v .fg-arcos ul{list-style:none;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:9px}
+.crm-v .fg-arcos li span{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm-v .fg-arcos li i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.crm-v .fg-arcos li b{display:block;margin-top:1px;font-size:20px;font-weight:600;line-height:1.2;white-space:nowrap}
+.crm-v .fg-arcos li small{margin-left:9px;font-size:12px;font-weight:500;color:var(--tx2)}
+
+/* linha, pontos e meio anel */
+.crm-v .fg-linha{position:relative;margin:auto -14px -13px}
+.crm-v .cv-panel>.fg-linha{margin:auto 0 0}
+.crm-v .fg-linha svg{width:100%;height:100%;display:block;overflow:visible}
+.crm-v .fg-linha>i{position:absolute;width:11px;height:11px;margin:-5.5px;border-radius:50%;border:2px solid #17130e;box-shadow:0 0 0 3px rgba(216,190,147,.25)}
+.crm-v .fg-zonas{position:absolute;inset:0;display:flex}
+.crm-v .fg-zonas span{flex:1}
+.crm-v .cv-tile>.fg-linha:has(>i){margin:auto 0 0}
+.crm-v .fg-meses{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--tx2)}
+.crm-v .fg-pontos{list-style:none;margin:auto 0 0;padding:14px 0 0;height:72px;display:flex;align-items:flex-end}
+.crm-v .fg-pontos li{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.crm-v .fg-pontos i{position:relative;width:2px;border-radius:2px;background:rgba(243,237,226,.35)}
+.crm-v .fg-pontos i::before{content:"";position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:#f3ede2}
+.crm-v .fg-pontos .max i,.crm-v .fg-pontos .max i::before{background:var(--c)}
+.crm-v .fg-pontos .max i::before{box-shadow:0 0 10px var(--c)}
+.crm-v .fg-pontos em{position:absolute;right:9px;top:-9px;font-style:normal;font-size:11px;font-weight:600;white-space:nowrap;color:var(--c);text-shadow:0 0 6px #17130e,0 0 6px #17130e}
+.crm-v .fg-anel{margin:auto 0 -4px;display:grid;place-items:center}
+.crm-v .fg-anel svg{width:100%;max-width:200px;overflow:visible}
+.crm-v .fg-anel text{font-size:30px;font-weight:600;fill:var(--tx)}
+.crm-v .fg-anel text.u{font-size:10px;letter-spacing:0}
+
+@media (prefers-reduced-motion:reduce){.crm-v :is(.fg-trilho i,.fg-arco){animation:none}}
+@media (max-width:1100px){
+  .crm-v .fg-topo{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .crm-v .fg-barras{gap:2px}
+  .crm-v .fg-eixo{width:32px}
+  .crm-v .fg-barras small{font-size:10px}
+  .crm-v .fg-arcos{gap:16px}
+  .crm-v .fg-arcos li b{font-size:17px}
+  .crm-v .fg-arcos li small{margin-left:6px}
+  .crm-v .fg-quatro .cv-tile{padding:12px}
+  .crm-v .fg-v b{font-size:19px}
+}

@@ -10,6 +10,7 @@ import RailCrm from '../../crm/RailCrm'
 import { CAPA_FINANCAS } from '../../secao/[id]/menusVidro'
 import '../../crm/crm-vidro.css'
 import '../../secao/[id]/menu-vidro.css'
+import './graficos.css'
 import './fin-rl.css'
 import CustoProdutora, { DEFAULT_FIXOS, pickFixos, type FixosCfg, type CasamentoVideo } from './CustoProdutora'
 

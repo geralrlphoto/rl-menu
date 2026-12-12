@@ -16,7 +16,7 @@ export const curto = (n: number) =>
 /* ── Barras em pílula ── */
 export type Barra = { l: string; v: number; antes?: number; dica: [nome: string, valor: string][] }
 
-export function Barras({ dados, cor = COR_REC, corNeg = COR_DESP, meta = 0, realce, onClick, nome }: {
+export function Barras({ dados, cor = COR_REC, corNeg = COR_DESP, meta = 0, realce, onClick, nome, inteiros }: {
   dados: Barra[]
   cor?: string
   corNeg?: string
@@ -24,11 +24,12 @@ export function Barras({ dados, cor = COR_REC, corNeg = COR_DESP, meta = 0, real
   realce?: number            // barra acesa (por omissão, a maior)
   onClick?: (i: number) => void
   nome: string
+  inteiros?: boolean         // contagens: o eixo não usa meias unidades
 }) {
   const valores = dados.flatMap(d => [d.v, d.antes ?? 0])
   const alto = Math.max(1, meta, ...valores), baixo = Math.min(0, ...valores)
-  const bruto = (alto - baixo) / 5, casa = 10 ** Math.floor(Math.log10(bruto))
-  const passo = [1, 2, 2.5, 5, 10].map(x => x * casa).find(x => x >= bruto)!
+  const bruto = Math.max(inteiros ? 1 : 0, (alto - baixo) / 5), casa = 10 ** Math.floor(Math.log10(bruto))
+  const passo = (inteiros ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map(x => x * casa).find(x => x >= bruto)!
   const max = Math.ceil(alto / passo) * passo, min = Math.floor(baixo / passo) * passo
   const alt = (v: number) => (v - min) / (max - min) * 100
   const eixo = Array.from({ length: Math.round((max - min) / passo) + 1 }, (_, i) => min + i * passo)
@@ -65,7 +66,13 @@ export function Barras({ dados, cor = COR_REC, corNeg = COR_DESP, meta = 0, real
 }
 
 /* ── Arcos concêntricos com legenda ── */
-export function Arcos({ partes, vazio = 'Sem dados ainda.' }: { partes: { l: string; v: number }[]; vazio?: string }) {
+export function Arcos({ partes, vazio = 'Sem dados ainda.', unidade = 'EUROS', valor = eur, nota }: {
+  partes: { l: string; v: number }[]
+  vazio?: string
+  unidade?: string
+  valor?: (n: number) => string
+  nota?: (l: string) => string   // aviso a salmão, a seguir ao valor
+}) {
   const total = partes.reduce((s, p) => s + p.v, 0)
   if (!total) return <p className="cv-vazio">{vazio}</p>
   // Cabem 5 anéis: o resto junta-se em "Outros"
@@ -75,25 +82,25 @@ export function Arcos({ partes, vazio = 'Sem dados ainda.' }: { partes: { l: str
     : ord
   return (
     <div className="fg-arcos">
-      <svg viewBox="0 0 200 200" role="img" aria-label={aneis.map(p => `${p.l}: ${eur(p.v)}`).join(', ')}>
+      <svg viewBox="0 0 200 200" role="img" aria-label={aneis.map(p => `${p.l}: ${valor(p.v)}`).join(', ')}>
         {aneis.map((p, i) => {
           const r = 93 - i * 13, volta = 2 * Math.PI * r
           return (
             <g key={p.l} fill="none" strokeWidth="9" strokeLinecap="round" transform="rotate(135 100 100)">
               <circle cx="100" cy="100" r={r} stroke="rgba(255,255,255,.07)" strokeDasharray={`${volta * .75} ${volta}`} />
               <circle className="fg-arco" cx="100" cy="100" r={r} stroke={TONS[i]} strokeDasharray={`${p.v / total * volta * .75} ${volta}`}
-                style={{ ['--v' as string]: volta, filter: `drop-shadow(0 0 4px ${TONS[i]}55)` }}><title>{`${p.l}: ${eur(p.v)}`}</title></circle>
+                style={{ ['--v' as string]: volta, filter: `drop-shadow(0 0 4px ${TONS[i]}55)` }}><title>{`${p.l}: ${valor(p.v)}`}</title></circle>
             </g>
           )
         })}
         <text x="100" y="105" textAnchor="middle">{curto(total)}</text>
-        <text x="100" y="119" textAnchor="middle" className="u">EUROS</text>
+        <text x="100" y="119" textAnchor="middle" className="u">{unidade}</text>
       </svg>
       <ul>
         {aneis.map((p, i) => (
           <li key={p.l}>
             <span title={p.l}><i style={{ background: TONS[i] }} />{p.l}</span>
-            <b>{Math.round(p.v / total * 100)}%<small>{eur(p.v)}</small></b>
+            <b>{Math.round(p.v / total * 100)}%<small>{valor(p.v)}</small>{nota?.(p.l) && <small className="mau">{nota(p.l)}</small>}</b>
           </li>
         ))}
       </ul>
@@ -128,13 +135,13 @@ export function Linha({ dados, id, cor = COR_REC, mancha, ponto, altura = 64 }: 
 }
 
 /* ── Pontos com haste ── */
-export function Pontos({ dados, cor = COR_DESP }: { dados: { l: string; v: number }[]; cor?: string }) {
+export function Pontos({ dados, cor = COR_DESP, valor = eur }: { dados: { l: string; v: number }[]; cor?: string; valor?: (n: number) => string }) {
   const max = Math.max(1, ...dados.map(d => d.v))
   const maior = dados.findIndex(d => d.v === max)
   return (
     <ul className="fg-pontos" style={{ ['--c' as string]: cor }}>
       {dados.map((d, i) => (
-        <li key={d.l} title={`${d.l}: ${eur(d.v)}`} className={i === maior ? 'max' : ''}>
+        <li key={d.l} title={`${d.l}: ${valor(d.v)}`} className={i === maior ? 'max' : ''}>
           <i style={{ height: `${Math.max(3, d.v / max * 100)}%` }}>{i === maior && <em>{d.l} {curto(d.v)}</em>}</i>
         </li>
       ))}
