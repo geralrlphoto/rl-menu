@@ -12,17 +12,19 @@ const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const D = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)) }
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const CHAVE = 'rl-instagram-publicados'
-const FUNIL: Record<Funil, { ic: string; dias: string; mede: string }> = {
-  alcance: { ic: '◉', dias: 'segunda e quarta', mede: 'visualizações' },
-  'conexão': { ic: '♥', dias: 'quinta e sábado', mede: 'gostos e comentários' },
-  'conversão': { ic: '€', dias: 'domingo', mede: 'respostas ao pedido (DATA, mensagens)' },
+const FUNIL: Record<Funil, { dias: string; mede: string }> = {
+  alcance: { dias: 'segunda e quarta', mede: 'visualizações' },
+  'conexão': { dias: 'quinta e sábado', mede: 'gostos e comentários' },
+  'conversão': { dias: 'domingo', mede: 'respostas ao pedido (DATA, mensagens)' },
 }
+const maius = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+const chaveDe = (p: Post) => `${p.data}-${p.serie}-${p.ep}`
 const cls = (f: string) => f.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 // Miniatura que descarrega o ficheiro (imagem ou vídeo)
 function Ficheiro({ f, i }: { f: string; i: number }) {
   return f.endsWith('.mp4')
-    ? <a href={f} download className="ig-video"><video src={f} muted playsInline loop autoPlay preload="metadata" /><span>descarregar vídeo</span></a>
+    ? <a href={f} download className="ig-video"><video src={f} muted playsInline loop autoPlay preload="metadata" /><span>Descarregar vídeo</span></a>
     : <a href={f} download><img src={f} alt={`ficheiro ${i + 1}`} /></a>
 }
 
@@ -31,6 +33,8 @@ export default function PlanoClient() {
   const [filtro, setFiltro] = useState<string | null>(null)
   const [hoje, setHoje] = useState('')
   const [copiado, setCopiado] = useState('')
+  const [aba, setAba] = useState<'pub' | 'est'>('pub')
+  const [abertos, setAbertos] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     try { setFeitos(JSON.parse(localStorage.getItem(CHAVE) || '{}')) } catch {}
@@ -44,15 +48,22 @@ export default function PlanoClient() {
     try { await navigator.clipboard.writeText(p.legenda); setCopiado(p.data) } catch { setCopiado('erro') }
     setTimeout(() => setCopiado(''), 1500)
   }
-  const ir = (data: string) => document.getElementById('p' + data)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // abre a publicação (as outras ficam como estão) e desce até ela; limpa o filtro para ela estar na lista
+  const ir = (data: string) => {
+    const p = POSTS.find(x => x.data === data)
+    if (!p) return
+    setFiltro(null); setAbertos(a => ({ ...a, [chaveDe(p)]: true }))
+    setTimeout(() => document.getElementById('p' + data)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
 
   const feito = (p: Post) => !!p.publicado || !!feitos[p.data]
   const proximo = POSTS.find(p => hoje && p.data >= hoje && !p.publicado)
   const lista = POSTS.filter(p => !filtro || (filtro.startsWith('f:') ? p.apareces === filtro.slice(2) : filtro.startsWith('u:') ? p.funil === filtro.slice(2) : p.tipo === filtro))
+  const n = (f: (p: Post) => boolean) => POSTS.filter(f).length
+  const publicadas = n(feito)
   const resumo: [number, string][] = [
-    [POSTS.length, 'publicações'], [POSTS.filter(p => p.tipo === 'reel').length, 'reels'],
-    [POSTS.filter(p => p.tipo === 'carrossel').length, 'carrosséis'], [POSTS.filter(p => p.tipo === 'foto').length, 'fotos'],
-    [POSTS.filter(p => p.apareces === 'a falar').length, 'em que falas para a câmara'], [POSTS.filter(feito).length, 'já publicadas'],
+    [n(p => p.tipo === 'reel'), 'Reels'], [n(p => p.tipo === 'carrossel'), 'Carrosséis'],
+    [n(p => p.tipo === 'foto'), 'Fotos'], [n(p => p.apareces === 'a falar'), 'A falar para a câmara'],
   ]
 
   // calendário por semanas (segunda a domingo), com separador de mês
@@ -74,181 +85,157 @@ export default function PlanoClient() {
   }, [])
 
   return (
-    <div className="ig">
-      <p className="ig-lead">{PLANO.ideia}</p>
+    <>
+      <header className="cv-top">
+        <div className="cv-brand">
+          <span className="cv-logo">◉</span>
+          <div>
+            <h1>Instagram</h1>
+            <p><b>@rui_goncalves_rl</b></p>
+          </div>
+        </div>
+        <div className="cv-sp" />
+        <div className="cv-anos" role="group" aria-label="O que ver">
+          <button type="button" className={aba === 'pub' ? 'on' : ''} aria-pressed={aba === 'pub'} onClick={() => setAba('pub')}>Publicações</button>
+          <button type="button" className={aba === 'est' ? 'on' : ''} aria-pressed={aba === 'est'} onClick={() => setAba('est')}>Estratégia</button>
+        </div>
+      </header>
 
-      {proximo && (
-        <button className="ig-hoje" onClick={() => ir(proximo.data)}>
-          <span className="ig-hoje-k">{proximo.data === hoje ? 'HOJE' : 'PRÓXIMO'}</span>
-          <span><b>{D(proximo.data).getUTCDate()} {MESES[D(proximo.data).getUTCMonth()]}</b> · {proximo.tipo} · {proximo.titulo}{proximo.pronto && <b> · já está feito</b>}</span>
-        </button>
-      )}
-
-      <div className="ig-resumo">{resumo.map(([n, t]) => <div key={t}><b>{n}</b><span>{t}</span></div>)}</div>
-      <p className="ig-legenda-tipos"><b>a falar</b> = cara e voz · <b>voz off</b> = só a tua voz · <b>não</b> = só imagens e texto · <b>em foto</b> = numa fotografia · <b>colab</b> = publicar em colaboração com @rlphoto_fotografia.video · <b>só conta da empresa</b> = publicar só na @rlphoto_fotografia.video (no calendário: «RL» e caixa tracejada)</p>
-
-      <h2 className="ig-h2">a tua <b>fachada</b></h2>
-      <p className="ig-nota">O perfil é a montra: quem entra decide em segundos se fica. Lido do teu perfil a 29 nov. Nunca estará pronta, vai-se afinando.</p>
-      <div className="ig-fach">{FACHADA.map(f => (
-        <div key={f.item} className={'ig-fa ' + f.estado}>
-          <span className="es">{f.estado === 'ok' ? 'feito' : f.estado === 'meio' ? 'a melhorar' : 'falta'}</span>
-          <b>{f.item}</b><p className="ag">{f.agora}</p><p className="fz">{f.fazer}</p>
-        </div>))}</div>
-
-      <h2 className="ig-h2">a <b>semana</b></h2>
-      <div className="ig-fun">{(Object.keys(FUNIL) as Funil[]).map(k => (
-        <div key={k} className={'ig-fu ' + cls(k)}>
-          <span className="ic">{FUNIL[k].ic}</span><b>{k}</b><span>{FUNIL[k].dias}</span><small>mede-se em {FUNIL[k].mede}</small>
-        </div>))}</div>
-      <p className="ig-nota">Não ensinar, contar. As pessoas estão aqui para se ligarem, rir, validar ou discordar de opiniões e ouvir «eu fiz isto e aprendi aquilo». Não estão para aulas, informação densa ou «faz isto».</p>
-
-      <h2 className="ig-h2">blocos de <b>produção</b></h2>
-      <div className="ig-blocos">{BLOCOS.map(([d, t]) => <div key={d}><b>{d}</b><span>{t}</span></div>)}</div>
-
-      <h2 className="ig-h2">dias de <b>gravação</b></h2>
-      <div className="ig-grav">{PLANO.gravacoes.map(([q, o]) => <div key={q}><b>{q}</b><span>{o}</span></div>)}</div>
-
-      <h2 className="ig-h2">o <b>calendário</b></h2>
-      <div className="ig-cal">
-        {['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(d => <div key={d} className="ig-cal-h">{d}</div>)}
-        {celulas.map((c, i) => c.tipo === 'mes' ? <div key={i} className="ig-cal-mes">{MESES[c.m]}</div>
-          : c.tipo === 'vazio' ? <div key={i} className="ig-d vazio" />
-          : <div key={i} className={`ig-d ${c.p ? 'post' : ''} ${c.data === hoje ? 'hj' : ''} ${c.p && feito(c.p) ? 'feito' : ''} ${c.p ? 'fu-' + cls(c.p.funil) : ''} ${c.p ? 'ct-' + conta(c.p) : ''}`} onClick={() => c.p && ir(c.data)}>
-              <span className="n">{D(c.data).getUTCDate()}</span>
-              {c.p && <><span className="ic">{FUNIL[c.p.funil].ic} {c.p.tipo}{conta(c.p) === 'empresa' ? ' · RL' : conta(c.p) === 'colab' ? ' · colab' : ''}</span><span className="ti">{c.p.titulo}</span></>}
-            </div>)}
+      {aba === 'pub' && <>
+      <div className="ig-topo">
+        {proximo && (
+          <button type="button" className="ig-hoje" onClick={() => ir(proximo.data)}>
+            <span className="ig-hoje-k">{proximo.data === hoje ? 'Hoje' : 'A seguir'}</span>
+            <b>{proximo.titulo}</b>
+            <span>{D(proximo.data).getUTCDate()} de {MESES[D(proximo.data).getUTCMonth()]} · {proximo.tipo}{proximo.pronto && ' · já está feito'}</span>
+          </button>
+        )}
+        <div className="cv-panel ig-numeros">
+          <div className="ig-total">
+            <p className="cv-tl">Já publicadas</p>
+            <p className="cv-tv">{publicadas} <small>de {POSTS.length}</small></p>
+            <div className="cv-bar"><i style={{ width: `${publicadas / POSTS.length * 100}%` }} /></div>
+          </div>
+          {resumo.map(([q, t]) => <div key={t} className="cv-tile"><p className="cv-tl">{t}</p><p className="cv-tv">{q}</p></div>)}
+        </div>
       </div>
 
-      <h2 className="ig-h2">cada <b>publicação</b></h2>
-      <div className="ig-filtros">
-        {([[null, 'tudo'], ['reel', 'reels'], ['carrossel', 'carrosséis'], ['foto', 'fotos'], ['f:a falar', 'em que falo'], ['f:voz off', 'voz off'], ['f:não', 'sem aparecer'], ['u:alcance', '◉ alcance'], ['u:conexão', '♥ conexão'], ['u:conversão', '€ conversão']] as [string | null, string][]).map(([k, t]) =>
-          <button key={t} className={filtro === k ? 'on' : ''} onClick={() => setFiltro(k)}>{t}</button>)}
-      </div>
+      <section className="cv-panel">
+        <div className="ig-cab">
+          <h2>Calendário</h2>
+          <p className="ig-chave">
+            {(Object.keys(FUNIL) as Funil[]).map(k => <span key={k}><i className={'fu-' + cls(k)} />{maius(k)}</span>)}
+            <span><i className="rl" />Só na conta da RL</span>
+          </p>
+        </div>
+        <div className="ig-cal">
+          {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(d => <div key={d} className="ig-cal-h">{d}</div>)}
+          {celulas.map((c, i) => c.tipo === 'mes' ? <div key={i} className="ig-cal-mes">{maius(MESES[c.m])}</div>
+            : c.tipo === 'vazio' ? <div key={i} className="ig-d vazio" />
+            : c.p ? <button type="button" key={i} title={c.p.titulo} className={`ig-d post ${c.data === hoje ? 'hj' : ''} ${feito(c.p) ? 'feito' : ''} fu-${cls(c.p.funil)} ct-${conta(c.p)}`} onClick={() => ir(c.data)}>
+                <span className="n">{D(c.data).getUTCDate()}{c.data === hoje && ' · hoje'}</span>
+                <span className="ic">{maius(c.p.tipo)}{conta(c.p) === 'empresa' ? ' · RL' : conta(c.p) === 'colab' ? ' · colab' : ''}</span>
+                <span className="ti">{c.p.titulo}</span>
+              </button>
+            : <div key={i} className={`ig-d ${c.data === hoje ? 'hj' : ''}`}><span className="n">{D(c.data).getUTCDate()}{c.data === hoje && ' · hoje'}</span></div>)}
+        </div>
+      </section>
+
+      <nav className="cv-filtros" aria-label="Filtrar publicações">
+        {([[null, 'Tudo'], ['reel', 'Reels'], ['carrossel', 'Carrosséis'], ['foto', 'Fotos'], ['f:a falar', 'Em que falo'], ['f:voz off', 'Voz off'], ['f:não', 'Sem aparecer'], ['u:alcance', 'Alcance'], ['u:conexão', 'Conexão'], ['u:conversão', 'Conversão']] as [string | null, string][]).map(([k, t]) =>
+          <button key={t} type="button" aria-pressed={filtro === k} className={`cv-chip ${filtro === k ? 'on' : ''}`} onClick={() => setFiltro(k)}>{t}</button>)}
+        <span className="ig-conta">{lista.length} {lista.length === 1 ? 'publicação' : 'publicações'}</span>
+      </nav>
 
       {lista.map(p => {
-        const d = D(p.data)
+        const d = D(p.data), k = chaveDe(p), aberto = !!abertos[k]
         return (
-          <article key={p.data + p.serie + p.ep} id={'p' + p.data} className={`ig-post ${feito(p) ? 'feito' : ''}`}>
-            <div className="ig-data"><b>{d.getUTCDate()}</b><span>{SEMANA[d.getUTCDay()]} · {MESES[d.getUTCMonth()].slice(0, 3)}</span></div>
-            <div>
-              <div className="ig-tags">
-                <span className="t tipo">{p.tipo}</span>
-                <span className={'t fu fu-' + cls(p.funil)}>{FUNIL[p.funil].ic} {p.funil}</span>
-                <span className="t ap">{p.apareces === 'não' ? 'não apareces' : p.apareces}</span>
-                <span className="t">{p.serie}{p.ep ? ' · ' + p.ep : ''}</span>
-                <span className="t">{p.duracao}</span>
-                {conta(p) === 'colab' && <span className="t colab">colab com a empresa</span>}
-                {conta(p) === 'empresa' && <span className="t emp">só conta da empresa</span>}
-                {p.pronto && <span className="t ok">pronto</span>}
-              </div>
-              <h3>{p.titulo}</h3>
-              {p.publicado && <p className="ig-pub"><a href={p.publicado.url} target="_blank" rel="noreferrer">ver no Instagram ↗</a> · {p.publicado.gostos} gostos · {p.publicado.comentarios} comentários{p.nota && <><br /><span>{p.nota}</span></>}</p>}
+          <article key={k} id={'p' + p.data} className={`cv-panel ig-post fu-${cls(p.funil)} ${feito(p) ? 'feito' : ''} ${aberto ? 'aberto' : ''}`}>
+            <button type="button" className="ig-linha" aria-expanded={aberto} onClick={() => setAbertos(a => ({ ...a, [k]: !aberto }))}>
+              <span className="ig-data"><b>{d.getUTCDate()}</b><small>{SEMANA[d.getUTCDay()]} · {MESES[d.getUTCMonth()].slice(0, 3)}</small></span>
+              <span className="ig-tit">
+                <b>{p.titulo}</b>
+                <small>{maius(p.tipo)} · {maius(p.funil)} · {p.apareces === 'não' ? 'não apareces' : p.apareces}{conta(p) === 'colab' ? ' · colab com a RL' : conta(p) === 'empresa' ? ' · só na conta da RL' : ''}</small>
+              </span>
+              {feito(p) ? <span className="ig-est ok">Publicado</span> : p.pronto ? <span className="ig-est pronto">Pronto</span> : p.sugestao ? <span className="ig-est">Sugestão</span> : null}
+              <i aria-hidden>→</i>
+            </button>
+            {aberto && <div className="ig-dentro">
+              <p className="ig-serie">{[p.serie, p.ep, p.duracao].filter(Boolean).join(' · ')}</p>
+              {p.publicado && <p className="ig-pub"><a href={p.publicado.url} target="_blank" rel="noreferrer">Ver no Instagram ↗</a> · {p.publicado.gostos} gostos · {p.publicado.comentarios} comentários{p.nota && <><br /><span>{p.nota}</span></>}</p>}
               {!p.publicado && <>
               <p className="ig-gancho">{p.gancho}</p>
-              <div className="ig-bloco"><h5>{p.tipo === 'carrossel' ? 'slides' : p.tipo === 'foto' ? 'texto' : 'o que dizes / o que se vê'}</h5><ol>{p.guiao.map((g, i) => <li key={i}>{g}</li>)}</ol></div>
+              <div className="ig-bloco"><h5>{p.tipo === 'carrossel' ? 'Slides' : p.tipo === 'foto' ? 'Texto' : 'O que dizes e o que se vê'}</h5><ol>{p.guiao.map((g, i) => <li key={i}>{g}</li>)}</ol></div>
               {p.ficheiros && (
-                <div className="ig-bloco"><h5>imagens prontas</h5>
+                <div className="ig-bloco"><h5>Imagens prontas</h5>
                   <div className="ig-fich">{p.ficheiros.map((f, i) => <Ficheiro key={f} f={f} i={i} />)}</div>
                 </div>
               )}
               <div className="ig-duas">
-                <div className="ig-bloco"><h5>imagem</h5><p>{p.visual}</p></div>
-                <div className="ig-bloco"><h5>stories do dia</h5><p>{p.stories}</p>
+                <div className="ig-bloco"><h5>Imagem</h5><p>{p.visual}</p></div>
+                <div className="ig-bloco"><h5>Stories do dia</h5><p>{p.stories}</p>
                   {p.storiesFicheiros && <div className="ig-st">{p.storiesFicheiros.map((f, i) => <Ficheiro key={f} f={f} i={i} />)}</div>}
                 </div>
               </div>
-              <div className="ig-bloco"><h5>legenda</h5>
-                <div className="ig-leg"><button onClick={() => copiar(p)}>{copiado === p.data ? 'copiado' : 'copiar'}</button>{p.legenda}</div>
+              <div className="ig-bloco"><h5>Legenda</h5>
+                <div className="ig-leg"><button type="button" onClick={() => copiar(p)}>{copiado === p.data ? 'Copiado ✓' : 'Copiar'}</button>{p.legenda}</div>
               </div>
               <div className="ig-duas">
-                <div className="ig-bloco"><h5>fecho</h5><p>{p.cta}</p></div>
-                {p.nota && <div className="ig-bloco"><h5>nota</h5><p>{p.nota}</p></div>}
+                <div className="ig-bloco"><h5>Fecho</h5><p>{p.cta}</p></div>
+                {p.nota && <div className="ig-bloco"><h5>Nota</h5><p>{p.nota}</p></div>}
               </div>
-              {p.referencia && <div className="ig-bloco"><h5>ideia tirada de</h5><p><a href={p.referencia.url} target="_blank" rel="noreferrer">{p.referencia.nome} ↗</a></p></div>}
-              <label className="ig-feito"><input type="checkbox" checked={!!feitos[p.data]} onChange={e => marca(p.data, e.target.checked)} /> publicado</label>
+              {p.referencia && <div className="ig-bloco"><h5>Ideia tirada de</h5><p><a href={p.referencia.url} target="_blank" rel="noreferrer">{p.referencia.nome} ↗</a></p></div>}
+              <label className="ig-feito"><input type="checkbox" checked={!!feitos[p.data]} onChange={e => marca(p.data, e.target.checked)} /> Já publiquei</label>
               {(p.apareces === 'a falar' || p.apareces === 'voz off') &&
                 <TelepontoBloco chave={p.data + '-' + p.serie + '-' + p.ep} titulo={p.titulo} inicial={textoDoGuiao(p.guiao)} />}
               </>}
-            </div>
+            </div>}
           </article>
         )
       })}
 
-      <h2 className="ig-h2"><b>métricas</b> · dia 1 de cada mês</h2>
-      <div className="ig-resumo">{METRICAS.base.map(([n, t]) => <div key={t}><b>{n}</b><span>{t} (29 nov)</span></div>)}</div>
-      <div className="ig-blocos" style={{ marginTop: 10 }}><div><b>{METRICAS.proxima}</b><span>{METRICAS.medir.join(' · ')}</span></div></div>
+      </>}
 
-      <h2 className="ig-h2"><b>stories</b> fixas da semana</h2>
-      <div className="ig-grav">{STORIES.map(([q, o]) => <div key={q}><b>{q}</b><span>{o}
-        {STORIES_FICHEIROS[q] && <span className="ig-st">{STORIES_FICHEIROS[q].map((f, i) => <Ficheiro key={f} f={f} i={i} />)}</span>}</span></div>)}</div>
+      {aba === 'est' && <div className="ig-est-grelha">
+        <section className="cv-panel larga">
+          <h2>O plano</h2>
+          <p className="ig-nota">{PLANO.ideia}</p>
+          <div className="ig-fun">{(Object.keys(FUNIL) as Funil[]).map(k => (
+            <div key={k} className={'cv-tile fu-' + cls(k)}><b>{maius(k)}</b><span>{maius(FUNIL[k].dias)}</span><small>Mede-se em {FUNIL[k].mede}</small></div>))}</div>
+          <p className="ig-nota">Não ensinar, contar. As pessoas estão aqui para se ligarem, rir, validar ou discordar de opiniões e ouvir «eu fiz isto e aprendi aquilo». Não estão para aulas, informação densa ou «faz isto».</p>
+          <p className="ig-nota">Nas publicações: «a falar» é cara e voz, «voz off» só a tua voz, «não apareces» só imagens e texto, «em foto» numa fotografia. «Colab» sai em colaboração com a @rlphoto_fotografia.video e «só na conta da RL» sai apenas lá.</p>
+        </section>
 
-      <style>{`
-        .ig{--gold:#C9A84C;--ink:#efe7d6;--mut:#9a8f7e;--card:#141210;--card2:#1c1712;--line:rgba(201,168,76,.18);
-          max-width:1080px;margin:0 auto;padding:10px clamp(20px,4vw,48px) 90px;color:var(--ink);font-family:'Hanken Grotesk',system-ui,sans-serif}
-        .ig *{box-sizing:border-box}
-        .ig-lead{color:var(--mut);font-size:15px;line-height:1.7;max-width:760px;margin:0 0 18px}
-        .ig-hoje{width:100%;display:flex;gap:16px;align-items:center;text-align:left;background:linear-gradient(135deg,#2e2416,#141210);border:1px solid var(--gold);border-radius:14px;padding:14px 18px;color:var(--ink);font:inherit;font-size:15px;cursor:pointer;margin-bottom:18px}
-        .ig-hoje b{color:var(--gold)} .ig-hoje-k{font-size:12px;letter-spacing:.18em;color:var(--gold);font-weight:700}
-        .ig-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-        .ig-resumo div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-        .ig-resumo b{display:block;font-size:28px;color:var(--gold);line-height:1} .ig-resumo span{font-size:12px;color:var(--mut)}
-        .ig-legenda-tipos{font-size:12px;color:var(--mut);margin:12px 0 0;line-height:1.7} .ig-legenda-tipos b{color:var(--gold)}
-        .ig-h2{font-weight:300;font-size:24px;text-transform:lowercase;margin:44px 0 14px;display:flex;align-items:center;gap:14px}
-        .ig-h2::after{content:"";flex:1;height:1px;background:var(--line)} .ig-h2 b{font-weight:700}
-        .ig-grav{display:grid;gap:8px} .ig-grav div{background:var(--card2);border-radius:10px;padding:11px 15px;font-size:14px;display:grid;grid-template-columns:180px 1fr;gap:12px} .ig-grav b{color:var(--gold);font-weight:600}
-        .ig-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-        .ig-cal-h{font-size:11px;color:var(--mut);text-align:center;text-transform:uppercase;letter-spacing:.1em}
-        .ig-cal-mes{grid-column:1/-1;font-size:12px;color:var(--gold);letter-spacing:.16em;font-weight:600;margin-top:8px;text-transform:uppercase}
-        .ig-d{min-height:72px;background:var(--card);border-radius:9px;padding:6px 7px;font-size:11px;color:var(--mut);position:relative}
-        .ig-d.vazio{background:transparent} .ig-d.post{cursor:pointer;border:1px solid var(--line);color:var(--ink)} .ig-d.post:hover{border-color:var(--gold)}
-        .ig-d.hj{box-shadow:0 0 0 2px var(--gold)} .ig-d.feito{opacity:.45}
-        .ig-d .n{font-weight:700;font-size:13px} .ig-d.post .n{color:var(--gold)}
-        .ig-d .ic{position:absolute;top:6px;right:7px;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
-        .ig-d .ti{display:block;margin-top:3px;line-height:1.25}
-        .ig-filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-        .ig-filtros button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
-        .ig-filtros button.on{background:var(--gold);color:#140f08;border-color:var(--gold);font-weight:600}
-        .ig-post{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px;display:grid;grid-template-columns:90px 1fr;gap:18px;scroll-margin-top:20px}
-        .ig-post.feito{opacity:.5}
-        .ig-data b{display:block;font-size:40px;color:var(--gold);line-height:1;font-weight:700} .ig-data span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.12em}
-        .ig-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
-        .ig-tags .t{border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.07);color:var(--mut);font-size:11px}
-        .ig-tags .tipo{background:var(--gold);color:#140f08;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-        .ig-tags .ap{border:1px solid var(--gold);color:var(--gold);background:transparent}
-        .ig-tags .emp{background:#C9A84C;color:#140f08;font-weight:700}
-        .ig-d.ct-empresa{border-style:dashed;border-color:#C9A84C}
-        .ig-tags .colab{border:1px dashed var(--gold);color:var(--gold);background:transparent}
-        .ig-tags .ok{background:#5d8a6a;color:#fff;font-weight:700}
-        .ig-post h3{margin:2px 0 4px;font-size:22px;font-weight:700;text-transform:lowercase}
-        .ig-gancho{color:var(--gold);font-size:15px;margin:0 0 6px}
-        .ig-bloco{margin-top:10px} .ig-bloco h5{margin:0 0 4px;font-size:10.5px;letter-spacing:.16em;color:var(--mut);text-transform:uppercase;font-weight:600}
-        .ig-bloco ol{margin:0;padding-left:20px;font-size:14px;line-height:1.55} .ig-bloco li{margin:3px 0} .ig-bloco p{margin:0;font-size:14px;line-height:1.55}
-        .ig-leg{background:rgba(201,168,76,.07);border-left:2px solid var(--gold);padding:10px 80px 10px 12px;border-radius:6px;font-size:14px;position:relative}
-        .ig-leg button{position:absolute;top:6px;right:8px;background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:6px;font:inherit;font-size:11px;padding:2px 8px;cursor:pointer}
-        .ig-fich{display:grid;grid-template-columns:repeat(8,1fr);gap:6px} .ig-fich img{width:100%;border-radius:6px;display:block}
-        .ig-st{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap} .ig-st img{width:72px;border-radius:6px;display:block}
-        .ig-video{grid-column:span 2;position:relative;display:block} .ig-video video{width:100%;border-radius:6px;display:block} .ig-video span{position:absolute;left:6px;bottom:6px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;padding:2px 6px;border-radius:4px}
-        .ig-duas{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-        .ig-nota{color:var(--mut);font-size:13.5px;line-height:1.65;margin:0 0 12px;max-width:760px}
-        .ig-fach{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
-        .ig-fa{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;position:relative}
-        .ig-fa b{display:block;font-size:15px;margin-bottom:4px;padding-right:80px} .ig-fa p{margin:4px 0 0;font-size:13px;line-height:1.5}
-        .ig-fa .ag{color:var(--mut)} .ig-fa .fz{color:var(--ink)}
-        .ig-fa .es{position:absolute;top:10px;right:12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:2px 8px}
-        .ig-fa.ok .es{background:#5d8a6a;color:#fff} .ig-fa.meio .es{border:1px solid var(--gold);color:var(--gold)} .ig-fa.falta .es{background:#8a3b3b;color:#fff}
-        .ig-fun{display:grid;grid-template-columns:3fr 3fr 1.4fr;gap:8px;margin-bottom:12px}
-        .ig-fu{border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;font-size:13px}
-        .ig-fu .ic{font-size:20px} .ig-fu b{font-size:16px;text-transform:uppercase;letter-spacing:.08em} .ig-fu small{opacity:.75}
-        .ig-fu.alcance{background:#e9e4d8;color:#140f08} .ig-fu.conexao{background:#5f7fa6;color:#fff} .ig-fu.conversao{background:#22324d;color:#fff}
-        .ig-blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
-        .ig-blocos div{background:var(--card2);border-radius:10px;padding:10px 13px;font-size:13px;display:flex;flex-direction:column;gap:3px} .ig-blocos b{color:var(--gold)}
-        .ig-tags .fu{font-weight:700} .ig-tags .fu-alcance{background:#e9e4d8;color:#140f08} .ig-tags .fu-conexao{background:#5f7fa6;color:#fff} .ig-tags .fu-conversao{background:#22324d;color:#fff}
-        .ig-d.fu-alcance{border-left:3px solid #e9e4d8} .ig-d.fu-conexao{border-left:3px solid #5f7fa6} .ig-d.fu-conversao{border-left:3px solid #8aa2c8}
-        .ig-pub{font-size:13px;color:var(--mut);margin:2px 0 0;line-height:1.6} .ig-pub a{color:var(--gold)} .ig-pub span{color:var(--ink)}
-        .ig-feito{display:flex;gap:6px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);cursor:pointer}
-        .ig-feito input{accent-color:var(--gold)}
-        @media (max-width:640px){.ig-fun{grid-template-columns:1fr}.ig-post{grid-template-columns:1fr}.ig-duas,.ig-grav div{grid-template-columns:1fr}.ig-d .ti{display:none}.ig-d{min-height:44px}.ig-fich{grid-template-columns:repeat(4,1fr)}}
-      `}</style>
-    </div>
+        <section className="cv-panel larga">
+          <h2>A tua fachada</h2>
+          <p className="ig-nota">O perfil é a montra: quem entra decide em segundos se fica. Lido do teu perfil a 29 de novembro.</p>
+          <div className="ig-fach">{FACHADA.map(f => (
+            <div key={f.item} className="cv-tile">
+              <div className="ig-fa-t"><b>{f.item}</b><span className={'ig-est ' + (f.estado === 'ok' ? 'ok' : f.estado === 'falta' ? 'falta' : '')}>{f.estado === 'ok' ? 'Feito' : f.estado === 'meio' ? 'A melhorar' : 'Falta'}</span></div>
+              <p className="ag">{f.agora}</p><p>{f.fazer}</p>
+            </div>))}</div>
+        </section>
+
+        <section className="cv-panel">
+          <h2>Blocos de produção</h2>
+          <dl className="ig-dl">{BLOCOS.map(([d, t]) => <div key={d}><dt>{d}</dt><dd>{t}</dd></div>)}</dl>
+        </section>
+        <section className="cv-panel">
+          <h2>Dias de gravação</h2>
+          <dl className="ig-dl">{PLANO.gravacoes.map(([q, o]) => <div key={q}><dt>{q}</dt><dd>{o}</dd></div>)}</dl>
+        </section>
+        <section className="cv-panel">
+          <h2>Métricas, no dia 1 de cada mês</h2>
+          <div className="ig-base">{METRICAS.base.map(([q, t]) => <div key={t} className="cv-tile"><p className="cv-tv">{q}</p><p className="cv-ts">{maius(t)}</p></div>)}</div>
+          <p className="ig-nota">Ponto de partida a 29 de novembro. Próxima: {METRICAS.proxima}</p>
+          <ul className="ig-medir">{METRICAS.medir.map(m => <li key={m}>{m}</li>)}</ul>
+        </section>
+        <section className="cv-panel">
+          <h2>Stories fixas da semana</h2>
+          <dl className="ig-dl">{STORIES.map(([q, o]) => <div key={q}><dt>{q}</dt><dd>{o}
+            {STORIES_FICHEIROS[q] && <span className="ig-st">{STORIES_FICHEIROS[q].map((f, i) => <Ficheiro key={f} f={f} i={i} />)}</span>}</dd></div>)}</dl>
+        </section>
+      </div>}
+    </>
   )
 }
