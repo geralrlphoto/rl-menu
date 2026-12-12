@@ -52,7 +52,7 @@ export default function Pagamentos() {
                     <article key={p.id} className="pf-linha">
                       <Dia iso={p.recebido ? p.pago : p.prevista} />
                       <span className="pf-nome"><b>{p.casamento ?? p.local ?? p.descricao ?? 'Pagamento'}</b>
-                        <small>{[p.descricao, p.casamento && p.local, p.recebido && p.notas].filter(Boolean).join(' · ')}</small></span>
+                        <small>{[(p.casamento || p.local) && p.descricao, p.casamento && p.local, p.recebido && p.notas].filter(Boolean).join(' · ')}</small></span>
                       <span className="pf-dir"><b>{euros(p.valor)}</b>
                         <small style={{ color: p.recebido ? VERDE : atrasado(p) ? CORAL : undefined }}>{p.recebido ? `Recebido${p.pago ? ` a ${dataPt(p.pago)}` : ''}` : p.prevista ? textoDias(diasAte(p.prevista)) : 'Por receber'}</small></span>
                       {!p.recebido && <button type="button" className={`cv-chip${confirmar === p.id ? ' on' : ''}`} onBlur={() => setConfirmar(null)} onClick={() => receber(p.id)}>{confirmar === p.id ? 'Confirmar' : 'Já recebi'}</button>}
