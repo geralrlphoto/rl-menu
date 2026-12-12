@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { Moldura, Seccao, Texto, Numero, Observacoes, fmt } from '../_orcamento/Orcamento'
 
 type Historico = {
   id: string
@@ -69,9 +69,6 @@ const DEFAULTS = {
 }
 
 type Form = typeof DEFAULTS
-const fmt = (n: number) =>
-  n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
-
 export default function OrcamentoServico() {
   const [f, setF] = useState<Form>(DEFAULTS)
 
@@ -113,239 +110,91 @@ export default function OrcamentoServico() {
     setTimeout(() => window.print(), 300)
   }
 
-  const removerHistorico = (id: string) => {
-    const novo = historico.filter(h => h.id !== id)
+  const removerHistorico = (alvo: Historico) => {
+    if (!confirm(`Apagar do histórico o orçamento${alvo.nomeNoivos ? ` de ${alvo.nomeNoivos}` : ''}?`)) return
+    const novo = historico.filter(h => h.id !== alvo.id)
     setHistorico(novo)
     saveHistorico(novo)
   }
 
-  const handleReset = () => { if (confirm('Limpar todos os campos?')) setF(DEFAULTS) }
-
-  const inputCls = 'w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2.5 text-[15px] text-white/85 outline-none focus:border-gold/50 transition-colors placeholder:text-white/20'
-  const labelCls = 'block text-[10px] tracking-[0.35em] uppercase text-white/40 mb-1.5 font-medium'
-  const sectionCls = 'bg-white/[0.02] border border-white/[0.06] rounded-2xl p-5 sm:p-6'
-  const sectionTitle = 'text-[10px] tracking-[0.4em] text-gold uppercase font-bold mb-4 flex items-center gap-2'
+  const limpar = () => { if (confirm('Limpar todos os campos?')) setF(DEFAULTS) }
 
   const fotoAtivos = f.foto.filter(i => i.ativo)
   const videoAtivos = f.video.filter(i => i.ativo)
+  const quantos = (n: number) => n === 0 ? '' : n === 1 ? '1 escolhido' : `${n} escolhidos`
 
   return (
     <>
-      <style jsx global>{`
-        @media print {
-          html, body {
-            background: #fff !important;
-            color: #000 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          .no-print { display: none !important; }
-          .print-only { display: block !important; }
-          @page { margin: 1.5cm; size: A4; }
-          .total-box {
-            background: #000 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          .total-valor {
-            color: #fff !important;
-          }
-          .total-label {
-            color: #fff !important;
-          }
-          .total-sub {
-            color: #aaa !important;
-          }
+      <Moldura ativo="/orcamento-servico" nome="Serviço" foto="1580707221190-bd94d9087b7f"
+        titulo="O que está incluído e por quanto" texto="Escolhe os serviços, escreve o valor total e gera o PDF para enviar aos noivos."
+        total={f.valorTotal} onPdf={handlePrint} onLimpar={limpar}
+        resumo={
+          <>
+            {f.nomeNoivos && <div className="or-linha"><span>{f.nomeNoivos}{f.referencia && <small>{f.referencia}</small>}</span></div>}
+            {([['Fotografia', fotoAtivos], ['Vídeo', videoAtivos]] as const).map(([nome, lista]) => lista.length > 0 && (
+              <div key={nome} className="or-servicos"><b>{nome}</b>{lista.map(i => <p key={i.label}>{i.label}</p>)}</div>
+            ))}
+            {fotoAtivos.length + videoAtivos.length === 0 && <p className="or-vazio">Ainda sem serviços escolhidos.</p>}
+          </>
         }
-        .print-only { display: none; }
-      `}</style>
-
-      <main className="min-h-screen px-4 py-12 max-w-6xl mx-auto">
-
-        <Link href="/secao/657aa823-19f0-4bc8-a1a1-a0a712f6d6e0"
-          className="no-print inline-flex items-center gap-2 text-[10px] tracking-[0.35em] text-white/30 hover:text-gold transition-colors mb-10 uppercase">
-          ‹ Voltar
-        </Link>
-
-        <header className="no-print mb-10">
-          <p className="text-[9px] tracking-[0.5em] text-white/20 uppercase mb-2">RL PHOTO.VIDEO</p>
-          <h1 className="text-3xl font-extralight tracking-[0.2em] text-gold uppercase">
-            Orçamento de Serviço
-          </h1>
-          <p className="text-sm text-white/40 mt-3 max-w-2xl">
-            Seleciona os serviços incluídos e define o valor total. Clica em <strong className="text-gold/80">Gerar PDF</strong> para guardar ou enviar.
-          </p>
-          <div className="mt-4 flex items-center gap-3">
-            <div className="h-px w-12 bg-gold/50" />
-            <div className="h-px flex-1 bg-white/[0.04]" />
-          </div>
-        </header>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-          <div className="lg:col-span-2 flex flex-col gap-4 no-print">
-
-            {/* Identificação */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-gold" /> Identificação do Evento</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Referência do Casamento</label>
-                  <input value={f.referencia} onChange={e => set('referencia', e.target.value)}
-                    placeholder="Ex: CAS_001_26_RL" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Nome dos Noivos</label>
-                  <input value={f.nomeNoivos} onChange={e => set('nomeNoivos', e.target.value)}
-                    placeholder="Ex: Ana & João Silva" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Data do Casamento</label>
-                  <input type="date" value={f.dataCasamento} onChange={e => set('dataCasamento', e.target.value)} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Local</label>
-                  <input value={f.local} onChange={e => set('local', e.target.value)}
-                    placeholder="Ex: Quinta da Granja, Sintra" className={inputCls} />
-                </div>
-              </div>
-            </div>
-
-            {/* Fotografia */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-amber-400" /> Serviço de Fotografia</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {f.foto.map((item, idx) => (
-                  <CheckRow key={item.label} item={item} onToggle={() => toggle('foto', idx)} />
-                ))}
-              </div>
-            </div>
-
-            {/* Vídeo */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-blue-400" /> Serviço de Vídeo</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {f.video.map((item, idx) => (
-                  <CheckRow key={item.label} item={item} onToggle={() => toggle('video', idx)} />
-                ))}
-              </div>
-            </div>
-
-            {/* Valor Total + Observações */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-gold" /> Valor &amp; Observações</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Valor Total (€)</label>
-                  <input
-                    type="number" min="0" step="50"
-                    value={f.valorTotal}
-                    onChange={e => set('valorTotal', Number(e.target.value))}
-                    className={inputCls + ' text-2xl font-light text-gold'}
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Observações</label>
-                  <textarea value={f.observacoes} onChange={e => set('observacoes', e.target.value)}
-                    rows={3} placeholder="Notas adicionais..."
-                    className={inputCls + ' resize-none leading-relaxed'} />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Sidebar */}
-          <aside className="lg:col-span-1 lg:sticky lg:top-6 self-start no-print">
-            <div className="bg-gradient-to-br from-gold/[0.06] to-black border border-gold/30 rounded-2xl p-5 sm:p-6"
-              style={{ boxShadow: '0 0 24px -4px rgba(201,168,76,0.18)' }}>
-              <p className="text-[10px] tracking-[0.4em] text-gold uppercase font-bold mb-1">Resumo</p>
-              {f.nomeNoivos && <p className="text-[12px] text-white/50 mb-4 truncate">{f.nomeNoivos}</p>}
-
-              {fotoAtivos.length > 0 && (
-                <>
-                  <p className="text-[9px] tracking-[0.4em] text-amber-300/60 uppercase mb-2">Fotografia</p>
-                  {fotoAtivos.map(i => (
-                    <p key={i.label} className="text-[11px] text-white/55 mb-1 flex items-center gap-1.5">
-                      <span className="text-amber-400/50">◆</span> {i.label}
-                    </p>
-                  ))}
-                  <div className="my-3 h-px bg-white/[0.05]" />
-                </>
-              )}
-
-              {videoAtivos.length > 0 && (
-                <>
-                  <p className="text-[9px] tracking-[0.4em] text-blue-300/60 uppercase mb-2">Vídeo</p>
-                  {videoAtivos.map(i => (
-                    <p key={i.label} className="text-[11px] text-white/55 mb-1 flex items-center gap-1.5">
-                      <span className="text-blue-400/50">◆</span> {i.label}
-                    </p>
-                  ))}
-                  <div className="my-3 h-px bg-white/[0.05]" />
-                </>
-              )}
-
-              <div className="my-4 h-px bg-gold/20" />
-              <div className="flex items-baseline justify-between">
-                <span className="text-[11px] tracking-[0.4em] text-gold uppercase font-bold">Total</span>
-                <span className="text-3xl font-light text-gold">{fmt(f.valorTotal)}</span>
-              </div>
-
-              <div className="mt-6 flex flex-col gap-2">
-                <button onClick={handlePrint}
-                  className="flex items-center justify-center gap-2 w-full px-4 py-3.5 rounded-lg bg-gold text-black font-bold text-[11px] tracking-[0.35em] uppercase hover:bg-gold/85 transition-all">
-                  📄 Gerar PDF
-                </button>
-                <button onClick={handleReset}
-                  className="text-[10px] tracking-[0.35em] text-white/30 hover:text-white/60 uppercase transition-colors py-2">
-                  Limpar tudo
-                </button>
-              </div>
-            </div>
-          </aside>
-        </div>
-
-        {/* ── HISTÓRICO ──────────────────────────────────────────── */}
-        {historico.length > 0 && (
-          <div className="no-print mt-10">
-            <div className="flex items-center gap-3 mb-4">
-              <p className="text-[10px] tracking-[0.4em] text-white/30 uppercase">Histórico de Orçamentos</p>
-              <div className="h-px flex-1 bg-white/[0.05]" />
-              <span className="text-[10px] text-white/20">{historico.length} {historico.length === 1 ? 'entrada' : 'entradas'}</span>
-            </div>
-            <div className="flex flex-col gap-2">
+        depois={historico.length > 0 && (
+          <section className="or-hist">
+            <h2 className="cv-h2">Orçamentos feitos <small>{historico.length}</small></h2>
+            <ul className="cv-panel">
               {historico.map(h => (
-                <div key={h.id}
-                  className="flex items-center gap-4 bg-white/[0.02] border border-white/[0.06] rounded-xl px-4 py-3 cursor-pointer hover:border-gold/30 hover:bg-white/[0.04] transition-all"
-                  onClick={() => abrirHistorico(h)}>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3 flex-wrap">
-                      {h.nomeNoivos && <span className="text-sm text-white/80 font-medium truncate">{h.nomeNoivos}</span>}
-                      {h.referencia && <span className="text-[10px] tracking-widest text-white/30 uppercase">{h.referencia}</span>}
-                    </div>
-                    <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                      <span className="text-[11px] text-white/35">{h.data}</span>
-                      {h.dataCasamento && <span className="text-[11px] text-white/25">{new Date(h.dataCasamento + 'T12:00:00').toLocaleDateString('pt-PT')}</span>}
-                      {h.local && <span className="text-[11px] text-white/25 truncate max-w-[200px]">{h.local}</span>}
-                    </div>
+                <li key={h.id}>
+                  <div>
+                    <b>{h.nomeNoivos || h.referencia || 'Sem nome'}</b>
+                    <small>{[
+                      h.nomeNoivos && h.referencia,
+                      h.dataCasamento && `Casamento a ${new Date(h.dataCasamento + 'T12:00:00').toLocaleDateString('pt-PT')}`,
+                      h.local, `Feito a ${h.data}`,
+                    ].filter(Boolean).join(' · ')}</small>
                   </div>
-                  <span className="text-base font-semibold text-gold shrink-0">
-                    {h.valorTotal.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                  </span>
-                  <button onClick={e => { e.stopPropagation(); removerHistorico(h.id) }}
-                    className="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg border border-white/10 text-white/25 hover:text-rose-400 hover:border-rose-400/40 transition-all">
-                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-3.5 h-3.5">
-                      <line x1="2" y1="2" x2="12" y2="12" /><line x1="12" y1="2" x2="2" y2="12" />
-                    </svg>
+                  <strong>{fmt(h.valorTotal)}</strong>
+                  {h.snapshot && <button type="button" className="cv-btn" onClick={() => abrirHistorico(h)} title="Preenche a página com este orçamento e abre o PDF">Abrir PDF</button>}
+                  <button type="button" className="cv-sq" onClick={() => removerHistorico(h)} title="Apagar" aria-label={`Apagar orçamento de ${h.nomeNoivos || 'sem nome'}`}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>
                   </button>
-                </div>
+                </li>
+              ))}
+            </ul>
+            <p className="cv-dica" style={{ margin: '12px 4px 0' }}>Esta lista fica guardada só neste computador e neste navegador.</p>
+          </section>
+        )}>
+
+        <Seccao titulo="Casamento">
+          <div className="or-dois texto">
+            <Texto nome="Nome dos noivos" value={f.nomeNoivos} onChange={v => set('nomeNoivos', v)} placeholder="Ana e João Silva" />
+            <Texto nome="Referência" value={f.referencia} onChange={v => set('referencia', v)} placeholder="CAS_001_26_RL" />
+            <Texto nome="Data do casamento" type="date" value={f.dataCasamento} onChange={v => set('dataCasamento', v)} />
+            <Texto nome="Local" value={f.local} onChange={v => set('local', v)} placeholder="Quinta da Granja, Sintra" />
+          </div>
+        </Seccao>
+
+        {([['foto', 'Fotografia', fotoAtivos.length], ['video', 'Vídeo', videoAtivos.length]] as const).map(([tipo, nome, n]) => (
+          <Seccao key={tipo} titulo={nome} nota={quantos(n)}>
+            <div className="or-vistos">
+              {f[tipo].map((item, idx) => (
+                <button key={item.label} type="button" role="checkbox" aria-checked={item.ativo} className="or-visto" onClick={() => toggle(tipo, idx)}>
+                  <i aria-hidden>✓</i>{item.label}
+                </button>
               ))}
             </div>
-          </div>
-        )}
+          </Seccao>
+        ))}
 
-        {/* ── PRINT VIEW ─────────────────────────────────────────── */}
-        <div className="print-only max-w-[800px] mx-auto px-10 py-10 text-zinc-900">
+        <Seccao titulo="Valor e notas">
+          <div className="or-dois texto">
+            <div className="or-grande"><Numero nome="Valor total" unidade="€" step={50} value={f.valorTotal} onChange={v => set('valorTotal', v)} /></div>
+            <Observacoes value={f.observacoes} onChange={v => set('observacoes', v)} placeholder="Condições ou detalhes a acrescentar" />
+          </div>
+        </Seccao>
+      </Moldura>
+
+      {/* ─── PDF (só aparece ao imprimir) ─── */}
+      <div className="print-only px-4 py-12 max-w-6xl mx-auto">
+        <div className="max-w-[800px] mx-auto px-10 py-10 text-zinc-900">
 
           <header className="flex items-start justify-between mb-10 pb-6 border-b-2 border-black">
             <div className="flex items-center gap-5">
@@ -490,27 +339,7 @@ export default function OrcamentoServico() {
             <p className="text-[9px] text-zinc-400 tracking-wide">NIF 238 076 415 · geral.rlphoto@gmail.com · +351 916 162 728</p>
           </footer>
         </div>
-      </main>
+      </div>
     </>
-  )
-}
-
-function CheckRow({ item, onToggle }: { item: ServicoItem; onToggle: () => void }) {
-  return (
-    <button type="button" onClick={onToggle}
-      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors w-full ${
-        item.ativo ? 'bg-white/[0.04] border border-white/10' : 'border border-transparent hover:bg-white/[0.02]'
-      }`}>
-      <span className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition-all ${
-        item.ativo ? 'bg-gold border-gold text-black' : 'border-white/20'
-      }`}>
-        {item.ativo && (
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3 h-3">
-            <polyline points="2,6 5,9 10,3" />
-          </svg>
-        )}
-      </span>
-      <span className={`text-sm ${item.ativo ? 'text-white/85' : 'text-white/40'}`}>{item.label}</span>
-    </button>
   )
 }

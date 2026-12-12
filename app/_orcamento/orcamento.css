@@ -1,0 +1,99 @@
+/* Orçamentos de Deslocação e de Serviço: base do CRM em vidro (crm-vidro.css); aqui só o que é próprio */
+.or .or-fundo{position:fixed;inset:0;z-index:0;pointer-events:none;background:#0b0a08}
+.or .or-fundo span{position:absolute;inset:0;filter:grayscale(1) sepia(.45) brightness(.85);background:center/cover no-repeat}
+.or .or-fundo::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(90deg,rgba(8,6,4,.9),rgba(8,6,4,.5) 50%,rgba(8,6,4,.3)),
+  linear-gradient(180deg,rgba(8,6,4,.6),rgba(8,6,4,.15) 30%,rgba(8,6,4,.85) 85%)}
+.or .ft-hero{max-width:680px;padding:clamp(26px,5vh,56px) 0 clamp(26px,5vh,50px) 4px}
+.or .ft-hero p{color:rgba(243,237,226,.8)}
+.or .cv-btn{cursor:pointer;justify-content:center}
+.or button:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+
+.or .or-grelha{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start;max-width:1400px}
+.or .or-campos{display:grid;gap:14px}
+.or .cv-panel{background:rgba(15,12,9,.82)}
+.or .or-seccao,.or .or-resumo{padding:22px 24px 24px}
+.or .or-seccao>.cv-h2{margin-bottom:16px}
+.or .or-seccao>.cv-h2 small{margin-left:9px;font-size:13px;font-weight:400;color:var(--tx2)}
+.or .or-dois,.or .or-quatro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.or .or-quatro{grid-template-columns:repeat(4,minmax(0,1fr))}
+.or .or-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+
+.or .or-campo{display:block;min-width:0}
+.or .or-campo>span:first-child{display:block;margin-bottom:7px;font-size:12.5px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or .or-campo input,.or .or-campo textarea{display:block;width:100%;min-height:46px;padding:10px 14px;border-radius:13px;font:inherit;font-size:15px;line-height:1.5;color:var(--tx);background:rgba(0,0,0,.35);border:1px solid var(--linha);outline:0;color-scheme:dark;resize:vertical;transition:border-color .2s}
+.or .or-campo input:focus,.or .or-campo textarea:focus{border-color:rgba(216,190,147,.6)}
+.or .or-campo ::placeholder{color:var(--tx3)}
+.or .or-num{position:relative;display:block}
+.or .or-num input{padding-right:46px;appearance:textfield;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+.or .or-num input::-webkit-inner-spin-button{display:none}
+.or .or-num i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--tx2);pointer-events:none}
+.or .or-grande input{font-size:24px;font-weight:600;color:var(--ouro);height:60px}
+
+/* escolhas com visto */
+.or .or-visto{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:9px 14px;border-radius:13px;text-align:left;font:inherit;font-size:14px;line-height:1.35;color:var(--tx2);background:var(--tile);border:1px solid var(--linha);cursor:pointer;transition:.2s}
+.or .or-visto:hover{color:var(--tx);border-color:rgba(216,190,147,.4)}
+.or .or-visto i{width:20px;height:20px;flex-shrink:0;display:grid;place-items:center;border-radius:7px;border:1px solid rgba(243,237,226,.3);color:transparent}
+.or .or-visto[aria-checked=true]{color:var(--tx);border-color:rgba(216,190,147,.55);background:rgba(216,190,147,.1)}
+.or .or-visto[aria-checked=true] i{color:#1a140c;background:var(--ouro);border-color:var(--ouro)}
+.or .or-vistos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.or .or-so{width:auto;margin-top:14px}
+
+/* margem */
+.or .or-margem{display:flex;align-items:center;gap:20px}
+.or .or-margem input{flex:1;min-width:0;height:28px;accent-color:#d8be93;cursor:pointer}
+.or .or-margem b{min-width:96px;text-align:right;font-size:22px;font-weight:600;color:var(--ouro);white-space:nowrap;font-variant-numeric:tabular-nums}
+.or .or-seccao .cv-chips{margin-top:14px}
+
+/* resumo */
+.or .or-resumo{position:sticky;top:20px}
+.or .or-linha{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--linha);font-size:14px}
+.or .or-linha small{display:block;margin-top:2px;font-size:12px;color:var(--tx2)}
+.or .or-linha b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.or .or-vazio{padding:14px 0;font-size:13.5px;line-height:1.55;color:var(--tx2)}
+.or .or-servicos{padding:13px 0;border-bottom:1px solid var(--linha);font-size:13.5px;line-height:1.75}
+.or .or-servicos b{display:block;font-size:12.5px;font-weight:500;color:var(--ouro)}
+.or .or-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:18px 0}
+.or .or-total b{font-size:30px;font-weight:600;line-height:1.1;color:var(--ouro);white-space:nowrap;font-variant-numeric:tabular-nums}
+.or .or-resumo .cv-btn{width:100%;height:50px;font-size:14px;letter-spacing:0}
+.or .or-limpar{display:block;margin:8px auto -8px;padding:10px 16px;font:inherit;font-size:13px;color:var(--tx2);background:none;border:0;cursor:pointer}
+.or .or-limpar:hover{color:var(--tx)}
+.or .or-barra{display:none}
+
+/* orçamentos já feitos */
+.or .or-hist{margin-top:34px;max-width:1400px}
+.or .or-hist>.cv-h2{margin:0 4px 12px}
+.or .or-hist>.cv-h2 small{margin-left:5px;font-size:14px;font-weight:500;color:var(--ouro)}
+.or .or-hist ul{padding:4px 12px 4px 24px;border-radius:22px;list-style:none}
+.or .or-hist li{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--linha)}
+.or .or-hist li:first-child{border-top:0}
+.or .or-hist li>div{flex:1;min-width:0}
+.or .or-hist li>div b{display:block;font-size:14.5px;font-weight:600}
+.or .or-hist li small{display:block;margin-top:3px;font-size:12.5px;color:var(--tx2);overflow-wrap:anywhere}
+.or .or-hist li>strong{font-size:16px;font-weight:600;color:var(--ouro);white-space:nowrap}
+.or .or-hist .cv-btn{height:38px;padding:0 14px;letter-spacing:0;font-size:12.5px}
+.or .or-hist .cv-sq{margin:0;width:38px;height:38px;cursor:pointer}
+.or .or-hist .cv-sq:hover{color:#eda493;border-color:rgba(227,160,144,.5)}
+
+@media (max-width:1100px){
+  .or .cv-wrap{padding-bottom:110px}
+  .or .or-grelha{grid-template-columns:minmax(0,1fr)}
+  .or .or-resumo{position:static}
+  .or .or-resumo .cv-btn{display:none}
+  .or .or-barra{position:fixed;z-index:30;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 10px 10px 20px;border-radius:20px;background:rgba(18,14,10,.96);border:1px solid rgba(216,190,147,.35);box-shadow:0 18px 40px -14px #000}
+  .or .or-barra small{display:block;font-size:12px;color:var(--tx2)}
+  .or .or-barra b{font-size:21px;font-weight:600;color:var(--ouro);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .or .or-barra .cv-btn{height:48px;font-size:14px;letter-spacing:0}
+}
+@media (max-width:640px){
+  .or .or-seccao,.or .or-resumo{padding:18px 16px 20px}
+  .or .or-quatro,.or .or-tres{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .or .or-dois.texto,.or .or-vistos{grid-template-columns:minmax(0,1fr)}
+  .or .or-campo input,.or .or-campo textarea{font-size:16px}
+  .or .or-grande input{font-size:24px}
+  .or .or-hist ul{padding:2px 14px}
+  .or .or-hist li{flex-wrap:wrap;gap:10px 12px}
+  .or .or-hist li>div{flex-basis:60%}
+  .or .or-hist .cv-btn{flex:1;height:42px}
+  .or .or-hist .cv-sq{width:42px;height:42px}
+}

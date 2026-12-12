@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import { Moldura, Seccao, Texto, Numero, Observacoes, fmt } from '../_orcamento/Orcamento'
 
 const DEFAULTS = {
   // Cliente
@@ -36,8 +36,6 @@ const DEFAULTS = {
 
 type Form = typeof DEFAULTS
 
-const fmt = (n: number) => n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
-
 export default function OrcamentoDeslocacaoPage() {
   const [f, setF] = useState<Form>(DEFAULTS)
 
@@ -63,282 +61,97 @@ export default function OrcamentoDeslocacaoPage() {
     }
   }, [f])
 
-  // Print helper
-  const handlePrint = () => window.print()
-  const handleReset = () => { if (confirm('Limpar todos os campos?')) setF(DEFAULTS) }
+  const limpar = () => { if (confirm('Limpar todos os campos?')) setF(DEFAULTS) }
+  const km = (v: number) => `${v.toLocaleString('pt-PT')} km`
 
-  const inputCls = 'w-full bg-white/[0.03] border border-white/10 rounded-lg px-3 py-2.5 text-[15px] text-white/85 outline-none focus:border-gold/50 transition-colors placeholder:text-white/20'
-  const labelCls = 'block text-[10px] tracking-[0.35em] uppercase text-white/40 mb-1.5 font-medium'
-  const sectionCls = 'bg-white/[0.02] border border-white/[0.06] rounded-2xl p-5 sm:p-6'
-  const sectionTitle = 'text-[10px] tracking-[0.4em] text-gold uppercase font-bold mb-4 flex items-center gap-2'
+  // Só as parcelas com valor
+  const parcelas: Array<[nome: string, conta: string, valor: number]> = [
+    ['Quilómetros', `${km(totals.kmTotal)} × ${fmt(f.valorPorKm)}`, totals.subKm],
+    ['Portagens', '', totals.subPortagens],
+    ['Refeições', `${f.numPessoas} × ${f.numRefeicoes} × ${fmt(f.valorRefeicao)}`, totals.subRefeicoes],
+    ['Horas de viagem', `${f.horasViagem} h × ${fmt(f.valorHoraViagem)}`, totals.subViagem],
+    ['Horas de serviço', `${f.horasServico} h × ${fmt(f.valorHoraServico)}`, totals.subServico],
+    ['Estadia', `${f.numPessoas} × ${f.noites} ${f.noites === 1 ? 'noite' : 'noites'} × ${fmt(f.valorNoite)}`, totals.subDormida],
+    ['Margem', 'Não aparece separada no PDF', totals.margemValor],
+  ]
+  const comValor = parcelas.filter(p => p[2] > 0)
 
   return (
     <>
-      {/* Estilos de impressão — esconde UI e estiliza preto/branco */}
-      <style jsx global>{`
-        @media print {
-          html, body {
-            background: #fff !important;
-            color: #000 !important;
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          .no-print { display: none !important; }
-          .print-only { display: block !important; }
-          .print-only img {
-            display: block !important;
-            visibility: visible !important;
-          }
-          @page { margin: 1.5cm; size: A4; }
-        }
-        .print-only { display: none; }
-      `}</style>
+      <Moldura ativo="/orcamento-deslocacao" nome="Deslocação" foto="1603638725730-233a04d9dca4"
+        titulo="Quanto custa ir até lá" texto="Preenche o que se aplica. O total atualiza logo e o PDF fica pronto para enviar ao cliente."
+        total={totals.total} onPdf={() => window.print()} onLimpar={limpar}
+        resumo={comValor.length > 0
+          ? comValor.map(([nome, conta, valor]) => (
+            <div key={nome} className="or-linha"><span>{nome}{conta && <small>{conta}</small>}</span><b>{fmt(valor)}</b></div>
+          ))
+          : <p className="or-vazio">Ainda sem custos. Começa pelos quilómetros.</p>}>
 
-      <main className="min-h-screen px-4 py-12 max-w-6xl mx-auto">
-        {/* Voltar */}
-        <Link href="/secao/657aa823-19f0-4bc8-a1a1-a0a712f6d6e0"
-          className="no-print inline-flex items-center gap-2 text-[10px] tracking-[0.35em] text-white/30 hover:text-gold transition-colors mb-10 uppercase">
-          ‹ Voltar
-        </Link>
-
-        {/* Header (só ecrã — escondido no PDF) */}
-        <header className="no-print mb-10">
-          <p className="text-[9px] tracking-[0.5em] text-white/20 uppercase mb-2">RL PHOTO.VIDEO</p>
-          <h1 className="text-3xl font-extralight tracking-[0.2em] text-gold uppercase">
-            Orçamento de Deslocação
-          </h1>
-          <p className="text-sm text-white/40 mt-3 max-w-2xl">
-            Preenche os campos abaixo. Os totais atualizam em tempo real. Quando estiver pronto, clica em <strong className="text-gold/80">Gerar PDF</strong> para guardar ou enviar ao cliente.
-          </p>
-          <div className="mt-4 flex items-center gap-3">
-            <div className="h-px w-12 bg-gold/50" />
-            <div className="h-px flex-1 bg-white/[0.04]" />
+        <Seccao titulo="Cliente e evento">
+          <div className="or-dois texto">
+            <Texto nome="Nome do cliente" value={f.cliente} onChange={v => set('cliente', v)} placeholder="Ana e João Silva" />
+            <Texto nome="Tipo de evento" value={f.evento} onChange={v => set('evento', v)} placeholder="Casamento, batizado, sessão" />
+            <Texto nome="Data do evento" type="date" value={f.data} onChange={v => set('data', v)} />
+            <Texto nome="Local do evento" value={f.destino} onChange={v => set('destino', v)} placeholder="Quinta da Granja, Sintra" />
           </div>
-        </header>
+        </Seccao>
 
-        {/* GRID 2 colunas: inputs (esq) + breakdown (dir) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-          {/* ── INPUTS (2/3) ───────────────────────────────────────────── */}
-          <div className="lg:col-span-2 flex flex-col gap-4 no-print">
-
-            {/* Cliente */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-gold" /> Cliente / Evento</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Nome do Cliente</label>
-                  <input value={f.cliente} onChange={e => set('cliente', e.target.value)} placeholder="Ex: Ana & João Silva" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Tipo de Evento</label>
-                  <input value={f.evento} onChange={e => set('evento', e.target.value)} placeholder="Casamento, Batizado, Sessão..." className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Data do Evento</label>
-                  <input type="date" value={f.data} onChange={e => set('data', e.target.value)} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Local / Destino</label>
-                  <input value={f.destino} onChange={e => set('destino', e.target.value)} placeholder="Ex: Quinta da Granja, Sintra" className={inputCls} />
-                </div>
-              </div>
-            </div>
-
-            {/* Deslocação */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-blue-400" /> Deslocação</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div>
-                  <label className={labelCls}>Origem</label>
-                  <input value={f.origem} onChange={e => set('origem', e.target.value)} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>KM (ida)</label>
-                  <input type="number" min="0" step="0.1" value={f.kmIda} onChange={e => set('kmIda', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Valor / km</label>
-                  <input type="number" min="0" step="0.01" value={f.valorPorKm} onChange={e => set('valorPorKm', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Portagens</label>
-                  <input type="number" min="0" step="0.10" value={f.portagens} onChange={e => set('portagens', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div className="col-span-2 sm:col-span-4 flex items-center gap-2 pt-1">
-                  <input id="idaVolta" type="checkbox" checked={f.idaVolta} onChange={e => set('idaVolta', e.target.checked)}
-                    className="w-4 h-4 accent-gold" />
-                  <label htmlFor="idaVolta" className="text-sm text-white/65 cursor-pointer select-none">
-                    Ida e volta <span className="text-white/30">(multiplica KM por 2)</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Equipa + Refeições */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-pink-400" /> Equipa &amp; Refeições</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div>
-                  <label className={labelCls}>Nº Pessoas</label>
-                  <input type="number" min="1" step="1" value={f.numPessoas} onChange={e => set('numPessoas', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Nº Refeições / pessoa</label>
-                  <input type="number" min="0" step="1" value={f.numRefeicoes} onChange={e => set('numRefeicoes', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div className="col-span-2 sm:col-span-2">
-                  <label className={labelCls}>Valor por Refeição</label>
-                  <input type="number" min="0" step="0.5" value={f.valorRefeicao} onChange={e => set('valorRefeicao', Number(e.target.value))} className={inputCls} />
-                </div>
-              </div>
-            </div>
-
-            {/* Horas */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-emerald-400" /> Horas</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div>
-                  <label className={labelCls}>Horas de Viagem</label>
-                  <input type="number" min="0" step="0.25" value={f.horasViagem} onChange={e => set('horasViagem', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>€ / hora viagem</label>
-                  <input type="number" min="0" step="1" value={f.valorHoraViagem} onChange={e => set('valorHoraViagem', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Horas Serviço Extra</label>
-                  <input type="number" min="0" step="0.25" value={f.horasServico} onChange={e => set('horasServico', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>€ / hora serviço</label>
-                  <input type="number" min="0" step="1" value={f.valorHoraServico} onChange={e => set('valorHoraServico', Number(e.target.value))} className={inputCls} />
-                </div>
-              </div>
-            </div>
-
-            {/* Dormida */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-purple-400" /> Estadia / Dormida</h2>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Nº Noites / pessoa</label>
-                  <input type="number" min="0" step="1" value={f.noites} onChange={e => set('noites', Number(e.target.value))} className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Valor por Noite</label>
-                  <input type="number" min="0" step="1" value={f.valorNoite} onChange={e => set('valorNoite', Number(e.target.value))} className={inputCls} />
-                </div>
-              </div>
-              <p className="text-[11px] text-white/30 mt-3 italic">Multiplica Nº pessoas × noites × valor</p>
-            </div>
-
-            {/* Observações */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-amber-400" /> Observações</h2>
-              <textarea value={f.observacoes} onChange={e => set('observacoes', e.target.value)} rows={3}
-                placeholder="Ex: incluí drone, equipamento extra, taxas de entrada..."
-                className={inputCls + ' resize-none leading-relaxed'} />
-            </div>
-
-            {/* ── Margem de Lucro — slider em €, 5 em 5 ─────────────────── */}
-            <div className={sectionCls}>
-              <h2 className={sectionTitle}><span className="w-2 h-2 rounded-full bg-emerald-400" /> Margem de Lucro</h2>
-
-              <div className="flex items-baseline justify-between mb-2">
-                <span className="text-[11px] tracking-[0.3em] text-white/40 uppercase">Margem</span>
-                <span className="text-2xl font-bold text-emerald-300">{fmt(totals.margemValor)}</span>
-              </div>
-
-              <input
-                type="range" min="0" max="200" step="1"
-                value={f.margemEuros}
-                onChange={e => set('margemEuros', Number(e.target.value))}
-                className="w-full accent-emerald-400 cursor-pointer h-1"
-              />
-
-              <div className="flex items-baseline justify-between mt-1">
-                <span className="text-[10px] text-white/30">0 €</span>
-                <span className="text-[10px] text-white/30">200 €</span>
-              </div>
-
-              {/* Presets — clicar SUBSTITUI o valor */}
-              <div className="grid grid-cols-4 gap-2 mt-4">
-                {[30, 50, 75].map(v => {
-                  const ativo = Number(f.margemEuros) === v
-                  return (
-                    <button key={v} type="button" onClick={() => set('margemEuros', v)}
-                      className={`px-3 py-2.5 rounded-lg text-sm tracking-widest font-bold transition-all border ${
-                        ativo
-                          ? 'bg-emerald-400 text-black border-emerald-400'
-                          : 'border-emerald-400/30 text-emerald-300/80 hover:bg-emerald-400/10 hover:border-emerald-400/60'
-                      }`}>
-                      {v} €
-                    </button>
-                  )
-                })}
-                <button type="button" onClick={() => set('margemEuros', 0)}
-                  className="px-3 py-2.5 rounded-lg text-sm tracking-widest font-bold border border-white/15 text-white/45 hover:bg-white/[0.05] transition-all">
-                  Zero
-                </button>
-              </div>
-
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                <div className="bg-black/30 rounded-xl px-4 py-3 border border-white/[0.06]">
-                  <p className="text-[9px] tracking-[0.3em] uppercase text-white/35 mb-1">Subtotal</p>
-                  <p className="text-base font-semibold text-white/80">{fmt(totals.subtotal)}</p>
-                </div>
-                <div className="bg-emerald-500/[0.07] rounded-xl px-4 py-3 border border-emerald-500/20">
-                  <p className="text-[9px] tracking-[0.3em] uppercase text-emerald-400/70 mb-1">+ Margem</p>
-                  <p className="text-base font-semibold text-emerald-300">{fmt(totals.margemValor)}</p>
-                </div>
-                <div className="bg-gold/10 rounded-xl px-4 py-3 border border-gold/30">
-                  <p className="text-[9px] tracking-[0.3em] uppercase text-gold/70 mb-1">= Total</p>
-                  <p className="text-base font-bold text-gold">{fmt(totals.total)}</p>
-                </div>
-              </div>
-            </div>
+        <Seccao titulo="Deslocação" nota={totals.kmTotal > 0 ? `${km(totals.kmTotal)} no total` : ''}>
+          <div className="or-quatro">
+            <Texto nome="Origem" value={f.origem} onChange={v => set('origem', v)} />
+            <Numero nome="Distância (só ida)" unidade="km" step={0.1} value={f.kmIda} onChange={v => set('kmIda', v)} />
+            <Numero nome="Valor por km" unidade="€" step={0.01} value={f.valorPorKm} onChange={v => set('valorPorKm', v)} />
+            <Numero nome="Portagens (total)" unidade="€" step={0.05} value={f.portagens} onChange={v => set('portagens', v)} />
           </div>
+          <button type="button" role="checkbox" aria-checked={f.idaVolta} className="or-visto or-so" onClick={() => set('idaVolta', !f.idaVolta)}>
+            <i aria-hidden>✓</i>Ida e volta, conta os quilómetros a dobrar
+          </button>
+        </Seccao>
 
-          {/* ── BREAKDOWN (1/3) — sticky no desktop, breakdown total ─────── */}
-          <aside className="lg:col-span-1 lg:sticky lg:top-6 self-start no-print">
-            <div className="bg-gradient-to-br from-gold/[0.06] to-black border border-gold/30 rounded-2xl p-5 sm:p-6"
-              style={{ boxShadow: '0 0 24px -4px rgba(201,168,76,0.18)' }}>
-              <p className="text-[10px] tracking-[0.4em] text-gold uppercase font-bold mb-1">Resumo</p>
-              <p className="text-[11px] text-white/40 mb-5">Atualiza em tempo real</p>
+        <Seccao titulo="Equipa e refeições">
+          <div className="or-tres">
+            <Numero nome="Pessoas" value={f.numPessoas} onChange={v => set('numPessoas', v)} />
+            <Numero nome="Refeições por pessoa" value={f.numRefeicoes} onChange={v => set('numRefeicoes', v)} />
+            <Numero nome="Valor por refeição" unidade="€" step={0.5} value={f.valorRefeicao} onChange={v => set('valorRefeicao', v)} />
+          </div>
+        </Seccao>
 
-              <Row label="KM total" value={`${totals.kmTotal.toLocaleString('pt-PT')} km`} sub={`${(f.kmIda || 0).toLocaleString('pt-PT')} ida${f.idaVolta ? ' ×2' : ''}`} />
-              <Row label="Deslocação" value={fmt(totals.subKm)} sub={`${totals.kmTotal} × ${fmt(f.valorPorKm)}`} />
-              {totals.subPortagens > 0 && <Row label="Portagens" value={fmt(totals.subPortagens)} />}
-              {totals.subRefeicoes > 0 && <Row label="Refeições" value={fmt(totals.subRefeicoes)} sub={`${f.numPessoas} × ${f.numRefeicoes} × ${fmt(f.valorRefeicao)}`} />}
-              {totals.subViagem > 0 && <Row label="Horas viagem" value={fmt(totals.subViagem)} sub={`${f.horasViagem}h × ${fmt(f.valorHoraViagem)}`} />}
-              {totals.subServico > 0 && <Row label="Horas serviço" value={fmt(totals.subServico)} sub={`${f.horasServico}h × ${fmt(f.valorHoraServico)}`} />}
-              {totals.subDormida > 0 && <Row label="Estadia" value={fmt(totals.subDormida)} sub={`${f.numPessoas} × ${f.noites} noites × ${fmt(f.valorNoite)}`} />}
+        <Seccao titulo="Horas">
+          <div className="or-quatro">
+            <Numero nome="Horas de viagem" unidade="h" step={0.25} value={f.horasViagem} onChange={v => set('horasViagem', v)} />
+            <Numero nome="Valor por hora" unidade="€" value={f.valorHoraViagem} onChange={v => set('valorHoraViagem', v)} />
+            <Numero nome="Horas de serviço extra" unidade="h" step={0.25} value={f.horasServico} onChange={v => set('horasServico', v)} />
+            <Numero nome="Valor por hora extra" unidade="€" value={f.valorHoraServico} onChange={v => set('valorHoraServico', v)} />
+          </div>
+        </Seccao>
 
-              <div className="my-4 h-px bg-gold/20" />
+        <Seccao titulo="Estadia" nota={`para ${f.numPessoas} ${f.numPessoas === 1 ? 'pessoa' : 'pessoas'}`}>
+          <div className="or-dois">
+            <Numero nome="Noites" value={f.noites} onChange={v => set('noites', v)} />
+            <Numero nome="Valor por pessoa e noite" unidade="€" value={f.valorNoite} onChange={v => set('valorNoite', v)} />
+          </div>
+        </Seccao>
 
-              <div className="flex items-baseline justify-between">
-                <span className="text-[11px] tracking-[0.4em] text-gold uppercase font-bold">Total</span>
-                <span className="text-3xl font-light text-gold">{fmt(totals.total)}</span>
-              </div>
+        <Seccao titulo="Margem de lucro" nota={`somada ao custo de ${fmt(totals.subtotal)}`}>
+          <div className="or-margem">
+            <input type="range" min="0" max="200" step="1" aria-label="Margem de lucro em euros" value={f.margemEuros} onChange={e => set('margemEuros', Number(e.target.value))} />
+            <b>{fmt(totals.margemValor)}</b>
+          </div>
+          <div className="cv-chips">
+            {[0, 30, 50, 75].map(v => (
+              <button key={v} type="button" aria-pressed={f.margemEuros === v} className={`cv-chip${f.margemEuros === v ? ' on' : ''}`} onClick={() => set('margemEuros', v)}>{v ? `${v} €` : 'Sem margem'}</button>
+            ))}
+          </div>
+        </Seccao>
 
-              <div className="mt-6 flex flex-col gap-2">
-                <button onClick={handlePrint}
-                  className="flex items-center justify-center gap-2 w-full px-4 py-3.5 rounded-lg bg-gold text-black font-bold text-[11px] tracking-[0.35em] uppercase hover:bg-gold/85 transition-all">
-                  📄 Gerar PDF
-                </button>
-                <button onClick={handleReset}
-                  className="text-[10px] tracking-[0.35em] text-white/30 hover:text-white/60 uppercase transition-colors py-2">
-                  Limpar tudo
-                </button>
-              </div>
-            </div>
-          </aside>
-        </div>
+        <Seccao titulo="Notas">
+          <Observacoes value={f.observacoes} onChange={v => set('observacoes', v)} placeholder="Drone incluído, equipamento extra, taxas de entrada" />
+        </Seccao>
+      </Moldura>
 
-        {/* ─── PRINT VIEW (oculta em ecrã, visível no PDF) ─────────────── */}
-        {/* Design no mesmo padrão do contrato — secções numeradas + assinaturas */}
-        <div className="print-only max-w-[800px] mx-auto px-10 py-10 text-zinc-900">
+      {/* ─── PDF (só aparece ao imprimir): mesmo padrão do contrato ─── */}
+      <div className="print-only px-4 py-12 max-w-6xl mx-auto">
+        <div className="max-w-[800px] mx-auto px-10 py-10 text-zinc-900">
 
           {/* Cabeçalho */}
           <header className="flex items-start justify-between mb-10 pb-6 border-b-2 border-black">
@@ -561,21 +374,7 @@ export default function OrcamentoDeslocacaoPage() {
             <p className="text-[9px] text-zinc-400 tracking-wide">NIF 238 076 415 · geral.rlphoto@gmail.com · +351 916 162 728</p>
           </footer>
         </div>
-      </main>
+      </div>
     </>
   )
 }
-
-// ─── Sub-componentes ─────────────────────────────────────────────────────
-function Row({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="flex items-baseline justify-between mb-2">
-      <div className="min-w-0">
-        <p className="text-[12px] text-white/65">{label}</p>
-        {sub && <p className="text-[10px] text-white/25 mt-0.5">{sub}</p>}
-      </div>
-      <span className="text-sm font-mono text-white/90 shrink-0 ml-3">{value}</span>
-    </div>
-  )
-}
-
