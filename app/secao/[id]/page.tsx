@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import MagazineViewer from './MagazineViewer'
 import EnvioAutoToggle from '@/app/components/EnvioAutoToggle'
 import MenuGrid, { type MenuItem } from './MenuGrid'
+import FinancasVidro from './FinancasVidro'
 import { CSS_BRIEFING } from '@/app/_briefing/estilo'
 import { CSS_SECAO_NOVA } from './estiloNovo'
 
@@ -317,7 +318,6 @@ export default async function SecaoPage({ params }: Props) {
   const titulo = ehMenuGeral ? 'Menu geral' : (section.name ?? '')
   const grupos = new Set(itensMenu.map(i => i.group))
 
-  // Finanças: painéis com foto, título em dois tons e botão branco (ref. WoodNest)
   // Foto de cada card pelo tema (Unsplash, ligadas pelo link: não ocupam espaço nem egress)
   const unsplash = (idFoto: string) => `https://images.unsplash.com/photo-${idFoto}?w=900&q=70&auto=format&fit=crop`
   const fotoDoTema = (label: string) => {
@@ -334,6 +334,16 @@ export default async function SecaoPage({ params }: Props) {
     ? itensMenu.map(i => fotoDoTema(i.label))
     : undefined
 
+  if (fotosPaineis) return (
+    <FinancasVidro itens={itensMenu} fotos={fotosPaineis}>
+      {images && images.length > 0 && (
+        <div style={{ marginBottom: '38px' }}>
+          <MagazineViewer images={images} sectionId={id} isAdmin={isAdmin} />
+        </div>
+      )}
+    </FinancasVidro>
+  )
+
   return (
     <main className="nlead secao-nova font-cond" style={{ minHeight: '100vh', background: '#070707', overflowX: 'clip' }}>
       <style>{CSS_BRIEFING}</style>
@@ -343,7 +353,7 @@ export default async function SecaoPage({ params }: Props) {
       <section className="relative min-h-[460px] lg:min-h-[62vh] flex flex-col overflow-hidden">
         <div className="absolute inset-y-0 right-0 w-full lg:w-[62%]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fotosPaineis ? 'https://images.unsplash.com/photo-1621280336935-ed7cae618aac?w=1800&q=70&auto=format&fit=crop' : '/eventos-hero-2027.webp'} alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35 lg:opacity-50" />
+          <img src="/eventos-hero-2027.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-center grayscale opacity-35 lg:opacity-50" />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
           <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
         </div>
@@ -387,7 +397,7 @@ export default async function SecaoPage({ params }: Props) {
 
         {/* ── Secções: procura, filtros e cartões ─────────── */}
         {itensMenu.length > 0
-          ? <MenuGrid items={itensMenu} fotos={fotosPaineis} />
+          ? <MenuGrid items={itensMenu} />
           : <p className="lead" style={{ padding: '54px 0', textAlign: 'center' }}>Sem conteúdo ainda</p>}
       </div>
     </main>
