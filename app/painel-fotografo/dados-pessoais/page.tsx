@@ -2,70 +2,55 @@
 
 import { MolduraPainel } from '../_components/MolduraPainel'
 import { useEffect, useRef, useState } from 'react'
-import { loadFreelancerProfile, saveFreelancerProfile, getFotografoId, type FreelancerProfile, DEFAULT_FREELANCER_PROFILE } from '../_data/freelancer-profile'
-import { PROJECTS as MOCK_PROJECTS, TASKS as MOCK_TASKS } from '../_data/projects'
+import { type FreelancerProfile, DEFAULT_FREELANCER_PROFILE } from '../_data/freelancer-profile'
+import { usePainel, hojeISO } from '../_components/DadosPainel'
 
 // ────────────────────────────────────────────────────────────────────────
 //  DADOS PESSOAIS — Wedding Moments Films
 //  Freelancer profile center
 // ────────────────────────────────────────────────────────────────────────
 
-const SKILLS = [
-  { label: 'Edição de Vídeo',   value: 95 },
-  { label: 'Color Grading',     value: 90 },
-  { label: 'Motion Graphics',   value: 75 },
-  { label: 'Sound Design',      value: 70 },
-  { label: 'Direção Criativa',  value: 85 },
-]
-
-const RECENT_ACTIVITY = [
-  { ico: '+', titulo: 'Projeto criado',       sub: 'Amanda & Lucas',    quando: 'Hoje, 14:32', cor: '#c3afd0' },
-  { ico: '↓', titulo: 'Material recebido',    sub: 'Beatriz & Gabriel', quando: 'Hoje, 11:15', cor: '#a9b8c4' },
-  { ico: '↗', titulo: 'Revisão enviada',      sub: 'Juliana & Mateus',  quando: 'Ontem, 16:40', cor: '#e6c98f' },
-  { ico: '✓', titulo: 'Entrega concluída',    sub: 'Carolina & Felipe', quando: 'Ontem, 10:22', cor: '#9db58b' },
-  { ico: '€', titulo: 'Pagamento recebido',   sub: 'Sofia & Ricardo',   quando: '18/05/2026',  cor: '#d8be93' },
-]
-
 export default function DadosPessoaisPage() {
+  const { id: membroId, dados } = usePainel()
   const [editMode, setEditMode] = useState(false)
   const [profile, setProfile] = useState<FreelancerProfile>(DEFAULT_FREELANCER_PROFILE)
 
-  // Carrega perfil: localStorage primeiro (rápido), depois da BD (fonte de
-  // verdade). É o mesmo freelancers.perfil_editor que a ficha admin edita.
+  const [estado, setEstado] = useState<'carregar' | 'pronto' | 'erro'>('carregar')
+
+  // O perfil vem só da BD (o mesmo freelancers.perfil_editor que a ficha admin edita).
+  // Só se edita depois de carregado, senão gravava-se o perfil vazio.
   useEffect(() => {
-    const local = loadFreelancerProfile()
-    setProfile(local)
-    const id = getFotografoId()
+    const id = membroId
     if (!id) return
+    setProfile(DEFAULT_FREELANCER_PROFILE); setEstado('carregar'); setEditMode(false)
     let cancelled = false
     fetch(`/api/painel-editor/perfil?freelancer=${id}`)
-      .then(r => r.json())
+      .then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))))
       .then(d => {
         if (cancelled) return
         const fromDb = (d?.perfil && typeof d.perfil === 'object') ? d.perfil : {}
         const base = d?.base ?? {}
         const merged: FreelancerProfile = {
-          ...DEFAULT_FREELANCER_PROFILE, ...local, ...fromDb,
+          ...DEFAULT_FREELANCER_PROFILE, ...fromDb,
           // Identidade: a tabela freelancers manda — é o que a ficha admin edita.
-          nome:  base.nome     || fromDb.nome  || local.nome,
-          email: base.email    || fromDb.email || local.email,
-          telefone: base.contato || fromDb.telefone || local.telefone,
-          foto:  base.foto_url || fromDb.foto  || local.foto,
+          nome:  base.nome     || fromDb.nome || '',
+          email: base.email    || fromDb.email || '',
+          telefone: base.contato || fromDb.telefone || '',
+          foto:  base.foto_url || fromDb.foto || '',
           // Função: manda a coluna `status` da tabela freelancers. O perfil só
           // entra quando o status não mapeia para nenhuma das funções.
-          funcao: (base.funcao as FreelancerProfile['funcao']) || fromDb.funcao || local.funcao,
+          funcao: (base.funcao as FreelancerProfile['funcao']) || fromDb.funcao || DEFAULT_FREELANCER_PROFILE.funcao,
         }
-        setProfile(merged)
-        saveFreelancerProfile(merged)
+        setProfile(merged); setEstado('pronto')
       })
-      .catch(() => {})
+      .catch(() => { if (!cancelled) setEstado('erro') })
     return () => { cancelled = true }
-  }, [])
+  }, [membroId])
 
-  // Grava o perfil na BD (debounced) — guarda também em localStorage de imediato.
+  // Grava o perfil na BD (debounced).
   const dbSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   function persistToDb(next: FreelancerProfile) {
-    const id = getFotografoId()
+    const id = membroId
     if (!id) return
     if (dbSaveTimer.current) clearTimeout(dbSaveTimer.current)
     dbSaveTimer.current = setTimeout(() => {
@@ -82,7 +67,7 @@ export default function DadosPessoaisPage() {
   const idSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const idPending = useRef<Record<string, string>>({})
   function persistIdentityToDb(patch: Partial<FreelancerProfile>) {
-    const id = getFotografoId()
+    const id = membroId
     if (!id) return
     if (patch.nome !== undefined) idPending.current.nome = patch.nome
     if (patch.email !== undefined) idPending.current.email = patch.email
@@ -103,102 +88,32 @@ export default function DadosPessoaisPage() {
   function updateProfile(patch: Partial<FreelancerProfile>) {
     const next = { ...profile, ...patch }
     setProfile(next)
-    saveFreelancerProfile(next)
     persistToDb(next)
     persistIdentityToDb(patch)
   }
 
-  // Stats agregados (Resumo da Atividade) — sincronizados com localStorage + mocks
-  const [activityStats, setActivityStats] = useState({
-    projetosEmEdicao: 0,
-    tarefasConcluidas: 0,
-    projetosFinalizados: 0,
-    avaliacaoMedia: '—',         // baseada em entregas no prazo
-    avaliacaoCor: '#e6c98f',     // amber default
-  })
-  useEffect(() => {
-    function refresh() {
-      try {
-        // Projetos: user-projects + mocks com patches (filtra archived/cancelled)
-        const userRaw = localStorage.getItem('painel-fotografo-user-projects')
-        const userProjects: any[] = userRaw ? JSON.parse(userRaw) : []
-        const patchesRaw = localStorage.getItem('painel-fotografo-project-patches')
-        const patches: Record<string, any> = patchesRaw ? JSON.parse(patchesRaw) : {}
-        const mocksApplied = MOCK_PROJECTS
-          .map(p => patches[p.id] ? { ...p, ...patches[p.id] } : p)
-          .filter(p => !(p as any).archived && !(p as any).cancelled)
-        const allProjects = [
-          ...userProjects.filter(p => !p.archived && !p.cancelled),
-          ...mocksApplied,
-        ]
-        const EDITING = ['Em Edição','Color Grading','Trailer em Produção','Áudio / Sincronização','Para Revisão','Correções','Finalizado']
-        const projetosEmEdicao = allProjects.filter(p => EDITING.includes(p.stage)).length
-        const projetosFinalizados = allProjects.filter(p => p.stage === 'Entregue').length
-
-        // Tarefas: user-tasks (concluídas) + mocks TASKS concluídas (filtra eliminadas)
-        const userTasksRaw = localStorage.getItem('painel-fotografo-user-tasks')
-        const userTasks: any[] = userTasksRaw ? JSON.parse(userTasksRaw) : []
-        const delRaw = localStorage.getItem('painel-fotografo-deleted-tasks')
-        const deleted = new Set<string>(delRaw ? JSON.parse(delRaw) : [])
-        const userConcluidas = userTasks.filter(t => !deleted.has(t.id) && t.status === 'Concluída').length
-        const mockConcluidas = MOCK_TASKS.filter(t => !deleted.has(t.id) && t.status === 'Concluída').length
-        const tarefasConcluidas = userConcluidas + mockConcluidas
-
-        // Avaliação Média baseada em pontualidade dos projetos entregues
-        // Para cada Entregue: verifica se entregueEm <= entregaPrevista (no prazo) ou depois (atrasado)
-        const parse = (s?: string): Date | null => {
-          if (!s) return null
-          const cleaned = s.split('—')[0].trim()
-          const [d, m, y] = cleaned.split('/').map(Number)
-          if (!d || !m || !y) return null
-          return new Date(y, m-1, d)
-        }
-        let onTime = 0
-        let late = 0
-        allProjects.forEach(p => {
-          if (p.stage !== 'Entregue') return
-          const prazo = parse(p.entregaPrevista)
-          const entregueEm = parse(p.entregueEm) || prazo
-          if (!entregueEm) return
-          if (!prazo) { onTime += 1; return }
-          if (entregueEm.getTime() <= prazo.getTime()) onTime += 1
-          else late += 1
-        })
-        const totalEntregues = onTime + late
-        let avaliacaoMedia = '—'
-        let avaliacaoCor = '#e6c98f'
-        if (totalEntregues > 0) {
-          // 100% no prazo → 5.0   |   0% no prazo → 1.0   (range 1.0–5.0)
-          const ratio = onTime / totalEntregues
-          const rating = 1 + ratio * 4
-          avaliacaoMedia = `${rating.toFixed(1)}/5`
-          // Cor: >=4.5 emerald · >=3.5 yellow · senão red
-          avaliacaoCor = rating >= 4.5 ? '#9db58b' : rating >= 3.5 ? '#e6c98f' : '#e3a090'
-        }
-
-        setActivityStats({ projetosEmEdicao, tarefasConcluidas, projetosFinalizados, avaliacaoMedia, avaliacaoCor })
-      } catch {}
-    }
-    refresh()
-    const onFocus = () => refresh()
-    window.addEventListener('focus', onFocus)
-    window.addEventListener('storage', onFocus)
-    return () => {
-      window.removeEventListener('focus', onFocus)
-      window.removeEventListener('storage', onFocus)
-    }
-  }, [])
+  // Resumo da atividade com os dados reais do painel
+  const hoje = hojeISO(), casamentos = dados?.casamentos ?? []
+  const entregas = casamentos.flatMap(c => c.entregas)
+  const stats = {
+    realizados: casamentos.filter(c => c.data < hoje && c.funcoes.includes('Fotografia')).length,
+    marcados: casamentos.filter(c => c.data >= hoje).length,
+    entregues: entregas.filter(e => e.feita).length,
+    atraso: entregas.filter(e => !e.feita && e.prazo < hoje).length,
+  }
 
   return (
     <div className="crm-v ft pf pd">
-      <MolduraPainel titulo="Dados pessoais" texto={"Os teus contactos, especialidades e dados de pagamento."}
-        acoes={<><button type="button" className="cv-btn ouro" onClick={() => setEditMode(!editMode)}>{editMode ? 'Concluir edição' : 'Editar perfil'}</button></>}>
+      <MolduraPainel titulo="Dados pessoais" texto="Os teus contactos, especialidades e dados de pagamento."
+        acoes={dados && estado === 'pronto' && <><button type="button" className="cv-btn ouro" onClick={() => setEditMode(!editMode)}>{editMode ? 'Concluir edição' : 'Editar perfil'}</button></>}>
 
+          {dados && estado !== 'pronto' && <p className="pf-espera" role="status">{estado === 'erro' ? 'Não foi possível carregar o perfil. Atualiza a página.' : 'A carregar…'}</p>}
+          {dados && estado === 'pronto' && <>
           {/* 3-column row: Profile | Conta | Resumo */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
             <ProfileCard profile={profile} editMode={editMode} onChange={updateProfile} />
             <AccountInfoCard profile={profile} editMode={editMode} onChange={updateProfile} />
-            <ActivitySummaryCard stats={activityStats} />
+            <ActivitySummaryCard stats={stats} />
           </div>
 
           {/* Sobre Mim + Especialidades */}
@@ -209,12 +124,12 @@ export default function DadosPessoaisPage() {
             <SkillsCard editMode={editMode} onToggle={() => setEditMode(!editMode)} profile={profile} onChange={updateProfile} />
           </div>
 
-          {/* Preferências + Pagamento + Segurança */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
+          {/* Preferências + Pagamento */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
             <WorkPreferencesCard editMode={editMode} onToggle={() => setEditMode(!editMode)} profile={profile} onChange={updateProfile} />
             <PaymentInfoCard editMode={editMode} onToggle={() => setEditMode(!editMode)} profile={profile} onChange={updateProfile} />
-            <SecurityCard />
           </div>
+          </>}
 
       </MolduraPainel>
     </div>
@@ -242,8 +157,7 @@ function ProfileCard({ profile, editMode, onChange }: { profile: FreelancerProfi
         <div className="relative shrink-0">
           <div className="w-32 h-32 rounded-full border-2 border-gold/40 overflow-hidden"
             style={{ boxShadow: '0 0 28px -6px rgba(201,164,92,0.3)' }}>
-            <img src={profile.foto || 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=300&h=300&fit=crop&crop=face'}
-              alt={profile.nome} className="w-full h-full object-cover" />
+            {profile.foto ? <img src={profile.foto} alt={profile.nome} className="w-full h-full object-cover" /> : <span className="pf-inicial">{profile.nome.charAt(0)}</span>}
           </div>
           <button onClick={() => setEditingFoto(true)}
             className="absolute bottom-1 right-1 w-9 h-9 rounded-full bg-gold text-black flex items-center justify-center hover:bg-gold/90 transition-all"
@@ -286,7 +200,6 @@ function ProfileCard({ profile, editMode, onChange }: { profile: FreelancerProfi
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" style={{ boxShadow: '0 0 6px rgba(52,211,153,0.7)' }} />
           Conta Ativa
         </span>
-        <p className="text-[11px] text-white/45">Membro desde: <span className="text-white/75 font-medium">12/02/2024</span></p>
       </div>
     </Card>
   )
@@ -300,7 +213,7 @@ function ContactLine({ ico, value, editable, onChange }: { ico: string; value: s
         <input value={value} onChange={e => onChange(e.target.value)}
           className="flex-1 text-[13px] text-white bg-black/40 border border-gold/30 rounded-md px-2 py-0.5 focus:outline-none focus:border-gold/60" />
       ) : (
-        <span>{value}</span>
+        <span>{value || 'Por preencher'}</span>
       )}
     </p>
   )
@@ -336,7 +249,7 @@ function AccountInfoCard({ profile, editMode, onChange }: { profile: FreelancerP
                 className="flex-1 ml-3 text-right text-[13px] text-white font-medium bg-black/40 border border-gold/30 rounded-md px-2 py-1 focus:outline-none focus:border-gold/60"
               />
             ) : (
-              <span className="text-[13px] text-white font-medium text-right truncate">{String(profile[key] ?? '')}</span>
+              <span className="text-[13px] text-white font-medium text-right truncate">{String(profile[key] ?? '') || 'Por preencher'}</span>
             )}
           </div>
         ))}
@@ -352,28 +265,19 @@ function AccountInfoCard({ profile, editMode, onChange }: { profile: FreelancerP
 //  ACTIVITY SUMMARY
 // ────────────────────────────────────────────────────────────────────────
 
-function ActivitySummaryCard({ stats }: {
-  stats: {
-    projetosEmEdicao: number
-    tarefasConcluidas: number
-    projetosFinalizados: number
-    avaliacaoMedia: string
-    avaliacaoCor: string
-  }
-}) {
+function ActivitySummaryCard({ stats }: { stats: { realizados: number; marcados: number; entregues: number; atraso: number } }) {
   const rows = [
-    { ico: '◫', label: 'Projetos em Edição',     value: String(stats.projetosEmEdicao),    color: '#c3afd0', valueColor: '#ffffff' },
-    { ico: '✓', label: 'Tarefas Concluídas',     value: String(stats.tarefasConcluidas),   color: '#9db58b', valueColor: '#ffffff' },
-    { ico: '◇', label: 'Projetos Finalizados',   value: String(stats.projetosFinalizados), color: '#d8be93', valueColor: '#ffffff' },
-    { ico: '★', label: 'Avaliação Média',        value: stats.avaliacaoMedia,              color: stats.avaliacaoCor, valueColor: stats.avaliacaoCor, tip: 'Baseada em % de entregas dentro do prazo' },
+    { ico: '◫', label: 'Casamentos fotografados', value: stats.realizados, color: '#d8be93', valueColor: '#f3ede2' },
+    { ico: '◷', label: 'Casamentos marcados', value: stats.marcados, color: '#a9b8c4', valueColor: '#f3ede2' },
+    { ico: '✓', label: 'Entregas feitas', value: stats.entregues, color: '#9db58b', valueColor: '#f3ede2' },
+    { ico: '!', label: 'Entregas em atraso', value: stats.atraso, color: '#e3a090', valueColor: stats.atraso ? '#e3a090' : '#f3ede2' },
   ]
   return (
     <Card>
       <CardHeader title="Resumo da Atividade" />
       <div className="space-y-3.5">
         {rows.map(s => (
-          <div key={s.label} className="flex items-center gap-3 pb-3 border-b border-white/[0.04] last:border-0 last:pb-0"
-            title={s.tip}>
+          <div key={s.label} className="flex items-center gap-3 pb-3 border-b border-white/[0.04] last:border-0 last:pb-0">
             <div className="w-9 h-9 rounded-lg border flex items-center justify-center text-base shrink-0"
               style={{ background: `${s.color}1a`, borderColor: `${s.color}55`, color: s.color }}>
               {s.ico}
@@ -407,7 +311,7 @@ function AboutCard({ editMode, onToggle, profile, onChange }: {
           rows={4}
           className="w-full bg-black/40 border border-gold/30 rounded-lg px-3 py-2.5 text-[13px] text-white/85 placeholder:text-white/30 focus:outline-none focus:border-gold/60 resize-none leading-relaxed" />
       ) : (
-        <p className="text-[13px] text-white/65 leading-relaxed whitespace-pre-wrap">{profile.sobre}</p>
+        <p className="text-[13px] text-white/65 leading-relaxed whitespace-pre-wrap">{profile.sobre || 'Por preencher'}</p>
       )}
 
       <div className="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-white/[0.05]">
@@ -433,7 +337,7 @@ function AboutStat({ label, value, small, editMode, onChange }: {
         <input value={value} onChange={e => onChange(e.target.value)}
           className={`w-full bg-black/40 border border-gold/30 rounded-md px-2 py-1 ${small ? 'text-[12px]' : 'text-[14px]'} font-semibold text-white focus:outline-none focus:border-gold/60`} />
       ) : (
-        <p className={`${small ? 'text-[12px]' : 'text-[15px]'} font-semibold text-white leading-tight`}>{value}</p>
+        <p className={`${small ? 'text-[12px]' : 'text-[15px]'} font-semibold text-white leading-tight`}>{value || 'Por preencher'}</p>
       )}
     </div>
   )
@@ -463,6 +367,7 @@ function SkillsCard({ editMode, onToggle, profile, onChange }: {
     <Card>
       <CardHeader title="Especialidades" right={<EditButton editMode={editMode} onToggle={onToggle} />} />
       <div className="space-y-4">
+        {!editMode && profile.skills.length === 0 && <p className="text-[13px] text-white/45">Por preencher</p>}
         {profile.skills.map((s, i) => (
           <div key={i}>
             <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -538,7 +443,7 @@ function WorkPreferencesCard({ editMode, onToggle, profile, onChange }: {
               <input value={String(profile[key])} onChange={e => onChange({ [key]: e.target.value } as any)}
                 className="flex-1 ml-3 text-right text-[13px] text-white font-medium bg-black/40 border border-gold/30 rounded-md px-2 py-1 focus:outline-none focus:border-gold/60" />
             ) : (
-              <span className="text-[13px] text-white font-medium text-right truncate">{String(profile[key])}</span>
+              <span className="text-[13px] text-white font-medium text-right truncate">{String(profile[key] ?? '') || 'Por preencher'}</span>
             )}
           </div>
         ))}
@@ -613,7 +518,7 @@ function PaymentInfoCard({ editMode, onToggle, profile, onChange }: {
               <input value={String(profile[key])} onChange={e => onChange({ [key]: e.target.value } as any)}
                 className={`flex-1 ml-3 text-right text-[13px] text-white font-medium bg-black/40 border border-gold/30 rounded-md px-2 py-1 focus:outline-none focus:border-gold/60 ${mono ? 'font-mono' : ''}`} />
             ) : (
-              <span className={`text-[13px] text-white font-medium text-right truncate ${mono ? 'font-mono' : ''}`}>{String(profile[key])}</span>
+              <span className={`text-[13px] text-white font-medium text-right truncate ${mono ? 'font-mono' : ''}`}>{String(profile[key] ?? '') || 'Por preencher'}</span>
             )}
           </div>
         ))}
@@ -621,46 +526,6 @@ function PaymentInfoCard({ editMode, onToggle, profile, onChange }: {
     </Card>
   )
 }
-
-// ────────────────────────────────────────────────────────────────────────
-//  SECURITY
-// ────────────────────────────────────────────────────────────────────────
-
-function SecurityCard() {
-  return (
-    <Card>
-      <CardHeader title="Segurança da Conta" />
-      <div className="space-y-3">
-        <SecRow ico="🔒" label="Senha" value="••••••••" action="Alterar" />
-        <SecRow ico="🛡" label="Autenticação 2FA" value="Ativada" valueClass="text-emerald-300" />
-        <SecRow ico="◫" label="Sessões Ativas" value="2 dispositivos" action="→" />
-        <SecRow ico="◷" label="Último Acesso" value="19/05/2026 às 14:32" small />
-      </div>
-      <button className="mt-4 w-full py-2.5 rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 text-[12px] font-semibold tracking-widest uppercase hover:bg-red-500/20 transition-all">
-        Encerrar Todas as Sessões
-      </button>
-    </Card>
-  )
-}
-
-function SecRow({ ico, label, value, action, valueClass, small }: { ico: string; label: string; value: string; action?: string; valueClass?: string; small?: boolean }) {
-  return (
-    <div className="flex items-center gap-3 pb-3 border-b border-white/[0.04] last:border-0 last:pb-0">
-      <span className="w-6 text-center text-base text-white/40">{ico}</span>
-      <span className="flex-1 text-[12px] text-white/75">{label}</span>
-      <span className={`${small ? 'text-[11px]' : 'text-[12px]'} font-medium ${valueClass ?? 'text-white/85'}`}>{value}</span>
-      {action && (
-        <button className="text-[11px] tracking-widest uppercase text-gold/70 hover:text-gold transition-colors border border-gold/20 px-2 py-1 rounded-md">
-          {action}
-        </button>
-      )}
-    </div>
-  )
-}
-
-// ────────────────────────────────────────────────────────────────────────
-//  DEVICES
-// ────────────────────────────────────────────────────────────────────────
 
 // ────────────────────────────────────────────────────────────────────────
 //  HELPERS

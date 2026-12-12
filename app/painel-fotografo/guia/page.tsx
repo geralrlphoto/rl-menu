@@ -53,9 +53,9 @@ const PASSOS: Passo[] = [
     n: '05', titulo: 'Seleção de fotos', quem: 'Tu', onde: 'Cartão Seleção de Fotos',
     texto: [
       'Faz a seleção com 1500 a 3000 fotografias (mais não é problema, menos sim), organizada por pastas por momentos do dia, e confirma que tens todos os momentos e as fotos de família.',
-      'Entrega até 20 dias depois do casamento: envia para fotos.rlphoto@gmail.com e cola o link no cartão Seleção de Fotos.',
+      'Entrega até 30 dias depois do casamento: envia para fotos.rlphoto@gmail.com e cola o link no cartão Seleção de Fotos.',
     ],
-    dica: 'A RL envia aos noivos as fotos para seleção até 30 dias depois do casamento. A tua seleção tem de chegar antes.',
+    dica: 'É dentro desses 30 dias que a RL envia as fotos aos noivos. Quanto mais cedo chegarem, melhor.',
   },
   {
     n: '06', titulo: 'Os noivos escolhem', quem: 'Noivos', onde: 'Portal dos noivos',
@@ -132,7 +132,7 @@ function Guia() {
         lado={<NumerosPainel titulo="Os teus prazos" itens={[
           { l: 'Disponibilidade', v: '48 h' },
           { l: 'Provas', v: '7 dias' },
-          { l: 'Seleção', v: '20 dias', cor: OURO },
+          { l: 'Seleção', v: '30 dias', cor: OURO },
           { l: 'Edição', v: '30 dias' },
         ]} nota="Provas e seleção contam a partir do casamento; a edição, a partir da escolha dos noivos." />}>
         <nav className="flex flex-wrap gap-2 mb-4">

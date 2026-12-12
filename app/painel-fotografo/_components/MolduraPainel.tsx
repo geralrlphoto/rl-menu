@@ -1,14 +1,13 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import RailCrm, { type ItemRail } from '../../crm/RailCrm'
 import '../../crm/crm-vidro.css'
 import '../painel-vidro.css'
-import { NotificationBell } from './NotificationBell'
-import { MessagesBell } from './MessagesBell'
-import { getFotografoId } from '../_data/freelancer-profile'
+import { Avisos } from './Avisos'
+import { usePainel, EstadoPainel, TrocarMembro } from './DadosPainel'
 
 // Barra da esquerda do painel (mesmo componente do Departamento de Fotografia)
 export const RAIL_PAINEL: ItemRail[] = [
@@ -23,37 +22,25 @@ export const RAIL_PAINEL: ItemRail[] = [
   ['/painel-fotografo/guia', 'Guia do portal', 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14'],
 ]
 
-const AVATAR_EXEMPLO = 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop&crop=face'
+/** A cara do membro, ou a inicial quando ainda não tem fotografia */
+export function Cara() {
+  const m = usePainel().dados?.membro
+  // eslint-disable-next-line @next/next/no-img-element
+  return m?.foto ? <img src={m.foto} alt={m.nome} /> : <span className="pf-inicial" aria-hidden>{m?.nome.charAt(0) ?? ''}</span>
+}
 
 /**
- * Moldura das páginas de dentro do painel: câmara em fundo, barra de atalhos, topo com
- * a cara do membro e abertura com título. Vai dentro de <div className="crm-v ft pf pd">;
- * as janelas (modais) ficam fora da moldura, ao lado dela, para taparem a barra.
+ * Moldura das páginas do painel: câmara em fundo, barra de atalhos, topo com a cara do
+ * membro e abertura com título. Vai dentro de <div className="crm-v ft pf pd">; as janelas
+ * (modais) ficam fora da moldura, ao lado dela, para taparem a barra. Enquanto não há
+ * dados mostra o estado (a carregar, erro, escolher fotógrafo).
  */
-export function MolduraPainel({ titulo, texto, acoes, lado, children }: {
-  titulo: string; texto: string; acoes?: ReactNode; lado?: ReactNode; children: ReactNode
+export function MolduraPainel({ titulo, texto, acoes, lado, cara, children }: {
+  titulo: string; texto: string; acoes?: ReactNode; lado?: ReactNode; cara?: boolean; children?: ReactNode
 }) {
   const pathname = usePathname()
-  const naUrl = useSearchParams()?.get('freelancer') ?? null
-  const [membro, setMembro] = useState({ nome: 'Editor', foto: AVATAR_EXEMPLO })
-
-  useEffect(() => {
-    const id = getFotografoId(naUrl)
-    if (!id) return
-    let cancelado = false
-    fetch(`/api/painel-editor/perfil?freelancer=${encodeURIComponent(id)}`)
-      .then(r => r.json())
-      .then(d => {
-        if (cancelado) return
-        const nome = String(d?.base?.nome ?? '').trim()
-        const foto = d?.base?.foto_url || d?.perfil?.foto
-        setMembro(m => ({ nome: nome || m.nome, foto: foto || m.foto }))
-      })
-      .catch(() => {})
-    return () => { cancelado = true }
-  }, [naUrl])
-
-  const com = (href: string) => naUrl ? `${href}?freelancer=${naUrl}` : href
+  const { dados, com } = usePainel()
+  const membro = dados?.membro
 
   return (
     <>
@@ -66,30 +53,30 @@ export function MolduraPainel({ titulo, texto, acoes, lado, children }: {
             <span className="cv-logo">✳</span>
             <div>
               <span className="pd-marca">O meu painel</span>
-              <p>Equipa · <b>Fotógrafo</b></p>
+              <p>Equipa · <b>{membro?.funcao ?? 'Fotógrafo'}</b></p>
             </div>
           </Link>
           <div className="cv-sp" />
-          <div className="pf-sinos">
-            <NotificationBell />
-            <MessagesBell />
-          </div>
-          <Link href={com('/painel-fotografo/dados-pessoais')} className="cv-user">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={membro.foto} alt="" />
-            <div><b>{membro.nome.split(/\s+/)[0]}</b><small>Fotógrafo</small></div>
-          </Link>
+          <TrocarMembro />
+          {membro && <Avisos />}
+          {membro && (
+            <Link href={com('/painel-fotografo/dados-pessoais')} className="cv-user">
+              <Cara />
+              <div><b>{membro.nome.split(/\s+/)[0]}</b><small>{membro.funcao}</small></div>
+            </Link>
+          )}
         </header>
 
         <div className="pd-abre">
           <section className="ft-hero">
-            <h1>{titulo}</h1>
+            {cara && membro ? <div className="pf-ola"><Cara /><h1>{titulo}</h1></div> : <h1>{titulo}</h1>}
             <p>{texto}</p>
             {acoes && <div className="pf-acoes">{acoes}</div>}
           </section>
           {lado}
         </div>
 
+        <EstadoPainel />
         {children}
       </main>
     </>
