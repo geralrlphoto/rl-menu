@@ -55,23 +55,23 @@ export type Aprovacao = { item_id: string; approved_at: string; agendado_para: s
 
 const TIPO: Record<Tipo, { nome: string; cor: string }> = {
   reel: { nome: 'Reel', cor: '#d8be93' },
-  carrossel: { nome: 'Carrossel', cor: '#7fb4ff' },
-  foto: { nome: 'Foto', cor: '#c9a0ff' },
-  story: { nome: 'Story', cor: '#ff8fb1' },
-  'story-fixa': { nome: 'Story fixa', cor: '#ff8fb1' },
-  'video-mes': { nome: 'Vídeo do mês', cor: '#6fd3a8' },
-  newsletter: { nome: 'Newsletter', cor: '#f0b429' },
-  blog: { nome: 'Blog', cor: '#9fd6e0' },
+  carrossel: { nome: 'Carrossel', cor: '#a3bfdb' },
+  foto: { nome: 'Foto', cor: '#c9b3dc' },
+  story: { nome: 'Story', cor: '#e3a090' },
+  'story-fixa': { nome: 'Story fixa', cor: '#e3a090' },
+  'video-mes': { nome: 'Vídeo do mês', cor: '#9fcdb4' },
+  newsletter: { nome: 'Newsletter', cor: '#e0bd6a' },
+  blog: { nome: 'Blog', cor: '#a9cdd2' },
 }
 const CONTA = { pessoal: 'Marca pessoal', colab: 'Colab (pessoal + RL)', empresa: 'Marca RL' } as const
 // Cor por marca: verde = marca pessoal, dourado = RL, os dois = colab (sai nas duas contas)
-const VERDE = '#5fd38d', OURO_M = '#d8be93'
+const VERDE = '#8fc79b', OURO_M = '#d8be93'
 const contaDoItem = (it: { conta?: Item['conta'] }) => it.conta ?? 'empresa'
 function estiloMarca(conta: NonNullable<Item['conta']>, fraco = false): React.CSSProperties {
   const a = fraco ? '0' : '.11'
-  if (conta === 'pessoal') return { borderLeft: `3px solid ${VERDE}`, background: `rgba(95,211,141,${a})` }
+  if (conta === 'pessoal') return { borderLeft: `3px solid ${VERDE}`, background: `rgba(143,199,155,${a})` }
   if (conta === 'empresa') return { borderLeft: `3px solid ${OURO_M}`, background: `rgba(216,190,147,${a})` }
-  return { borderLeft: `3px solid ${VERDE}`, borderRight: `3px solid ${OURO_M}`, background: fraco ? 'transparent' : 'linear-gradient(90deg, rgba(95,211,141,.11), rgba(216,190,147,.11))' }
+  return { borderLeft: `3px solid ${VERDE}`, borderRight: `3px solid ${OURO_M}`, background: fraco ? 'transparent' : 'linear-gradient(90deg, rgba(143,199,155,.11), rgba(216,190,147,.11))' }
 }
 const corMarca = (conta: NonNullable<Item['conta']>) => conta === 'pessoal' ? VERDE : conta === 'empresa' ? OURO_M : '#ffffff'
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -147,7 +147,7 @@ function Copiar({ texto, rotulo = 'Copiar legenda' }: { texto: string; rotulo?: 
   return (
     <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(texto) } catch {} setOk(true); setTimeout(() => setOk(false), 2000) }}
       className="rounded-full border px-4 py-1.5 text-[10.5px] font-semibold tracking-[0.18em] uppercase transition-colors"
-      style={ok ? { borderColor: 'rgba(74,222,128,.6)', color: '#4ade80' } : { borderColor: 'rgba(216,190,147,.5)', color: '#d8be93' }}>
+      style={ok ? { borderColor: 'rgba(166,207,160,.6)', color: '#a6cfa0' } : { borderColor: 'rgba(216,190,147,.5)', color: '#d8be93' }}>
       {ok ? 'Copiado ✓' : rotulo}
     </button>
   )
@@ -163,8 +163,8 @@ function Chip({ it, onClick, fase, apagado }: { it: Item; onClick: () => void; f
       <span className="font-semibold" style={{ color: corMarca(contaDoItem(it)) }}>{it.post?.sugestao ? `Sugestão · ${t.nome}` : t.nome}</span>
       {fase && (!fixa || it.imagens.length > 0) && <span className="float-right mt-[3px] w-2 h-2 rounded-full" style={{ background: COR_FASE[fase] }} title={FASES.find(f => f.k === fase)!.nome} />}
       {it.estado === 'publicado' && <span className="ml-1 text-white">✓</span>}
-      {it.decisao === 'aprovado' && it.estado !== 'publicado' && <span className="ml-1 rounded bg-[#4ade80]/20 px-1 text-[9px] font-semibold uppercase tracking-wider text-[#4ade80]">Aprovado</span>}
-      {it.decisao === 'recusado' && <span className={`ml-1 rounded px-1 text-[9px] font-semibold uppercase tracking-wider ${it.alteracoesFeitas ? 'bg-[#7cb7ff]/20 text-[#7cb7ff]' : 'bg-[#ff8a8a]/20 text-[#ff8a8a]'}`}>{it.alteracoesFeitas ? 'Alterado' : 'Alterar'}</span>}
+      {it.decisao === 'aprovado' && it.estado !== 'publicado' && <span className="ml-1 rounded bg-[#a6cfa0]/20 px-1 text-[9px] font-semibold uppercase tracking-wider text-[#a6cfa0]">Aprovado</span>}
+      {it.decisao === 'recusado' && <span className={`ml-1 rounded px-1 text-[9px] font-semibold uppercase tracking-wider ${it.alteracoesFeitas ? 'bg-[#a3bfdb]/20 text-[#a3bfdb]' : 'bg-[#e3a090]/20 text-[#e3a090]'}`}>{it.alteracoesFeitas ? 'Alterado' : 'Alterar'}</span>}
       <span className="block truncate text-white/70">{(it.comVideo || it.imagens[0]?.endsWith('.mp4')) && <span className="mr-1 rounded bg-white/15 px-1 text-[9px] font-semibold uppercase tracking-wider text-white">Vídeo</span>}{it.titulo}</span>
     </button>
   )
@@ -175,8 +175,8 @@ type Fase = 'fazer' | 'agendar' | 'agendado' | 'publicado'
 const FASES: { k: Fase; nome: string; cor: string; dica: string }[] = [
   { k: 'fazer', nome: 'Por fazer', cor: '#8a8580', dica: 'Ainda sem imagens ou vídeo' },
   { k: 'agendar', nome: 'Por agendar', cor: '#d8be93', dica: 'Feito, falta agendar' },
-  { k: 'agendado', nome: 'Agendado', cor: '#7cb7ff', dica: 'Já está no Instagram para sair' },
-  { k: 'publicado', nome: 'Publicado', cor: '#4ade80', dica: 'Já saiu' },
+  { k: 'agendado', nome: 'Agendado', cor: '#a3bfdb', dica: 'Já está no Instagram para sair' },
+  { k: 'publicado', nome: 'Publicado', cor: '#a6cfa0', dica: 'Já saiu' },
 ]
 const COR_FASE = Object.fromEntries(FASES.map(f => [f.k, f.cor])) as Record<Fase, string>
 function faseDe(it: Item, marcado?: 'agendado' | 'publicado'): Fase {
@@ -196,25 +196,25 @@ function ParaAprovar({ itens, hoje, abrir, marcados }: { itens: Item[]; hoje: st
   const ver = todos ? lista : lista.slice(0, 12)
   const fmt = (d: string) => { const x = new Date(d + 'T12:00:00'); return `${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][x.getDay()]} ${x.getDate()}/${x.getMonth() + 1}` }
   return (
-    <div className="mb-8 rounded-[22px] border border-[#d8be93]/30 bg-gradient-to-b from-[#d8be93]/[0.07] to-transparent p-5">
+    <div className="cv-panel sm-bloco">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]">Para aprovar</p>
-          <p className="mt-1 text-[22px] font-light text-white">{lista.length} {lista.length === 1 ? 'coisa feita' : 'coisas feitas'} à espera da tua decisão</p>
+          <h3 className="sm-h3">Para aprovar <span>{lista.length}</span></h3>
+          <p className="sm-sub">{lista.length === 1 ? 'Feito e à espera da tua decisão.' : 'Feitos e à espera da tua decisão.'}</p>
         </div>
-        {espera > 0 && <p className="text-[12.5px] text-[#ff8a8a]">{espera} com alterações pedidas: diz-me «rever alterações»</p>}
+        {espera > 0 && <p className="text-[12.5px] text-[#e3a090]">{espera} com alterações pedidas: diz-me «rever alterações»</p>}
       </div>
       {lista.length > 0 && (
         <div className="mt-4 grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {ver.map(it => {
             const f = it.imagens[0]; const vid = f && /\.(mp4|mov|webm)$/i.test(f)
             return (
-              <button key={it.id} type="button" onClick={() => abrir(it)} className="group text-left rounded-2xl border border-white/10 bg-black/30 overflow-hidden hover:border-[#d8be93]/60 transition-colors">
+              <button key={it.id} type="button" onClick={() => abrir(it)} className="group text-left rounded-[18px] border border-white/[0.07] bg-white/[0.035] overflow-hidden hover:border-[#d8be93]/60 transition-colors">
                 <div className="relative aspect-[4/5] bg-black overflow-hidden">
                   {f && (vid ? <video src={`${f}#t=0.8`} preload="metadata" muted playsInline className="w-full h-full object-cover" />
                     : <img src={f} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform" />)}
                   {vid && <span className="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white">Vídeo</span>}
-                  {it.alteracoesFeitas && <span className="absolute top-2 right-2 rounded bg-[#7cb7ff] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#0b1220]">Alterado</span>}
+                  {it.alteracoesFeitas && <span className="absolute top-2 right-2 rounded bg-[#a3bfdb] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#0b1220]">Alterado</span>}
                 </div>
                 <div className="p-2.5">
                   <p className="text-[10px] uppercase tracking-[0.14em]" style={{ color: corMarca(contaDoItem(it)) }}>{fmt(it.data)} · {TIPO[it.tipo].nome}</p>
@@ -225,7 +225,7 @@ function ParaAprovar({ itens, hoje, abrir, marcados }: { itens: Item[]; hoje: st
           })}
         </div>
       )}
-      {lista.length > 12 && <button type="button" onClick={() => setTodos(v => !v)} className="mt-3 text-[12px] text-[#d8be93] underline underline-offset-4">{todos ? 'Ver menos' : `Ver as ${lista.length}`}</button>}
+      {lista.length > 12 && <button type="button" onClick={() => setTodos(v => !v)} className="cv-chip mt-3">{todos ? 'Ver menos' : `Ver as ${lista.length}`}</button>}
     </div>
   )
 }
@@ -234,9 +234,11 @@ function Painel({ itens, hoje, filtro, setFiltro, abrir, marcados }: { itens: It
   const por = (f: Fase) => itens.filter(i => faseDe(i, marcados[i.id]) === f).sort((a, b) => a.data.localeCompare(b.data))
   const total = itens.length || 1
   return (
-    <div className="mb-6">
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/[0.06] mb-4">
-        {FASES.map(f => <div key={f.k} style={{ width: `${(por(f.k).length / total) * 100}%`, background: f.cor }} />)}
+    <div className="cv-panel sm-bloco">
+      <h3 className="sm-h3">Estado do mês</h3>
+      <p className="sm-sub">Clica num estado para o veres no calendário.</p>
+      <div className="sm-barra" aria-hidden>
+        {FASES.filter(f => por(f.k).length).map(f => <i key={f.k} style={{ flexGrow: por(f.k).length, '--c': f.cor } as React.CSSProperties} />)}
       </div>
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         {FASES.map(f => {
@@ -245,20 +247,20 @@ function Painel({ itens, hoje, filtro, setFiltro, abrir, marcados }: { itens: It
           const prox = f.k === 'publicado' ? [...lista].reverse() : lista.filter(i => i.data >= hoje).concat(lista.filter(i => i.data < hoje))
           const atrasados = f.k !== 'publicado' && f.k !== 'agendado' ? lista.filter(i => i.data < hoje).length : 0
           return (
-            <div key={f.k} className={`rounded-[18px] border p-4 transition-colors ${ativo ? 'bg-white/[0.07]' : 'bg-white/[0.03] hover:bg-white/[0.05]'}`}
+            <div key={f.k} className={`min-w-0 rounded-[18px] border p-4 transition-colors ${ativo ? 'bg-white/[0.08]' : 'bg-white/[0.035] hover:bg-white/[0.06]'}`}
               style={{ borderColor: ativo ? f.cor : 'rgba(255,255,255,.08)' }}>
-              <button type="button" onClick={() => setFiltro(ativo ? null : f.k)} className="w-full text-left">
+              <button type="button" aria-pressed={ativo} onClick={() => setFiltro(ativo ? null : f.k)} className="w-full text-left">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] tracking-[0.2em] uppercase text-white/55">{f.nome}</span>
+                  <span className="inline-flex items-center gap-2 text-[13px] text-white/75"><i className="w-2 h-2 rounded-full" style={{ background: f.cor }} />{f.nome}</span>
                   <span className="w-7 h-7 rounded-full border border-white/10 grid place-items-center text-[12px] text-white/60">{ativo ? '✕' : '→'}</span>
                 </div>
-                <p className="mt-2 text-[44px] leading-none font-light text-white tabular-nums">{lista.length}<span className="ml-2 align-top text-[12px] font-normal" style={{ color: f.cor }}>{Math.round((lista.length / total) * 100)}%</span></p>
-                <p className="mt-1 text-[11px] text-white/40">{atrasados ? <span className="text-[#ff8a8a]">{atrasados} com a data já passada</span> : f.dica}</p>
+                <p className="mt-2 flex items-center gap-3 text-[34px] leading-none font-semibold text-white tabular-nums">{lista.length}<span className="rounded-full bg-white/[0.06] px-2 py-1 text-[12px] font-medium leading-none" style={{ color: f.cor }}>{Math.round((lista.length / total) * 100)}%</span></p>
+                <p className="mt-1 text-[11px] text-white/40">{atrasados ? <span className="text-[#e3a090]">{atrasados} com a data já passada</span> : f.dica}</p>
               </button>
               <div className="mt-3 flex flex-col gap-1 border-t border-white/[0.06] pt-2">
                 {prox.slice(0, 4).map(i => (
                   <button key={i.id} type="button" onClick={() => abrir(i)} className="flex items-baseline gap-2 text-left text-[12px] text-white/70 hover:text-white truncate">
-                    <span className="shrink-0 font-mono text-[10px] text-white/35">{i.data.slice(8)}/{i.data.slice(5, 7)}</span>
+                    <span className="shrink-0 tabular-nums text-[11px] text-white/45">{i.data.slice(8)}/{i.data.slice(5, 7)}</span>
                     <span className="truncate">{TIPO[i.tipo].nome} · {i.titulo}</span>
                   </button>
                 ))}
@@ -281,7 +283,7 @@ function Previa({ it }: { it: Item }) {
   if (!it.imagens.length) {
     const txt = it.post?.gancho || it.texto || it.guiaoMes?.titulo || it.titulo
     return (
-      <div className="mx-auto w-full max-w-[260px] rounded-[18px] border border-dashed border-white/15 bg-[#120e0b] flex flex-col items-center justify-center text-center p-5" style={{ aspectRatio: vertical || it.tipo === 'video-mes' ? '9 / 16' : '4 / 5' }}>
+      <div className="mx-auto w-full max-w-[260px] rounded-[18px] border border-dashed border-white/15 bg-white/[0.03] flex flex-col items-center justify-center text-center p-5" style={{ aspectRatio: vertical || it.tipo === 'video-mes' ? '9 / 16' : '4 / 5' }}>
         <p className="text-[10px] tracking-[0.25em] uppercase text-white/35 mb-3">Sem imagens ainda</p>
         <p className="text-[14px] text-white/75 leading-snug">{txt}</p>
       </div>
@@ -335,12 +337,12 @@ function AprovarBlog({ it }: { it: Item }) {
   return (
     <Bloco titulo="Aprovação">
       {ok ? <>
-        <p className="text-[#4ade80]">Aprovado. Eu publico no site no dia marcado e faço a story com o link.</p>
+        <p className="text-[#a6cfa0]">Aprovado. Eu publico no site no dia marcado e faço a story com o link.</p>
         <button type="button" disabled={a} onClick={() => mudar(false)} className="mt-2 text-[11px] text-white/45 underline underline-offset-4">Anular aprovação</button>
       </> : <>
         <p>Lê o artigo em baixo. Se estiver bem, aprova e eu trato do resto (site, fotos, agendamento e story).</p>
         <button type="button" disabled={a} onClick={() => mudar(true)}
-          className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-50">
+          className="mt-3 rounded-full border border-[#a6cfa0]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#a6cfa0] hover:bg-[#a6cfa0]/10 disabled:opacity-50">
           {a ? 'A guardar…' : 'Aprovar artigo'}
         </button>
       </>}
@@ -370,33 +372,33 @@ function Decisao({ it }: { it: Item }) {
   return (
     <div>
       <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]/80">A tua decisão</p>
-      {quando && <p className="mt-2 text-[14px] text-[#4ade80]">Agendada para {quando.getDate()} de {MESES[quando.getMonth()]} às {String(quando.getHours()).padStart(2, '0')}:{String(quando.getMinutes()).padStart(2, '0')}{it.musica ? `, com «${it.musica}»` : ''}.</p>}
-      {dec === 'aprovado' && !escrever && <p className="mt-2 text-[15px] text-[#4ade80]">Aprovado.{it.aprovavel && !quando ? ' Sem música, eu agendo-a no Instagram da RL (10:00 ou 15:00); com música, faço o vídeo e agendas tu.' : ' Pronto para agendar.'}</p>}
+      {quando && <p className="mt-2 text-[14px] text-[#a6cfa0]">Agendada para {quando.getDate()} de {MESES[quando.getMonth()]} às {String(quando.getHours()).padStart(2, '0')}:{String(quando.getMinutes()).padStart(2, '0')}{it.musica ? `, com «${it.musica}»` : ''}.</p>}
+      {dec === 'aprovado' && !escrever && <p className="mt-2 text-[15px] text-[#a6cfa0]">Aprovado.{it.aprovavel && !quando ? ' Sem música, eu agendo-a no Instagram da RL (10:00 ou 15:00); com música, faço o vídeo e agendas tu.' : ' Pronto para agendar.'}</p>}
       {dec === 'recusado' && !escrever && (
-        <div className="mt-2 rounded-xl border border-[#ff8a8a]/30 bg-[#ff8a8a]/[0.06] p-3">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-[#ff8a8a]">{it.alteracoesFeitas ? 'Alterações feitas: vê de novo' : 'Não aprovado: alterações pedidas'}</p>
+        <div className="mt-2 rounded-xl border border-[#e3a090]/30 bg-[#e3a090]/[0.06] p-3">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.15em] text-[#e3a090]">{it.alteracoesFeitas ? 'Alterações feitas: vê de novo' : 'Não aprovado: alterações pedidas'}</p>
           <p className="mt-1 whitespace-pre-line text-[14px] text-white/85">{txt}</p>
-          {it.resposta && <p className="mt-2 border-t border-white/10 pt-2 whitespace-pre-line text-[13.5px] text-[#7cb7ff]"><b className="font-semibold">Resposta:</b> {it.resposta}</p>}
+          {it.resposta && <p className="mt-2 border-t border-white/10 pt-2 whitespace-pre-line text-[13.5px] text-[#a3bfdb]"><b className="font-semibold">Resposta:</b> {it.resposta}</p>}
         </div>
       )}
       {escrever && (
         <div className="mt-3">
           <textarea value={txt} onChange={e => setTxt(e.target.value)} rows={4} autoFocus placeholder="O que queres mudar? Ex.: tira a frase do fim, usa outra foto, o título mais curto…"
-            className="w-full rounded-xl border border-white/15 bg-white/[0.04] p-3 text-[14px] text-white placeholder:text-white/30 outline-none focus:border-[#ff8a8a]/60" />
+            className="w-full rounded-xl border border-white/15 bg-white/[0.04] p-3 text-[14px] text-white placeholder:text-white/30 outline-none focus:border-[#e3a090]/60" />
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" disabled={a} onClick={() => guardar('recusado', txt)} className={`${BT} bg-[#ff8a8a] text-[#1a0f0f] hover:bg-[#ff9f9f]`}>{a ? 'A guardar…' : 'Enviar alterações'}</button>
+            <button type="button" disabled={a} onClick={() => guardar('recusado', txt)} className={`${BT} bg-[#e3a090] text-[#1a0f0f] hover:bg-[#edb3a5]`}>{a ? 'A guardar…' : 'Enviar alterações'}</button>
             <button type="button" disabled={a} onClick={() => { setEscrever(false); setTxt(it.alteracoes ?? '') }} className={`${BT} border border-white/20 text-white/70`}>Cancelar</button>
           </div>
         </div>
       )}
       {!escrever && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {dec !== 'aprovado' && <button type="button" disabled={a} onClick={() => guardar('aprovado')} className={`${BT} bg-[#4ade80] text-[#0b1a10] hover:bg-[#6ee79a]`}>✓ Aprovar</button>}
-          <button type="button" disabled={a} onClick={() => setEscrever(true)} className={`${BT} border border-[#ff8a8a]/60 text-[#ff8a8a] hover:bg-[#ff8a8a]/10`}>{dec === 'recusado' ? 'Editar alterações' : '✕ Não aprovar'}</button>
+          {dec !== 'aprovado' && <button type="button" disabled={a} onClick={() => guardar('aprovado')} className={`${BT} bg-[#a6cfa0] text-[#0b1a10] hover:bg-[#b9dcb4]`}>✓ Aprovar</button>}
+          <button type="button" disabled={a} onClick={() => setEscrever(true)} className={`${BT} border border-[#e3a090]/60 text-[#e3a090] hover:bg-[#e3a090]/10`}>{dec === 'recusado' ? 'Editar alterações' : '✕ Não aprovar'}</button>
           {dec && <button type="button" disabled={a} onClick={() => guardar(null)} className="px-2 text-[11px] text-white/45 underline underline-offset-4">Limpar decisão</button>}
         </div>
       )}
-      {msg && <p className="mt-2 text-[13px] text-[#ff8a8a]">{msg}</p>}
+      {msg && <p className="mt-2 text-[13px] text-[#e3a090]">{msg}</p>}
     </div>
   )
 }
@@ -495,7 +497,7 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
     if (r?.ok) setPedido(r.pedido); else setMsg(r?.error ?? 'Não consegui guardar o pedido.')
     setA(false)
   }
-  const corLivre = (l: boolean | null) => l === true ? 'text-[#4ade80] border-[#4ade80]/40' : l === false ? 'text-[#ff8a8a] border-[#ff8a8a]/40' : 'text-white/45 border-white/15'
+  const corLivre = (l: boolean | null) => l === true ? 'text-[#a6cfa0] border-[#a6cfa0]/40' : l === false ? 'text-[#e3a090] border-[#e3a090]/40' : 'text-white/45 border-white/15'
   const txtLivre = (l: boolean | null) => l === true ? 'Livre' : l === false ? 'Com direitos' : 'Por verificar'
   return (
     <div className="mt-4">
@@ -545,9 +547,9 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
                   <input value={fim.trim() ? fim : mmss(fimS)} onChange={e => setFim(e.target.value)} className="mt-1 w-full bg-transparent text-[20px] text-white outline-none" />
                   <button type="button" onClick={() => setFim(mmss(agora))} className="mt-1 text-[10.5px] tracking-[0.1em] uppercase text-[#d8be93]/80">Usar {mmss(agora)}</button>
                 </div>
-                <div className={`rounded-xl border p-2.5 ${totalOk ? 'border-[#d8be93]/40 bg-[#d8be93]/[0.06]' : 'border-[#ff8a8a]/50 bg-[#ff8a8a]/[0.06]'}`}>
+                <div className={`rounded-xl border p-2.5 ${totalOk ? 'border-[#d8be93]/40 bg-[#d8be93]/[0.06]' : 'border-[#e3a090]/50 bg-[#e3a090]/[0.06]'}`}>
                   <p className="text-[9.5px] tracking-[0.2em] uppercase text-white/40">Total</p>
-                  <p className={`mt-1 text-[20px] ${totalOk ? 'text-[#d8be93]' : 'text-[#ff8a8a]'}`}>{total} s</p>
+                  <p className={`mt-1 text-[20px] ${totalOk ? 'text-[#d8be93]' : 'text-[#e3a090]'}`}>{total} s</p>
                   {deVideo && durVideo > 0 && <button type="button" onClick={() => setFim(mmss(ini + durVideo))} className="mt-1 text-[10.5px] tracking-[0.1em] uppercase text-white/55">Igual ao vídeo ({durVideo} s)</button>}
                 </div>
               </div>
@@ -555,23 +557,23 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
                 <p className="mt-2 text-[12px] text-white/50">{total < durVideo ? `O vídeo tem ${durVideo} s: a música acaba ${durVideo - total} s antes e desvanece; o resto fica só com os cliques.` : `O vídeo tem ${durVideo} s: corto a música no fim do vídeo.`}</p>
               )}
               <button type="button" onClick={() => setTocar(t => t + 1)} className="mt-2 rounded-full border border-white/20 px-3 py-1 text-[10.5px] tracking-[0.12em] uppercase text-white/70">▶ Ouvir o intervalo ({total} s)</button>
-              {m.livre === false && <p className="mt-2 text-[12.5px] text-[#ff8a8a]/85">Música com direitos comerciais: o Instagram pode silenciar o vídeo ou dar aviso à conta.</p>}
+              {m.livre === false && <p className="mt-2 text-[12.5px] text-[#e3a090]/85">Música com direitos comerciais: o Instagram pode silenciar o vídeo ou dar aviso à conta.</p>}
               <button type="button" disabled={a} onClick={fazer}
-                className="mt-3 rounded-full border border-[#4ade80]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#4ade80] hover:bg-[#4ade80]/10 disabled:opacity-40">
+                className="mt-3 rounded-full border border-[#a6cfa0]/60 px-5 py-2 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#a6cfa0] hover:bg-[#a6cfa0]/10 disabled:opacity-40">
                 {a ? 'A guardar…' : pedido ? 'Refazer vídeo' : 'Fazer vídeo'}
               </button>
             </> : <p className="text-[13px] text-white/40">Escolhe uma música da biblioteca para a ouvir aqui.</p>}
           </div>
         </div>
 
-        {msg && <p className="mt-3 text-[13px] text-[#ff8a8a]">{msg}</p>}
+        {msg && <p className="mt-3 text-[13px] text-[#e3a090]">{msg}</p>}
         {pedido && (
           <div className="mt-4 rounded-xl border border-white/10 p-3">
             {pedido.estado === 'feito' && pedido.video_url ? <>
-              <p className="text-[#4ade80] text-[13px] mb-2">Vídeo pronto.</p>
+              <p className="text-[#a6cfa0] text-[13px] mb-2">Vídeo pronto.</p>
               <video src={pedido.video_url} controls playsInline className="w-[200px] rounded-lg border border-white/10" />
               <a href={pedido.video_url} download className="mt-2 inline-block text-[12px] text-[#d8be93] underline underline-offset-4">Descarregar o vídeo</a>
-            </> : pedido.estado === 'erro' ? <p className="text-[13px] text-[#ff8a8a]">{pedido.erro || 'Não consegui fazer este vídeo.'}</p>
+            </> : pedido.estado === 'erro' ? <p className="text-[13px] text-[#e3a090]">{pedido.erro || 'Não consegui fazer este vídeo.'}</p>
             : <p className="text-[13px] text-[#d8be93]">Pedido guardado: {musicas.find(x => x.id === pedido.musica_id)?.titulo ?? 'música'} de {mmss(Number(pedido.inicio_seg) || 0)} a {mmss((Number(pedido.inicio_seg) || 0) + (Number(pedido.duracao_seg) || 15))}. Faço o vídeo e ele aparece aqui.</p>}
           </div>
         )}
@@ -580,7 +582,7 @@ function VideoMusica({ it, fonte }: { it: Item; fonte?: string }) {
   )
 }
 
-const CARD = 'rounded-[22px] border border-white/[0.08] bg-gradient-to-b from-white/[0.055] to-white/[0.015] p-5'
+const CARD = 'rounded-[22px] border border-white/[0.07] bg-white/[0.035] p-5'
 const dl = (u: string) => (u.includes('supabase.co/storage') ? `${u}?download=` : u)
 
 // Estado em pílula segmentada: Por fazer · Por agendar · Agendado · Publicado
@@ -600,7 +602,7 @@ function Fases({ it, marcado, marcar }: { it: Item; marcado?: 'agendado' | 'publ
         return (
           <button key={f.k} type="button" disabled={!podeMarcar || (fixa && !marcado)} onClick={() => ir(f.k)}
             className="flex-1 rounded-full px-2 py-2 text-[11px] sm:text-[12px] font-semibold tracking-[0.08em] transition-colors disabled:cursor-default"
-            style={on ? { background: f.cor, color: '#0c0a09' } : { color: 'rgba(255,255,255,.55)' }}>
+            style={on ? { background: f.cor, color: '#17130e' } : { color: 'rgba(255,255,255,.55)' }}>
             {f.nome}
           </button>
         )
@@ -628,14 +630,14 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
   const fase = faseDe(it, marcado)
   return (
     <div className="fixed inset-0 z-[80] flex justify-end bg-black/70 backdrop-blur-sm" onClick={fechar}>
-      <aside className="h-full w-full max-w-[980px] overflow-y-auto bg-[#0c0a09] border-l border-white/10 p-5 sm:p-8" onClick={e => e.stopPropagation()}>
+      <aside className="sm-gaveta h-full w-full max-w-[980px] overflow-y-auto bg-[#17130e] border-l border-white/10 p-5 sm:p-8" onClick={e => e.stopPropagation()}>
         {/* Cabeçalho */}
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[12px] tracking-[0.2em] uppercase text-white/45">
               {data ? `${DIAS[(data.getDay() + 6) % 7]} ${data.getDate()} de ${MESES[data.getMonth()]}${it.aproximada ? ' (data prevista)' : ''}` : 'Sem dia marcado'}
             </p>
-            <h3 className="mt-2 text-[28px] sm:text-[34px] font-light leading-[1.1] text-white">{it.titulo}</h3>
+            <h3 className="mt-2 text-[28px] sm:text-[30px] font-semibold leading-[1.15] text-white">{it.titulo}</h3>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.15em] uppercase" style={{ color: t.cor, border: `1px solid ${t.cor}66` }}>{t.nome}</span>
               <span className="rounded-full px-3 py-1 text-[11px] tracking-[0.15em] uppercase" style={{ color: corMarca(contaDoItem(it)), border: `1px solid ${corMarca(contaDoItem(it))}66` }}>{CONTA[contaDoItem(it)]}</span>
@@ -656,18 +658,18 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
           <Previa key={it.id} it={it} />
           <div className="flex flex-col gap-4">
             {video ? (
-              <div className="rounded-[18px] border border-[#4ade80]/35 bg-[#4ade80]/[0.07] p-5">
-                <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#4ade80]">Vídeo pronto para publicar</p>
-                <p className="mt-2 text-[22px] font-light text-white leading-tight">{it.comVideo ? `Story em vídeo com música${it.musica ? ` («${it.musica}»)` : ''}` : 'Vídeo final'}</p>
+              <div className="rounded-[18px] border border-[#a6cfa0]/35 bg-[#a6cfa0]/[0.07] p-5">
+                <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#a6cfa0]">Vídeo pronto para publicar</p>
+                <p className="mt-2 text-[22px] font-semibold text-white leading-tight">{it.comVideo ? `Story em vídeo com música${it.musica ? ` («${it.musica}»)` : ''}` : 'Vídeo final'}</p>
                 <p className="mt-1 text-[13px] text-white/55">Descarrega, agenda no Instagram{it.conta === 'empresa' ? ' da RL' : ''} e marca «Agendado» em cima.</p>
-                <a href={dl(video)} download className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#4ade80] px-6 py-3 text-[12px] font-bold tracking-[0.18em] uppercase text-[#0c0a09] hover:brightness-110">↓ Descarregar vídeo</a>
+                <a href={dl(video)} download className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#a6cfa0] px-6 py-3 text-[12px] font-bold tracking-[0.18em] uppercase text-[#17130e] hover:brightness-110">↓ Descarregar vídeo</a>
               </div>
             ) : imagens.length > 0 ? (
               <div className="rounded-[18px] border border-[#d8be93]/30 bg-[#d8be93]/[0.06] p-5">
                 <p className="text-[10.5px] font-semibold tracking-[0.25em] uppercase text-[#d8be93]">{imagens.length > 1 ? `${imagens.length} imagens prontas` : 'Imagem pronta'}</p>
                 <p className="mt-1 text-[13px] text-white/55">{historia ? 'Podes publicar só a imagem ou fazer um vídeo com música em baixo.' : 'Descarrega e agenda no Instagram.'}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {imagens.map((f, k) => <a key={f} href={dl(f)} download className="inline-flex items-center gap-2 rounded-full bg-[#d8be93] px-5 py-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#0c0a09] hover:brightness-110">↓ {imagens.length > 1 ? `Imagem ${k + 1}` : 'Descarregar imagem'}</a>)}
+                  {imagens.map((f, k) => <a key={f} href={dl(f)} download className="inline-flex items-center gap-2 rounded-full bg-[#d8be93] px-5 py-2.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#17130e] hover:brightness-110">↓ {imagens.length > 1 ? `Imagem ${k + 1}` : 'Descarregar imagem'}</a>)}
                 </div>
               </div>
             ) : (
@@ -676,7 +678,7 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
                 <p className="mt-1 text-[13px] text-white/55">Sem imagem nem vídeo. Pede-me «faz este» e eu preparo-o.</p>
               </div>
             )}
-            {fase === 'agendado' && it.agendadoPara && <p className="text-[13px] text-[#7cb7ff]">Agendado para {new Date(it.agendadoPara).toLocaleString('pt-PT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>}
+            {fase === 'agendado' && it.agendadoPara && <p className="text-[13px] text-[#a3bfdb]">Agendado para {new Date(it.agendadoPara).toLocaleString('pt-PT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.</p>}
             {it.texto && <Bloco titulo={it.tipo === 'story-fixa' ? 'O que publicar' : it.tipo === 'newsletter' ? 'Introdução' : it.tipo === 'blog' ? 'Resumo' : 'Nas stories'}><p className="whitespace-pre-line">{it.texto}</p></Bloco>}
             {p && it.tipo !== 'story' && p.legenda && (
               <Bloco titulo="Legenda">
@@ -736,7 +738,7 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
         )}
 
         <div className="mt-6 flex flex-wrap gap-3">
-          {p?.publicado && <a href={p.publicado.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#4ade80]/40 px-4 py-2 text-[12px] text-[#4ade80]">Ver no Instagram ↗ · {p.publicado.gostos} gostos · {p.publicado.comentarios} coment.</a>}
+          {p?.publicado && <a href={p.publicado.url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#a6cfa0]/40 px-4 py-2 text-[12px] text-[#a6cfa0]">Ver no Instagram ↗ · {p.publicado.gostos} gostos · {p.publicado.comentarios} coment.</a>}
           {(p || it.tipo === 'story-fixa') && <Link href="/social-media/instagram" className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">Abrir no plano do Instagram →</Link>}
           {it.href && <Link href={it.href} className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">{it.tipo === 'newsletter' ? 'Abrir a newsletter →' : 'Abrir no blog →'}</Link>}
           {g && <Link href="/social-media/12-meses-12-videos" className="rounded-full border border-white/15 px-4 py-2 text-[12px] text-white/70 hover:text-[#d8be93]">Abrir nos guiões →</Link>}
@@ -814,26 +816,25 @@ ${e.href}`
   const contagem = (t: Tipo[]) => doMes.reduce((n, [, a]) => n + a.filter(i => t.includes(i.tipo)).length, 0)
 
   return (
-    <section id="calendario" className="max-w-[1400px] mx-auto px-5 sm:px-10 lg:px-14 pt-4 pb-16">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
-        <div>
-          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Tudo o que há para publicar</p>
-          <h2 className="font-semibold text-white text-[28px] leading-tight mt-1">Calendário</h2>
-          <p className="text-[13px] text-white/45 mt-1">
-            {contagem(['reel', 'carrossel', 'foto'])} publicações · {contagem(['story'])} stories de posts · {contagem(['video-mes'])} vídeo do mês · {contagem(['newsletter'])} newsletter · {contagem(['blog'])} blog
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => mudar(-1)} aria-label="Mês anterior" className="w-10 h-10 rounded-full border border-white/15 text-white/70 hover:text-[#d8be93]">‹</button>
-          <p className="min-w-[170px] text-center text-[18px] font-semibold text-white capitalize">{MESES[mes]} {ano}</p>
-          <button type="button" onClick={() => mudar(1)} aria-label="Mês seguinte" className="w-10 h-10 rounded-full border border-white/15 text-white/70 hover:text-[#d8be93]">›</button>
-        </div>
-      </div>
-
+    <section className="sm-cal">
       {hoje && <ParaAprovar itens={[...fixos]} hoje={hoje} abrir={setAberto} marcados={marcados} />}
 
       {hoje && <Painel itens={doMesItens} hoje={hoje} filtro={filtro} setFiltro={setFiltro} abrir={setAberto} marcados={marcados} />}
 
+      <div id="calendario" className="cv-panel sm-bloco scroll-mt-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <div>
+          <h3 className="sm-h3">Calendário</h3>
+          <p className="sm-sub">
+            {contagem(['reel', 'carrossel', 'foto'])} publicações · {contagem(['story'])} stories de posts · {contagem(['video-mes'])} vídeo do mês · {contagem(['newsletter'])} newsletter · {contagem(['blog'])} blog
+          </p>
+        </div>
+        <div className="sm-mes">
+          <button type="button" onClick={() => mudar(-1)} aria-label="Mês anterior">‹</button>
+          <p>{MESES[mes]} {ano}</p>
+          <button type="button" onClick={() => mudar(1)} aria-label="Mês seguinte">›</button>
+        </div>
+      </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4 text-[12px] text-white/55">
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: VERDE }} />Marca pessoal (@rui_goncalves_rl)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm" style={{ background: OURO_M }} />Marca RL (empresa, newsletter, blog)</span>
@@ -847,15 +848,15 @@ ${e.href}`
       </div>
 
       {/* Grelha (ecrãs grandes) */}
-      <div className="hidden md:grid grid-cols-7 gap-px rounded-[16px] overflow-hidden border border-white/[0.08] bg-white/[0.06]">
-        {DIAS.map(d => <div key={d} className="bg-[#0b0b0b] px-2 py-2 text-[11px] tracking-[0.2em] uppercase text-white/40">{d}</div>)}
+      <div className="hidden md:grid grid-cols-7 gap-1.5">
+        {DIAS.map(d => <div key={d} className="px-2 pb-1 text-[12px] text-white/55">{d}</div>)}
         {celulas.map((d, k) => {
-          if (!d) return <div key={k} className="bg-[#080808] min-h-[130px]" />
+          if (!d) return <div key={k} />
           const chave = iso(d)
           const itens = porDia.get(chave) ?? []
           const eHoje = chave === hoje
           return (
-            <div key={k} className={`bg-[#0b0b0b] min-h-[130px] p-1.5 flex flex-col gap-1 ${eHoje ? 'ring-1 ring-inset ring-[#d8be93]' : ''}`}>
+            <div key={k} className={`min-w-0 min-h-[130px] rounded-[14px] border bg-white/[0.03] p-1.5 flex flex-col gap-1 ${eHoje ? 'border-[#d8be93]/70' : 'border-white/[0.06]'}`}>
               <span className={`text-[12px] px-1 ${eHoje ? 'text-[#d8be93] font-bold' : 'text-white/45'}`}>{d.getDate()}{eHoje ? ' · hoje' : ''}</span>
               {itens.map(it => { const f = faseDe(it, marcados[it.id]); return <Chip key={it.id} it={it} fase={f} apagado={!!filtro && ((it.tipo === 'story-fixa' && !it.imagens.length) || f !== filtro)} onClick={() => setAberto(it)} /> })}
             </div>
@@ -868,7 +869,7 @@ ${e.href}`
         {celulas.filter((d): d is Date => !!d).filter(d => (porDia.get(iso(d)) ?? []).length).map(d => {
           const chave = iso(d)
           return (
-            <div key={chave} className={`rounded-[14px] border bg-[#0b0b0b] p-3 ${chave === hoje ? 'border-[#d8be93]/70' : 'border-white/[0.08]'}`}>
+            <div key={chave} className={`rounded-[16px] border bg-white/[0.035] p-3 ${chave === hoje ? 'border-[#d8be93]/70' : 'border-white/[0.08]'}`}>
               <p className="text-[12px] tracking-[0.15em] uppercase text-white/50 mb-2">{DIAS[(d.getDay() + 6) % 7]} {d.getDate()}{chave === hoje ? ' · hoje' : ''}</p>
               <div className="flex flex-col gap-1">{(porDia.get(chave) ?? []).map(it => { const f = faseDe(it, marcados[it.id]); return <Chip key={it.id} it={it} fase={f} apagado={!!filtro && ((it.tipo === 'story-fixa' && !it.imagens.length) || f !== filtro)} onClick={() => setAberto(it)} /> })}</div>
             </div>
@@ -876,11 +877,12 @@ ${e.href}`
         })}
         {!doMes.length && <p className="text-white/45 text-[14px]">Nada marcado para este mês.</p>}
       </div>
+      </div>
 
       {semData.length > 0 && (
-        <div className="mt-8">
-          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Por agendar</p>
-          <p className="text-[13px] text-white/45 mt-1 mb-3">Prontos mas ainda sem dia. Escolhe o dia no blog ou na newsletter.</p>
+        <div className="cv-panel sm-bloco">
+          <h3 className="sm-h3">Sem dia marcado</h3>
+          <p className="sm-sub mb-3">Prontos mas ainda sem dia. Escolhe o dia no blog ou na newsletter.</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {semData.map(e => <Chip key={e.id} it={{ ...e, data: '', imagens: [] }} onClick={() => setAberto({ ...e, data: '', imagens: [] })} />)}
           </div>

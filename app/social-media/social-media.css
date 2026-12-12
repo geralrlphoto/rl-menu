@@ -1,0 +1,37 @@
+/* Comunicação em vidro: base em crm-vidro.css e menu-vidro.css; aqui só o que é próprio */
+.sm .cv-wrap{z-index:auto} /* para a ficha de cada publicação abrir por cima das barras */
+.sm .fn-fundo::after{background:linear-gradient(180deg,rgba(8,6,4,.45),rgba(8,6,4,.6) 35%,rgba(8,6,4,.85))}
+.sm .fn-fundo span{filter:grayscale(1) sepia(.45) brightness(2.6)} /* foto muito escura de origem */
+.sm [href="/comunicacao"] .fn-foto,.sm [href="/social-media/whatsapp"] .fn-foto{filter:grayscale(1) sepia(.4) brightness(2)}
+.sm .ft-hero{padding:clamp(28px,6vh,64px) 0 clamp(24px,5vh,48px) 4px}
+.sm .fn-grelha.varias{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sm .varias .fn-cartao{height:190px}
+.sm .varias .fn-cartao:last-child{grid-column:auto!important}
+
+.sm .sm-cal{margin-top:14px;display:flex;flex-direction:column;gap:14px}
+.sm .sm-cal .cv-panel{background:rgba(15,12,9,.84);backdrop-filter:none;-webkit-backdrop-filter:none} /* muitas miniaturas: sem desfoque para o scroll ficar leve */
+.sm .sm-h3{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600;line-height:1.2}
+.sm .sm-h3 span{padding:3px 10px;border-radius:20px;font-size:13px;color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+.sm .sm-sub{margin-top:5px;font-size:12.5px;line-height:1.5;color:var(--tx2)}
+.sm .sm-barra{display:flex;gap:5px;height:12px;margin:16px 0 14px}
+.sm .sm-barra i{flex:1 1 0;min-width:12px;border-radius:8px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c))}
+.sm .sm-mes{display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;background:var(--tile);border:1px solid var(--linha)}
+.sm .sm-mes p{min-width:150px;text-align:center;font-size:14px;font-weight:600}
+.sm .sm-mes p::first-letter{text-transform:uppercase}
+.sm .sm-mes button{width:36px;height:36px;border-radius:10px;font-size:20px;line-height:1;color:var(--tx2);transition:.2s}
+.sm .sm-mes button:hover{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+.sm .sm-gaveta{border-radius:28px 0 0 28px;border-color:rgba(216,190,147,.2)}
+
+/* letras: sem maiúsculas muito espaçadas nem tamanhos e cinzentos difíceis de ler */
+.sm .sm-cal .uppercase{letter-spacing:.05em}
+.sm .sm-cal :is(.text-\[9px\],.text-\[9\.5px\]){font-size:10px}
+.sm .sm-cal :is(.text-\[10px\],.text-\[10\.5px\]){font-size:11.5px}
+.sm .sm-cal :is(.text-white\/30,.text-white\/35,.text-white\/40,.text-white\/45){color:var(--tx2)}
+
+@media (max-width:1100px){.sm .fn-grelha.varias{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){#calendario.cv-panel{scroll-margin-top:80px}.sm .varias .fn-cartao{height:150px}}
+@media (max-width:640px){
+  .sm .cv-panel{padding:16px 14px}
+  .sm .sm-mes{width:100%}.sm .sm-mes p{flex:1}
+  .sm .sm-gaveta{border-radius:0}
+}
