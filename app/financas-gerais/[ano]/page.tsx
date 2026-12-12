@@ -2,9 +2,14 @@
 
 import Link from 'next/link'
 import { useState, useEffect, use } from 'react'
-import { ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, ReferenceLine, LineChart, Legend } from 'recharts'
+import { Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, LineChart } from 'recharts'
 import { supabase } from '@/lib/supabaseAdmin'
-import { CapaFinancas, TabsFinancas, PainelResumo } from './FinancasRL'
+import { TopoFinancas, TabsFinancas, PainelResumo } from './FinancasRL'
+import { Arcos, Barras, Linha, eur } from './Graficos'
+import RailCrm from '../../crm/RailCrm'
+import { CAPA_FINANCAS } from '../../secao/[id]/menusVidro'
+import '../../crm/crm-vidro.css'
+import '../../secao/[id]/menu-vidro.css'
 import './fin-rl.css'
 import CustoProdutora, { DEFAULT_FIXOS, pickFixos, type FixosCfg, type CasamentoVideo } from './CustoProdutora'
 
@@ -264,15 +269,6 @@ const DESPESAS_2026 = [
 const DATA_BY_ANO: Record<number, { receitas: typeof RECEITAS_2025; despesas: typeof DESPESAS_2025 }> = {
   2025: { receitas: RECEITAS_2025, despesas: DESPESAS_2025 },
   2026: { receitas: RECEITAS_2026 as any, despesas: DESPESAS_2026 as any },
-}
-
-const PIE_COLORS: Record<string, string> = {
-  'CASAMENTO':   '#c9a84c',
-  'BATIZADO':    '#60a5fa',
-  'CORPORATIVO': '#a78bfa',
-  'SESSÃO':      '#4ade80',
-  'FOTOS CONVIDADOS': '#f472b6',
-  'OUTRO':       '#6b7280',
 }
 
 // ─── HELPERS ───────────────────────────────────────────────────────────────────
@@ -743,11 +739,7 @@ export default function FinancasAnoPage({ params }: Props) {
   // Os 12 meses (com zeros), para o painel Resumo e a capa
   const resumo12 = ORDEM_MESES.map(mes => resumo.find(r => r.mes === mes) ?? { mes, receitas: 0, despesas: 0 })
 
-  // Do Resumo para o mês no separador Receitas
-  function irParaMes(mes: string) {
-    setTab('receitas')
-    setTimeout(() => document.getElementById(`rec-${mes}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
-  }
+  const acumuladoRec = resumo12.map((r, i) => ({ l: r.mes.slice(0, 3), v: resumo12.slice(0, i + 1).reduce((s, x) => s + x.receitas, 0) }))
 
   const receitasPorMes = groupByMes(allReceitas)
   const despesasPorMes = groupByMes(allDespesas)
@@ -858,15 +850,16 @@ export default function FinancasAnoPage({ params }: Props) {
   }
 
   return (
-    <main className="fin-rl min-h-screen overflow-x-clip font-cond bg-[#070707]">
-      <CapaFinancas
+    <main className="crm-v ft fn fin-rl">
+      <div className="fn-fundo" aria-hidden><span style={{ backgroundImage: `url(${JSON.stringify(CAPA_FINANCAS.fundo)})` }} /></div>
+      <RailCrm ativo="/financas-gerais" itens={CAPA_FINANCAS.rail} />
+
+      <div className="cv-wrap">
+      <TopoFinancas
         ano={anoNum}
         anos={[2025, 2026, 2027, 2028]}
-        totalReceitas={totalReceitas}
-        totalDespesas={totalDespesas}
-        resumo12={resumo12}
-        projSaldo={projSaldo}
-        podeProjetar={podeProjetar && mesesFuturos > 0}
+        saldo={saldo}
+        margem={totalReceitas > 0 ? Math.round(saldo / totalReceitas * 100) : null}
         carregado={carregado}
         onAdd={tipo => openModal(tipo)}
       />
@@ -884,10 +877,9 @@ export default function FinancasAnoPage({ params }: Props) {
         ]}
       />
 
-      <div id="fin-conteudo" className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 pb-20">
-
       {/* ── RESUMO ── */}
       {tab === 'resumo' && (
+        <div className={carregado ? '' : 'fg-espera'} aria-busy={!carregado}>
         <PainelResumo
           ano={anoNum}
           resumo12={resumo12}
@@ -895,32 +887,13 @@ export default function FinancasAnoPage({ params }: Props) {
           despesas={allDespesas}
           metaMensal={metaMensal}
           metaAnual={metaAnualSim}
-          mesAtualIdx={mesAtualIdx}
-          anoAtual={anoAtual}
           proj={podeProjetar && mesesFuturos > 0 ? { receitas: projReceitas, despesas: projDespesas, saldo: projSaldo, avgRec: avgRecMes, avgDesp: avgDespMes, mesesFuturos, mesesDecorridos } : null}
-          onMes={irParaMes}
           onAdd={(tipo, mes) => openModal(tipo, mes)}
         />
-      )}
-
-      <div className="fin-antigo">
-      {/* Barra do separador: adicionar */}
-      {(tab === 'receitas' || tab === 'despesas') && (
-        <div className="flex items-end justify-between gap-4 flex-wrap mb-6">
-          <div>
-            <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">{tab === 'receitas' ? 'Entradas' : 'Saídas'}</p>
-            <h2 className="font-semibold text-white text-[28px] leading-tight mt-1">{tab === 'receitas' ? `Receitas de ${ano}` : `Despesas de ${ano}`}</h2>
-          </div>
-          <button
-            onClick={() => openModal(tab === 'receitas' ? 'receita' : 'despesa')}
-            className="inline-flex items-center gap-2.5 border border-[#C9A84C]/70 bg-[#C9A84C]/15 hover:bg-[#C9A84C]/30 px-6 py-3 text-[14px] font-semibold tracking-[0.18em] uppercase text-white transition-all shadow-[0_0_34px_-12px_rgba(201,168,76,0.7)]"
-          >
-            {tab === 'receitas' ? 'Nova receita' : 'Nova despesa'}
-            <svg viewBox="0 0 24 24" fill="none" stroke="#C9A84C" strokeWidth="2.4" strokeLinecap="round" className="w-4 h-4" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-          </button>
         </div>
       )}
 
+      <div className="fin-antigo">
       {/* ── RECEITAS por mês ── */}
       {tab === 'receitas' && (
         <div className="space-y-6">
@@ -949,101 +922,25 @@ export default function FinancasAnoPage({ params }: Props) {
             )}
           </div>
 
-          {/* Gráfico — barras verdes + linha acumulada dourada */}
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.01] p-5">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-[10px] tracking-[0.35em] text-white/30 uppercase">Receitas por Mês</p>
-              <div className="flex items-center gap-4 flex-wrap justify-end">
-                <span className="flex items-center gap-1.5 text-[10px] text-white/30"><span className="w-3 h-3 rounded-sm bg-green-400/70 inline-block" /> Mensal</span>
-                <span className="flex items-center gap-1.5 text-[10px] text-white/30"><span className="w-4 h-px bg-gold inline-block" /> Acumulado</span>
-                {metaMensal > 0 && <span className="flex items-center gap-1.5 text-[10px] text-white/30"><span className="w-4 h-px border-t border-dashed border-gold/60 inline-block" /> Meta</span>}
-              </div>
+          <section className="cv-panel">
+            <div className="cv-ph fg-ph">
+              <div><h2>Receitas por mês</h2><p>{metaMensal > 0 ? `Tracejado: meta de ${eur(metaMensal)}. ` : ''}Clica num mês para saltar para a lista.</p></div>
             </div>
-            <ResponsiveContainer width="100%" height={200}>
-              <ComposedChart data={resumo.map((r, i, arr) => ({
-                mes: r.mes.slice(0,3),
-                mensal: r.receitas,
-                acumulado: arr.slice(0, i+1).reduce((s, x) => s + x.receitas, 0),
-              }))} barCategoryGap="35%">
-                <XAxis dataKey="mes" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis yAxisId="bar" hide />
-                <YAxis yAxisId="line" hide />
-                <Tooltip
-                  cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                  contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
-                  labelStyle={{ color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontSize: 11 }}
-                  formatter={(v: number, name: string) => [
-                    `${v.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €`,
-                    name === 'mensal' ? 'Mês' : 'Acumulado'
-                  ]}
-                />
-                {metaMensal > 0 && (
-                  <ReferenceLine
-                    yAxisId="bar"
-                    y={metaMensal}
-                    stroke="rgba(201,168,76,0.55)"
-                    strokeDasharray="5 4"
-                    label={{ value: `Meta ${fmt(metaMensal)} €`, fill: 'rgba(201,168,76,0.5)', fontSize: 9, position: 'insideTopRight' }}
-                  />
-                )}
-                <Bar yAxisId="bar" dataKey="mensal" radius={[6,6,0,0]}>
-                  {resumo.map((r, i) => (
-                    <Cell
-                      key={i}
-                      fill={metaMensal > 0 && r.receitas >= metaMensal ? 'rgba(184,150,62,1)' : 'rgba(184,150,62,0.7)'}
-                    />
-                  ))}
-                </Bar>
-                <Line yAxisId="line" dataKey="acumulado" type="monotone" stroke="#c9a84c" strokeWidth={2} dot={{ fill: '#c9a84c', r: 3, strokeWidth: 0 }} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
+            <Barras nome={`Receitas por mês em ${ano}`} meta={metaMensal}
+              dados={resumo12.map((r, i) => ({ l: r.mes.slice(0, 3), v: r.receitas, dica: [['Mês', eur(r.receitas, 2)], ['Acumulado', eur(acumuladoRec[i].v, 2)]] }))}
+              onClick={i => document.getElementById(`rec-${resumo12[i].mes}`)?.scrollIntoView({ behavior: 'smooth' })} />
+          </section>
 
-          {/* Donut — breakdown por tipo */}
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.01] p-5">
-            <p className="text-[10px] tracking-[0.35em] text-white/30 uppercase mb-4">Receitas por Tipo</p>
-            <div className="flex items-center gap-6">
-              <ResponsiveContainer width={180} height={180}>
-                <PieChart>
-                  <Pie
-                    data={TIPOS_RECEITA
-                      .map(tipo => ({ nome: tipo, valor: allReceitas.filter(r => r.tipo === tipo).reduce((s, r) => s + r.valor, 0) }))
-                      .filter(d => d.valor > 0)}
-                    cx="50%" cy="50%"
-                    innerRadius={50} outerRadius={75}
-                    dataKey="valor" nameKey="nome"
-                  >
-                    {TIPOS_RECEITA
-                      .map(tipo => ({ nome: tipo, valor: allReceitas.filter(r => r.tipo === tipo).reduce((s, r) => s + r.valor, 0) }))
-                      .filter(d => d.valor > 0)
-                      .map((entry, i) => (
-                        <Cell key={i} fill={PIE_COLORS[entry.nome] ?? '#6b7280'} opacity={0.8} />
-                      ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
-                    formatter={(v: number, name: string) => [`${v.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €`, name]}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="flex-1 space-y-2.5">
-                {TIPOS_RECEITA
-                  .map(tipo => ({ tipo, valor: allReceitas.filter(r => r.tipo === tipo).reduce((s, r) => s + r.valor, 0) }))
-                  .filter(d => d.valor > 0)
-                  .sort((a, b) => b.valor - a.valor)
-                  .map(d => (
-                    <div key={d.tipo}>
-                      <div className="flex justify-between text-[10px] mb-1">
-                        <span style={{ color: PIE_COLORS[d.tipo] }} className="tracking-wider">{d.tipo}</span>
-                        <span className="text-white/40 font-mono">{fmt(d.valor)} € · {Math.round(d.valor / totalReceitas * 100)}%</span>
-                      </div>
-                      <div className="h-1 bg-white/[0.06] rounded-full overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${d.valor / totalReceitas * 100}%`, backgroundColor: PIE_COLORS[d.tipo], opacity: 0.7 }} />
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
+          <div className="cv-duas">
+            <section className="cv-panel">
+              <div className="cv-ph"><h2>Receitas por tipo</h2></div>
+              <Arcos partes={[...new Set(allReceitas.map(r => r.tipo))].map(tipo => ({ l: tipo.charAt(0) + tipo.slice(1).toLowerCase(), v: allReceitas.filter(r => r.tipo === tipo).reduce((s, r) => s + r.valor, 0) }))} />
+            </section>
+            <section className="cv-panel">
+              <div className="cv-ph fg-ph"><div><h2>Receitas acumuladas</h2><p>De janeiro a dezembro, {eur(Math.round(totalReceitas))} no total</p></div></div>
+              <Linha id="fgAcum" dados={acumuladoRec} mancha altura={190} ponto={acumuladoRec.length - 1} />
+              <div className="fg-meses" aria-hidden>{acumuladoRec.map(m => <span key={m.l}>{m.l}</span>)}</div>
+            </section>
           </div>
 
           {receitasPorMes.map(({ mes, items }) => {
@@ -1306,7 +1203,7 @@ export default function FinancasAnoPage({ params }: Props) {
                             className="h-full rounded-full"
                             style={{
                               width: `${(d.valor / maxValor) * 100}%`,
-                              background: `rgba(201,91,110,${0.9 - i * 0.06})`,
+                              background: `rgba(227,160,144,${0.9 - i * 0.06})`,
                             }}
                           />
                         </div>
@@ -1318,47 +1215,11 @@ export default function FinancasAnoPage({ params }: Props) {
             )
           })()}
 
-          {/* Gráfico — saldo por mês (verde = bom, vermelho = mau) */}
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.01] p-5">
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-[10px] tracking-[0.35em] text-white/30 uppercase">Saldo por Mês</p>
-              <div className="flex items-center gap-4">
-                <span className="flex items-center gap-1.5 text-[10px] text-white/30"><span className="w-3 h-3 rounded-sm bg-green-400/60 inline-block" /> Mês positivo</span>
-                <span className="flex items-center gap-1.5 text-[10px] text-white/30"><span className="w-3 h-3 rounded-sm bg-red-400/60 inline-block" /> Mês negativo</span>
-              </div>
-            </div>
-            <p className="text-[10px] text-white/20 mb-4">Receitas − Despesas · barras para cima = mês bom · para baixo = mês mau</p>
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart
-                data={resumo.map(r => ({ mes: r.mes.slice(0,3), saldo: r.receitas - r.despesas, receitas: r.receitas, despesas: r.despesas }))}
-                barCategoryGap="30%"
-              >
-                <XAxis dataKey="mes" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis hide />
-                <Tooltip
-                  cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                  contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
-                  labelStyle={{ color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontSize: 11 }}
-                  formatter={(v: number, name: string, props: any) => {
-                    const { receitas, despesas, saldo } = props.payload
-                    return [
-                      <span key="tip">
-                        <span style={{ color: '#B8963E' }}>Rec: {receitas.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span><br/>
-                        <span style={{ color: '#e88a98' }}>Desp: {despesas.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span><br/>
-                        <span style={{ color: saldo >= 0 ? '#c9a84c' : '#e88a98', fontWeight: 700 }}>Saldo: {saldo >= 0 ? '+' : ''}{saldo.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €</span>
-                      </span>,
-                      ''
-                    ]
-                  }}
-                />
-                <Bar dataKey="saldo" radius={[4,4,4,4]}>
-                  {resumo.map((r, i) => (
-                    <Cell key={i} fill={r.receitas - r.despesas >= 0 ? 'rgba(184,150,62,0.85)' : 'rgba(201,91,110,0.85)'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <section className="cv-panel">
+            <div className="cv-ph fg-ph"><div><h2>Saldo por mês</h2><p>Receitas menos despesas. Abaixo da linha, o mês deu prejuízo.</p></div></div>
+            <Barras nome={`Saldo por mês em ${ano}`}
+              dados={resumo12.map(r => ({ l: r.mes.slice(0, 3), v: r.receitas - r.despesas, dica: [['Receitas', eur(r.receitas, 2)], ['Despesas', eur(r.despesas, 2)], ['Saldo', eur(r.receitas - r.despesas, 2)]] }))} />
+          </section>
 
           {despesasPorMes.map(({ mes, items }) => {
             const subtotal = items.reduce((s, d) => s + d.valor, 0)
@@ -1531,36 +1392,14 @@ export default function FinancasAnoPage({ params }: Props) {
 
           {/* Gráfico comparação receitas por mês */}
           {comparacaoChartData.length > 0 && (
-            <div className="rounded-2xl border border-white/[0.06] bg-white/[0.01] p-5">
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-[10px] tracking-[0.35em] text-white/30 uppercase">Receitas por Mês</p>
-                <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-1.5 text-[10px] text-white/30">
-                    <span className="w-3 h-3 rounded-sm bg-blue-400/60 inline-block" /> {anoNum - 1}
-                  </span>
-                  <span className="flex items-center gap-1.5 text-[10px] text-white/30">
-                    <span className="w-3 h-3 rounded-sm bg-gold/70 inline-block" /> {anoNum}
-                  </span>
-                </div>
+            <section className="cv-panel">
+              <div className="cv-ph">
+                <h2>Receitas por mês</h2>
+                <span className="cv-leg"><i className="l" />{anoNum - 1}<i className="f" />{anoNum}</span>
               </div>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={comparacaoChartData} barCategoryGap="25%" barGap={3}>
-                  <XAxis dataKey="mes" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis hide />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                    contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
-                    labelStyle={{ color: 'rgba(255,255,255,0.4)', marginBottom: 4, fontSize: 11 }}
-                    formatter={(v: number, name: string) => [
-                      `${v.toLocaleString('pt-PT', { minimumFractionDigits: 2 })} €`,
-                      name
-                    ]}
-                  />
-                  <Bar dataKey={String(anoNum - 1)} name={String(anoNum - 1)} fill="rgba(96,165,250,0.55)" radius={[4,4,0,0]} />
-                  <Bar dataKey={String(anoNum)} name={String(anoNum)} fill="rgba(201,168,76,0.70)" radius={[4,4,0,0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+              <Barras nome={`Receitas por mês, ${anoNum - 1} e ${anoNum}`}
+                dados={comparacaoChartData.map(d => ({ l: d.mes, antes: d[anoNum - 1], v: d[anoNum], dica: [[String(anoNum - 1), eur(d[anoNum - 1], 2)], [String(anoNum), eur(d[anoNum], 2)]] }))} />
+            </section>
           )}
 
           {/* Tabela comparativa mensal */}
@@ -1648,8 +1487,8 @@ export default function FinancasAnoPage({ params }: Props) {
         const pctMelhoria  = atualMargem > 0 ? Math.round(((mixMargem - atualMargem) / atualMargem) * 100) : 0
         const ticketMedio2027 = numEventosSim > 0 ? Math.round((p1Preco*mx1 + p2Preco*mx2 + p3Preco*mx3) / numEventosSim) : 0
         const fillCells    = mx3 > 0
-          ? ['rgba(96,165,250,0.65)','rgba(201,168,76,0.70)','rgba(167,139,250,0.65)']
-          : ['rgba(96,165,250,0.65)','rgba(201,168,76,0.70)']
+          ? ['rgba(243,234,216,0.65)','rgba(216,190,147,0.70)','rgba(227,160,144,0.65)']
+          : ['rgba(243,234,216,0.65)','rgba(216,190,147,0.70)']
 
         const savePacks = (next: AllPacksCfg) => { setPacksCfg(next); localStorage.setItem('packs-config', JSON.stringify(next)) }
         const updatePack = (key: keyof AllPacksCfg, field: 'preco' | 'freelancer' | 'editor', val: number) =>
@@ -2016,18 +1855,18 @@ export default function FinancasAnoPage({ params }: Props) {
                         <XAxis dataKey="eventos" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} label={{ value: 'nº eventos/ano', fill: 'rgba(255,255,255,0.2)', fontSize: 9, position: 'insideBottomRight', offset: -5 }} />
                         <YAxis hide />
                         <Tooltip
-                          contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 11 }}
+                          contentStyle={{ background: 'rgba(17,14,10,.95)', border: '1px solid rgba(216,190,147,.25)', borderRadius: 12, fontSize: 12 }}
                           formatter={(v: number, name: string) => [`${v.toLocaleString('pt-PT')} €`, name === 'p1' ? 'P1' : name === 'p2' ? 'P2' : 'P3']}
                           labelFormatter={(l: number) => `${l} eventos`}
                         />
                         <ReferenceLine y={0} stroke="rgba(255,255,255,0.15)" strokeDasharray="4 3" />
-                        <Line dataKey="p1" stroke="rgba(96,165,250,0.7)" strokeWidth={2} dot={false} />
-                        <Line dataKey="p2" stroke="rgba(201,168,76,0.7)" strokeWidth={2} dot={false} />
-                        <Line dataKey="p3" stroke="rgba(167,139,250,0.7)" strokeWidth={2} dot={false} />
+                        <Line dataKey="p1" stroke="#f3ead8" strokeWidth={2} dot={false} />
+                        <Line dataKey="p2" stroke="#d8be93" strokeWidth={2} dot={false} />
+                        <Line dataKey="p3" stroke="#e3a090" strokeWidth={2} dot={false} />
                       </LineChart>
                     </ResponsiveContainer>
                     <div className="flex items-center gap-6 mt-2 justify-center">
-                      {[['P1','rgba(96,165,250,0.7)'],['P2','rgba(201,168,76,0.7)'],['P3','rgba(167,139,250,0.7)']].map(([l,c]) => (
+                      {[['P1','#f3ead8'],['P2','#d8be93'],['P3','#e3a090']].map(([l,c]) => (
                         <span key={l} className="flex items-center gap-1.5 text-[10px] text-white/30">
                           <span className="w-4 h-px inline-block" style={{ background: c as string }} />{l}
                         </span>
@@ -2053,9 +1892,9 @@ export default function FinancasAnoPage({ params }: Props) {
                 const custoFixoAnual = custoFixoBase
                 const nec = (margem: number) => margem > 0 ? Math.ceil((metaAnualSim + custoFixoAnual) / margem) : 0
                 const simData = [
-                  { label: 'Proposta 1', preco: p1Preco, margem: p1Margem, evMargem: nec(p1Margem), fill: 'rgba(96,165,250,0.65)', tc: 'text-blue-300' },
-                  { label: 'Proposta 2', preco: p2Preco, margem: p2Margem, evMargem: nec(p2Margem), fill: 'rgba(201,168,76,0.70)', tc: 'text-gold' },
-                  { label: 'Proposta 3', preco: p3Preco, margem: p3Margem, evMargem: nec(p3Margem), fill: 'rgba(167,139,250,0.65)', tc: 'text-purple-300' },
+                  { label: 'Proposta 1', preco: p1Preco, margem: p1Margem, evMargem: nec(p1Margem), fill: 'rgba(243,234,216,0.65)', tc: 'text-blue-300' },
+                  { label: 'Proposta 2', preco: p2Preco, margem: p2Margem, evMargem: nec(p2Margem), fill: 'rgba(216,190,147,0.70)', tc: 'text-gold' },
+                  { label: 'Proposta 3', preco: p3Preco, margem: p3Margem, evMargem: nec(p3Margem), fill: 'rgba(227,160,144,0.65)', tc: 'text-purple-300' },
                 ]
                 return (
                   <>
@@ -2079,9 +1918,9 @@ export default function FinancasAnoPage({ params }: Props) {
                   {(() => {
                     const custoFixoAnual = custoFixoBase
                     const evData = [
-                      { label: 'Proposta 1', preco: p1Preco, margem: p1Margem, fill: 'rgba(96,165,250,0.65)',  tc: 'text-blue-300',   border: 'border-blue-500/20',   bg: 'bg-blue-500/[0.04]' },
-                      { label: 'Proposta 2', preco: p2Preco, margem: p2Margem, fill: 'rgba(201,168,76,0.70)',  tc: 'text-gold',       border: 'border-gold/20',       bg: 'bg-gold/[0.04]' },
-                      { label: 'Proposta 3', preco: p3Preco, margem: p3Margem, fill: 'rgba(167,139,250,0.65)', tc: 'text-purple-300', border: 'border-purple-500/20', bg: 'bg-purple-500/[0.04]' },
+                      { label: 'Proposta 1', preco: p1Preco, margem: p1Margem, fill: 'rgba(243,234,216,0.65)',  tc: 'text-blue-300',   border: 'border-blue-500/20',   bg: 'bg-blue-500/[0.04]' },
+                      { label: 'Proposta 2', preco: p2Preco, margem: p2Margem, fill: 'rgba(216,190,147,0.70)',  tc: 'text-gold',       border: 'border-gold/20',       bg: 'bg-gold/[0.04]' },
+                      { label: 'Proposta 3', preco: p3Preco, margem: p3Margem, fill: 'rgba(227,160,144,0.65)', tc: 'text-purple-300', border: 'border-purple-500/20', bg: 'bg-purple-500/[0.04]' },
                     ].map(s => {
                       const bruto   = numEventosSim * s.preco
                       const margem  = numEventosSim * s.margem
@@ -2169,20 +2008,20 @@ export default function FinancasAnoPage({ params }: Props) {
                 const totalBruto = counts.p1*p1Preco + counts.p2*p2Preco + counts.p3*p3Preco + counts.bat*PREC_BAT + counts.corp*PREC_CORP
                 const liquido = totalMargem - custoFixoAnual
                 const rows = [
-                  ...(counts.p1 > 0 ? [{ l: `Proposta 1 · ${p1Preco} €`, n: counts.p1, m: counts.p1*p1Margem, fill: 'rgba(96,165,250,0.55)' }] : []),
-                  ...(counts.p2 > 0 ? [{ l: `Proposta 2 · ${p2Preco} €`, n: counts.p2, m: counts.p2*p2Margem, fill: 'rgba(201,168,76,0.55)' }] : []),
-                  ...(counts.p3 > 0 ? [{ l: `Proposta 3 · ${p3Preco} €`, n: counts.p3, m: counts.p3*p3Margem, fill: 'rgba(167,139,250,0.55)' }] : []),
-                  ...(counts.bat > 0 ? [{ l: `Batizados · ${PREC_BAT} €`, n: counts.bat, m: counts.bat*MARG_BAT, fill: 'rgba(251,191,36,0.45)' }] : []),
-                  ...(counts.corp > 0 ? [{ l: `Corporate · ${PREC_CORP} €`, n: counts.corp, m: counts.corp*MARG_CORP, fill: 'rgba(74,222,128,0.45)' }] : []),
+                  ...(counts.p1 > 0 ? [{ l: `Proposta 1 · ${p1Preco} €`, n: counts.p1, m: counts.p1*p1Margem, fill: 'rgba(243,234,216,0.55)' }] : []),
+                  ...(counts.p2 > 0 ? [{ l: `Proposta 2 · ${p2Preco} €`, n: counts.p2, m: counts.p2*p2Margem, fill: 'rgba(216,190,147,0.55)' }] : []),
+                  ...(counts.p3 > 0 ? [{ l: `Proposta 3 · ${p3Preco} €`, n: counts.p3, m: counts.p3*p3Margem, fill: 'rgba(227,160,144,0.55)' }] : []),
+                  ...(counts.bat > 0 ? [{ l: `Batizados · ${PREC_BAT} €`, n: counts.bat, m: counts.bat*MARG_BAT, fill: 'rgba(169,130,74,0.45)' }] : []),
+                  ...(counts.corp > 0 ? [{ l: `Corporate · ${PREC_CORP} €`, n: counts.corp, m: counts.corp*MARG_CORP, fill: 'rgba(143,135,122,0.7)' }] : []),
                 ]
                 const monthlyEv = SW.map(w => Math.round((totalEvents * w / SW_SUM) * 10) / 10)
                 return { ...pd, totalEvents, counts, totalMargem, totalBruto, liquido, rows, monthlyEv }
               })
 
               const colorMap: Record<string, { border: string; bg: string; tc: string; badge: string; bar: string }> = {
-                blue:   { border: 'border-blue-500/20',   bg: 'bg-blue-500/[0.04]',   tc: 'text-blue-300',   badge: 'bg-blue-500/10 border-blue-500/20 text-blue-300/80',   bar: 'rgba(96,165,250,0.45)' },
-                gold:   { border: 'border-gold/25',       bg: 'bg-gold/[0.05]',       tc: 'text-gold',       badge: 'bg-gold/10 border-gold/25 text-gold/80',               bar: 'rgba(201,168,76,0.45)' },
-                purple: { border: 'border-purple-500/20', bg: 'bg-purple-500/[0.04]', tc: 'text-purple-300', badge: 'bg-purple-500/10 border-purple-500/20 text-purple-300/80', bar: 'rgba(167,139,250,0.45)' },
+                blue:   { border: 'border-blue-500/20',   bg: 'bg-blue-500/[0.04]',   tc: 'text-blue-300',   badge: 'bg-blue-500/10 border-blue-500/20 text-blue-300/80',   bar: 'rgba(243,234,216,0.45)' },
+                gold:   { border: 'border-gold/25',       bg: 'bg-gold/[0.05]',       tc: 'text-gold',       badge: 'bg-gold/10 border-gold/25 text-gold/80',               bar: 'rgba(216,190,147,0.45)' },
+                purple: { border: 'border-purple-500/20', bg: 'bg-purple-500/[0.04]', tc: 'text-purple-300', badge: 'bg-purple-500/10 border-purple-500/20 text-purple-300/80', bar: 'rgba(227,160,144,0.45)' },
               }
 
               return (
@@ -2260,10 +2099,10 @@ export default function FinancasAnoPage({ params }: Props) {
                               const rounded = Math.round(ev)
                               return (
                                 <div key={mi} className="flex flex-col items-center gap-1">
-                                  <div className="h-10 w-full flex items-end justify-center">
+                                  <div className="h-14 w-full max-w-[18px] flex items-end justify-center rounded-full bg-white/[0.045]">
                                     {ev > 0 ? (
-                                      <div className="w-full rounded-t-sm transition-all"
-                                        style={{ height: `${Math.max(4, (ev / maxEv) * 40)}px`, background: cm.bar }} />
+                                      <div className="w-full rounded-full transition-all"
+                                        style={{ height: `${Math.max(6, (ev / maxEv) * 56)}px`, background: cm.bar }} />
                                     ) : (
                                       <div className="w-full h-1 rounded-full bg-white/[0.03]" />
                                     )}
@@ -2271,7 +2110,7 @@ export default function FinancasAnoPage({ params }: Props) {
                                   <p className={`text-[9px] font-mono leading-none ${rounded > 0 ? cm.tc : 'text-white/15'}`}>
                                     {rounded > 0 ? rounded : '·'}
                                   </p>
-                                  <p className="text-[7px] text-white/15 leading-none">{MESES_S[mi]}</p>
+                                  <p className="text-[10px] text-white/40 leading-none">{MESES_S[mi]}</p>
                                 </div>
                               )
                             })}
@@ -2339,7 +2178,7 @@ export default function FinancasAnoPage({ params }: Props) {
                                   {val >= 1000 ? `${(val/1000).toFixed(1)}k` : val}
                                 </p>
                                 <div className="mt-1.5 h-1 bg-white/[0.05] rounded-full overflow-hidden">
-                                  <div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 80 ? 'rgba(74,222,128,0.6)' : pct >= 40 ? 'rgba(201,168,76,0.6)' : 'rgba(255,255,255,0.3)' }} />
+                                  <div className="h-full rounded-full" style={{ width: `${pct}%`, background: pct >= 80 ? '#d8be93' : pct >= 40 ? 'rgba(216,190,147,0.55)' : 'rgba(255,255,255,0.3)' }} />
                                 </div>
                               </>
                             ) : (
@@ -2780,7 +2619,7 @@ export default function FinancasAnoPage({ params }: Props) {
                             <p className={`text-2xl font-light font-mono ${getTierColor(tier)}`}>{s.preco}€</p>
                             <span className={`text-[9px] px-2 py-0.5 rounded-full border ${getTierBg(tier)} ${getTierColor(tier)}`}>{tier}</span>
                             <div className="h-1.5 bg-white/[0.05] rounded-full overflow-hidden mt-2">
-                              <div className="h-full rounded-full" style={{ width: `${pctMkt}%`, background: tier === 'Budget' ? 'rgba(96,165,250,0.5)' : tier === 'Mid-Range' ? 'rgba(201,168,76,0.55)' : 'rgba(167,139,250,0.55)' }} />
+                              <div className="h-full rounded-full" style={{ width: `${pctMkt}%`, background: tier === 'Budget' ? 'rgba(243,234,216,0.5)' : tier === 'Mid-Range' ? 'rgba(216,190,147,0.55)' : 'rgba(227,160,144,0.55)' }} />
                             </div>
                             <p className="text-[8px] text-white/20">vs mercado Lisboa (€0–€4.000)</p>
                           </div>
@@ -3236,7 +3075,7 @@ export default function FinancasAnoPage({ params }: Props) {
                         )}
                       </div>
                       <div className="mt-3 h-1.5 bg-white/[0.05] rounded-full overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${Math.min(100, (ticketAtual / c.precoMin) * 100)}%`, background: c.ok ? 'rgba(74,222,128,0.6)' : 'rgba(248,113,113,0.5)' }} />
+                        <div className="h-full rounded-full" style={{ width: `${Math.min(100, (ticketAtual / c.precoMin) * 100)}%`, background: c.ok ? '#d8be93' : '#e3a090' }} />
                       </div>
                     </div>
                   )
