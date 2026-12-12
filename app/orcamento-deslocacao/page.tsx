@@ -157,10 +157,10 @@ export default function OrcamentoDeslocacaoPage() {
           <header className="flex items-start justify-between mb-10 pb-6 border-b-2 border-black">
             <div className="flex items-center gap-5">
               <img
-                src="/logo_rl_gold.png"
+                src="/logo-rl-papel.png"
                 alt="RL Photo Video"
-                width={80} height={80}
-                style={{ width: '80px', height: '80px' }}
+                width={96} height={96}
+                style={{ width: '96px', height: '96px' }}
               />
               <div>
                 <h1 className="text-2xl font-black tracking-[0.15em] uppercase">RL PHOTO.VIDEO</h1>
@@ -310,12 +310,12 @@ export default function OrcamentoDeslocacaoPage() {
             <h3 className="text-[10px] font-black tracking-[0.3em] uppercase border-b border-zinc-200 pb-2 mb-4">
               5. Valor a Liquidar
             </h3>
-            <div className="bg-black text-white rounded-lg px-6 py-5 flex items-center justify-between">
+            <div className="total-box bg-black text-white rounded-lg px-6 py-5 flex items-center justify-between">
               <div>
-                <p className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: '#C9A84C' }}>Total da Deslocação</p>
-                <p className="text-[11px] text-zinc-400">Valores em euros, com IVA quando aplicável.</p>
+                <p className="total-label text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: '#C9A84C' }}>Total da Deslocação</p>
+                <p className="total-sub text-[11px] text-zinc-400">Valores em euros, com IVA quando aplicável.</p>
               </div>
-              <p className="text-3xl font-black tracking-tight" style={{ color: '#C9A84C' }}>{fmt(totals.total)}</p>
+              <p className="total-valor text-3xl font-black tracking-tight" style={{ color: '#C9A84C' }}>{fmt(totals.total)}</p>
             </div>
           </section>
 

@@ -199,9 +199,9 @@ export default function OrcamentoServico() {
           <header className="flex items-start justify-between mb-10 pb-6 border-b-2 border-black">
             <div className="flex items-center gap-5">
               <img
-                src="/logo_rl_gold.png"
-                alt="RL Photo Video" width={80} height={80}
-                style={{ width: '80px', height: '80px' }}
+                src="/logo-rl-papel.png"
+                alt="RL Photo Video" width={96} height={96}
+                style={{ width: '96px', height: '96px' }}
               />
               <div>
                 <h1 className="text-2xl font-black tracking-[0.15em] uppercase">RL PHOTO.VIDEO</h1>
