@@ -150,7 +150,7 @@ export async function GET(req: NextRequest) {
   }
   const limiteEntregue = new Date(Date.now() - ENTREGUES_RECENTES * 86400000).toISOString().slice(0, 10)
 
-  const projetos = comVideo.map(e => {
+  const todos = comVideo.map(e => {
     const editores = editorPorRef.get(e.referencia ?? '') ?? editorPorId.get(e.notion_id ?? '') ?? editorPorId.get(String(e.id)) ?? []
     const p = portalPorRef.get(e.referencia ?? '')
     const entregas = {
@@ -185,8 +185,10 @@ export async function GET(req: NextRequest) {
       partilhas: partilhasPorRef.get(e.referencia ?? '') ?? [],
     }
   })
+  // Total de entregues na janela toda, para o gráfico (o quadro só mostra os recentes)
+  const entreguesTotal = todos.filter(p => p.fase === 'Entregue').length
   // Entregues antigos saem do quadro (ficam só os recentes)
-    .filter(p => p.fase !== 'Entregue' || (p.entregueEm ? p.entregueEm >= limiteEntregue : p.diasPrazo > -ENTREGUES_RECENTES))
+  const projetos = todos.filter(p => p.fase !== 'Entregue' || (p.entregueEm ? p.entregueEm >= limiteEntregue : p.diasPrazo > -ENTREGUES_RECENTES))
 
   // Ranking dos editores: média das notas da RL (ritmo, cor, áudio, história) e dos noivos
   const media = (xs: number[]) => xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length * 10) / 10 : null
@@ -200,5 +202,5 @@ export async function GET(req: NextRequest) {
   }).filter(r => r.filmes || r.nNoivos)
     .sort((a, b) => ((b.rl ?? 0) + (b.noivos ?? b.rl ?? 0)) - ((a.rl ?? 0) + (a.noivos ?? a.rl ?? 0)))
 
-  return NextResponse.json({ ok: true, hoje, editores: eds ?? [], equipa: equipa ?? [], projetos, porPagar, ranking })
+  return NextResponse.json({ ok: true, hoje, editores: eds ?? [], equipa: equipa ?? [], projetos, entreguesTotal, porPagar, ranking })
 }

@@ -78,14 +78,35 @@ function linhaDoTempo(p: Projeto) {
 const fmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const primeiro = (n: string) => n.trim().split(/\s+/)[0]
 
+/** Arcos concêntricos (270°): cada fase em percentagem do total. */
+function Arcos({ partes, total }: { partes: { l: string; v: number; cor: string }[]; total: number }) {
+  return (
+    <svg viewBox="0 0 200 200" className="vd-arcos" role="img" aria-label={partes.map(p => `${p.l}: ${p.v}`).join(', ')}>
+      {partes.map((p, i) => {
+        const r = 90 - i * 15
+        const volta = 2 * Math.PI * r
+        const cheio = total ? (p.v / total) * volta * 0.75 : 0
+        return (
+          <g key={p.l} fill="none" strokeWidth="10" strokeLinecap="round" transform="rotate(135 100 100)">
+            <circle cx="100" cy="100" r={r} stroke="rgba(255,255,255,.07)" strokeDasharray={`${volta * 0.75} ${volta}`} />
+            {p.v > 0 && <circle cx="100" cy="100" r={r} stroke={p.cor} strokeDasharray={`${cheio} ${volta}`} style={{ filter: `drop-shadow(0 0 5px ${p.cor}66)` }} />}
+          </g>
+        )
+      })}
+      <text x="100" y="104" textAnchor="middle" className="n">{total}</text>
+      <text x="100" y="118" textAnchor="middle" className="l">FILMES</text>
+    </svg>
+  )
+}
+
 export default function EdicaoVideoPage() {
-  const [dados, setDados] = useState<{ editores: Editor[]; equipa: Membro[]; projetos: Projeto[]; porPagar: Record<string, number>; ranking: Rank[] } | null>(null)
+  const [dados, setDados] = useState<{ editores: Editor[]; equipa: Membro[]; projetos: Projeto[]; entreguesTotal: number; porPagar: Record<string, number>; ranking: Rank[] } | null>(null)
   const [erro, setErro] = useState(false)
   const [aGravar, setAGravar] = useState<number | null>(null)
 
   const carregar = () => {
     fetch('/api/edicao-video').then(r => r.json())
-      .then(d => { if (d.ok) setDados({ editores: d.editores, equipa: d.equipa ?? [], projetos: d.projetos, porPagar: d.porPagar ?? {}, ranking: d.ranking ?? [] }); else setErro(true) })
+      .then(d => { if (d.ok) setDados({ editores: d.editores, equipa: d.equipa ?? [], projetos: d.projetos, entreguesTotal: d.entreguesTotal ?? 0, porPagar: d.porPagar ?? {}, ranking: d.ranking ?? [] }); else setErro(true) })
       .catch(() => setErro(true))
   }
   useEffect(carregar, [])
@@ -334,6 +355,29 @@ export default function EdicaoVideoPage() {
   const listaDe = (f: Fase) => (porFase.get(f) ?? []).filter(p => passa(p) && noFiltro(p, filtro))
   const colunas = FASES.filter(f => filtro === 'todos' || filtro === f || listaDe(f).length > 0)
 
+  // Gráfico: todos os casamentos com vídeo dos últimos 14 meses, entregues e em falta
+  const partes = [
+    { l: 'Entregues', v: dados?.entreguesTotal ?? 0, cor: '#9db58b' },
+    { l: 'Com editor', v: abertos.filter(p => p.fase !== 'Por atribuir').length, cor: '#d8be93' },
+    { l: 'Por atribuir', v: porFase.get('Por atribuir')!.length, cor: '#e3a090' },
+    { l: 'Sem registo', v: semRegisto.length, cor: '#b5ada0' },
+  ]
+  const totalFilmes = partes.reduce((s, p) => s + p.v, 0)
+  // Filmes em falta por mês do prazo (os que já passaram ficam juntos em Atrasados)
+  const meses = useMemo(() => {
+    const m = new Map<string, { com: number; sem: number }>()
+    for (const p of projetos) {
+      if (p.fase === 'Entregue' || p.fase === 'Sem registo') continue
+      const k = p.diasPrazo < 0 ? 'atraso' : p.prazo.slice(0, 7)
+      const x = m.get(k) ?? { com: 0, sem: 0 }
+      if (p.fase === 'Por atribuir') x.sem++; else x.com++
+      m.set(k, x)
+    }
+    return [...m].sort(([a], [b]) => a === 'atraso' ? -1 : b === 'atraso' ? 1 : a.localeCompare(b))
+      .map(([k, x]) => ({ k, ...x, n: x.com + x.sem, l: k === 'atraso' ? 'Atrasados' : `${new Date(k + '-15T12:00:00Z').toLocaleDateString('pt-PT', { month: 'short', timeZone: 'UTC' }).replace('.', '')} ${k.slice(2, 4)}` }))
+  }, [projetos])
+  const maxMes = Math.max(1, ...meses.map(m => m.n))
+
   const cargas = (dados?.editores ?? []).map(e => {
     const meus = abertos.filter(p => p.editorIds.includes(e.id) && ATIVAS.includes(p.fase as Fase))
     const prox = [...meus].sort((a, b) => a.diasPrazo - b.diasPrazo)[0]
@@ -379,6 +423,42 @@ export default function EdicaoVideoPage() {
               <b style={{ color: k.valor ? k.cor : undefined }}>{dados ? k.valor : '–'}</b>
             </button>
           ))}
+        </div>
+
+        {/* ── Gráficos: o que está entregue e o que falta ── */}
+        <div className="vd-grafs">
+          <section className="cv-panel">
+            <div className="cv-ph"><h2>Entregues e em falta</h2></div>
+            <p className="cv-nota">Casamentos com vídeo dos últimos 14 meses.</p>
+            <div className="vd-mix">
+              <Arcos partes={partes} total={totalFilmes} />
+              <ul>
+                {partes.map(p => (
+                  <li key={p.l}>
+                    <span className="cv-ponto"><i style={{ background: p.cor }} />{p.l}</span>
+                    <b>{dados && totalFilmes ? `${Math.round((p.v / totalFilmes) * 100)}%` : '–'}<small>{dados ? p.v : ''}</small></b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+          <section className="cv-panel">
+            <div className="cv-ph"><h2>Filmes a entregar por mês</h2></div>
+            <p className="cv-nota">Pelo prazo de cada casamento. <span className="cv-ponto"><i style={{ background: '#d8be93' }} />Com editor</span> <span className="cv-ponto"><i style={{ background: '#e3a090' }} />Por atribuir</span></p>
+            {dados && !meses.length && <p className="cv-vazio">Não há filmes por entregar.</p>}
+            <ul className="vd-meses">
+              {meses.map(m => (
+                <li key={m.k} title={`${m.l}: ${m.com} com editor, ${m.sem} por atribuir`}>
+                  <b>{m.n}</b>
+                  <div style={{ height: `${(m.n / maxMes) * 100}%` }}>
+                    {m.sem > 0 && <i style={{ flex: m.sem, background: '#e3a090' }} />}
+                    {m.com > 0 && <i style={{ flex: m.com, background: '#d8be93' }} />}
+                  </div>
+                  <small>{m.l}</small>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
 
         <div className="ft-duas">
