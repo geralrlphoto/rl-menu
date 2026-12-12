@@ -83,7 +83,7 @@ export default function Melhoramentos({ recarregar }: { recarregar: boolean }) {
         <h2 id="am-mel">Melhoramentos</h2>
         {lista && <span className="cv-sub">{abertas.length} em aberto, {feitas} {feitas === 1 ? 'feito' : 'feitos'}</span>}
       </div>
-      <p className="am-estado">Recomendações do Account Manager. No fim do dia, escreve «fecha o dia» na conversa para as atualizar.{ultima && ` Última atualização: ${horaPT(ultima)}.`}</p>
+      <p className="am-estado">Recomendações do Account Manager. No fim do dia, carrega em Fechar o dia para as atualizar.{ultima && ` Última atualização: ${horaPT(ultima)}.`}</p>
       {erro && <p className="ft-erro" role="alert">{erro}</p>}
       {!lista ? !erro && <p className="am-vazio">A carregar…</p> : <>
         {abertas.length ? cartoes(todas ? abertas : abertas.slice(0, 6)) : <p className="am-vazio">Nada em aberto. Pede novas recomendações na conversa.</p>}

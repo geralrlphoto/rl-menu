@@ -15,6 +15,7 @@ import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import '../crm/crm-vidro.css'
 import './account-manager.css'
 import { Agenda, Editores, Leads, Objetivos, Prazos, SERIES, atrasado, plural, quando } from './Graficos'
+import FecharDia, { PEDIDO_FECHO } from './FecharDia'
 import Melhoramentos from './Melhoramentos'
 import { NOME_DECISAO, dataLonga, horaPT, sugestoes, topicosDe, type Dados, type Decisao, type Item, type Ordem, type Proj, type Resposta } from './logica'
 
@@ -184,6 +185,7 @@ type Area = typeof AREAS[number][0]
 export default function AccountManagerClient() {
   const [dados, setDados] = useState<Dados | null>(null)
   const [ordens, setOrdens] = useState<Ordem[] | null>(null)
+  const [fecho, setFecho] = useState<string | null | undefined>(undefined)
   const [aCarregar, setACarregar] = useState(true)
   const [erro, setErro] = useState('')
   const [locais, setLocais] = useState<Record<string, Resposta>>({})
@@ -197,7 +199,7 @@ export default function AccountManagerClient() {
     try {
       const j = await fetch('/api/account-manager/reuniao', { cache: 'no-store' }).then(r => r.json())
       if (!j.ok) throw new Error()
-      setOrdens(j.ordens)
+      setOrdens(j.ordens); setFecho(j.fecho)
     } catch { setErro('Não foi possível ler as ordens. Tenta atualizar.'); setOrdens(o => o ?? []) }
   }, [])
   const atualizar = useCallback(async () => {
@@ -299,6 +301,22 @@ export default function AccountManagerClient() {
     catch (e) { setErro(`Não foi possível enviar (${e instanceof Error ? e.message : 'erro'}). Tenta outra vez.`); return false }
   }
 
+  // Fecha o dia: fica como ordem (lida na próxima leitura) e, no computador, abre a conversa
+  // com «fecha o dia» copiado, para tratar logo com o que se falou
+  async function fecharDia() {
+    setErro('')
+    const copiado = await navigator.clipboard?.writeText('fecha o dia').then(() => true, () => false)
+    try { await gravar({ respostas: [], notas_livres: PEDIDO_FECHO }) }
+    catch (e) { setErro(`Não foi possível fechar o dia (${e instanceof Error ? e.message : 'erro'}). Tenta outra vez.`); return false }
+    setFecho(new Date().toISOString())
+    lerOrdens()
+    if (window.matchMedia('(min-width:641px) and (pointer:fine)').matches) {
+      setAviso(copiado ? 'Dia fechado. Na conversa, cola (Ctrl+V) e envia.' : 'Dia fechado. Na conversa, escreve «fecha o dia».')
+      window.location.href = CONVERSA
+    } else setAviso('Dia fechado. Atualizo na próxima leitura.')
+    return true
+  }
+
   const d = dados
   const abrir = (a: Area) => { setArea(a); document.getElementById('assuntos')?.scrollIntoView({ behavior: 'smooth' }) }
   const numeros = (): { nome: string; n: number; sub: string; mau?: boolean; ir: Area }[] => {
@@ -329,6 +347,7 @@ export default function AccountManagerClient() {
           </div>
           <div className="cv-sp" />
           <button type="button" onClick={atualizar} disabled={aCarregar} className="cv-btn">{aCarregar ? 'A atualizar…' : 'Atualizar'}</button>
+          <FecharDia ultimo={fecho} fechar={fecharDia} />
           <a href={CONVERSA} className="cv-btn ouro am-abrir" title="Abre na app Claude deste computador">Abrir a conversa</a>
         </header>
 

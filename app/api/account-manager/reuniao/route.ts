@@ -20,9 +20,13 @@ function db() {
 export async function GET(req: NextRequest) {
   const bloqueio = exigeAdmin(req)
   if (bloqueio) return bloqueio
-  const { data, error } = await db().from('account_manager_reunioes')
-    .select('id, created_at, respostas, notas_livres, lida_em')
-    .order('created_at', { ascending: false }).limit(40)
+  const [{ data, error }, { data: fecho, error: erroFecho }] = await Promise.all([
+    db().from('account_manager_reunioes').select('id, created_at, respostas, notas_livres, lida_em')
+      .order('created_at', { ascending: false }).limit(40),
+    // último clique em "Fechar o dia"
+    db().from('account_manager_reunioes').select('created_at').like('notas_livres', 'Fecha o dia:%')
+      .order('created_at', { ascending: false }).limit(1),
+  ])
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   const ordens = (data ?? []).flatMap(x => {
     const base = { id: x.id, em: x.created_at, lida: x.lida_em }
@@ -32,7 +36,7 @@ export async function GET(req: NextRequest) {
     }))
     return x.notas_livres ? [...linhas, { ...base, topico: 'Outros', titulo: x.notas_livres, decisao: 'faz_tu', ordem: '', estado: null, resultado: null, link: null }] : linhas
   })
-  return NextResponse.json({ ok: true, ordens })
+  return NextResponse.json({ ok: true, ordens, fecho: erroFecho ? undefined : fecho?.[0]?.created_at ?? null })
 }
 
 // DELETE ?id= : o botão "desfazer" apaga a decisão, se o Claude ainda não a leu

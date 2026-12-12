@@ -11,6 +11,12 @@
 .am .am-ver:hover{text-decoration:underline}
 .am .cv-btn:disabled{opacity:.55;cursor:default}
 
+/* fechar o dia */
+.am .am-fechar.falta{color:#fff;background:#b93430;border-color:#e0685f;animation:am-pisca 1.3s ease-in-out infinite}
+.am .am-fechar.falta:is(:hover,:focus-visible,:disabled){animation:none}
+@keyframes am-pisca{50%{background:#5a1a18;border-color:#7d2a26;box-shadow:0 0 0 6px rgba(200,67,63,.22)}}
+@media (prefers-reduced-motion:reduce){.am .am-fechar.falta{animation:none}}
+
 /* números */
 .am .am-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .am .am-kpis button{display:flex;flex-direction:column;padding:16px 18px;border-radius:20px;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:border-color .2s}
