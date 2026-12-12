@@ -2,16 +2,39 @@
 .rc .cv-wrap{max-width:1320px;margin:0 auto;padding:22px 28px 60px}
 .rc .cv-panel{background:rgba(13,11,9,.84)}
 .rc .rc-fundo{position:fixed;inset:0;z-index:0;pointer-events:none;background:#0b0a08;overflow:hidden}
-.rc .rc-fundo::before{content:"";position:absolute;inset:0 0 0 22vw;background:url('/eventos-hero-2028.webp') 60% 40%/cover no-repeat;filter:saturate(.7) sepia(.25) brightness(.8);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 46%);mask-image:linear-gradient(90deg,transparent,#000 46%)}
-.rc .rc-fundo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,4,.5),rgba(8,6,4,.05) 28%,rgba(8,6,4,.85) 92%)}
-@supports (animation-timeline:scroll()){.rc .rc-fundo::before{animation:ftEscurece linear both;animation-timeline:scroll(root);animation-range:0 520px}}
+.rc .rc-fundo .rc-tri{position:absolute;inset:0 0 0 34vw;height:100%;opacity:.5;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 95%);mask-image:linear-gradient(180deg,#000 30%,transparent 95%)}
+
+/* as três funções: uma só imagem em faixas na diagonal */
+.rc .rc-tri{--s:84px;display:flex;min-width:0}
+.rc .rc-faixa{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 calc(var(--s) + 6px) 46px 26px;border:0;background:#0d0b09;color:inherit;font:inherit;text-align:left;
+  clip-path:polygon(var(--s) 0,100% 0,calc(100% - var(--s)) 100%,0 100%);transition:flex-grow .55s cubic-bezier(.2,.7,.2,1)}
+.rc .rc-faixa+.rc-faixa{margin-left:calc(8px - var(--s))}
+.rc .rc-faixa:last-child{clip-path:polygon(var(--s) 0,100% 0,100% 100%,0 100%);padding-right:28px}
+.rc button.rc-faixa{cursor:pointer}
+.rc .rc-faixa .rc-foto{transition:transform .9s cubic-bezier(.2,.7,.2,1),filter .4s}
+.rc .rc-faixa:nth-child(1) .rc-foto{background-position:56% 60%}
+.rc .rc-faixa:nth-child(2) .rc-foto{background-position:50% 60%}
+.rc .rc-faixa:nth-child(3) .rc-foto{background-position:52% 50%}
+.rc button.rc-faixa::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,6,4,.96) 8%,rgba(8,6,4,.6) 36%,rgba(8,6,4,0) 66%)}
+.rc .rc-faixa>:is(b,small,em){position:relative;z-index:1}
+.rc .rc-faixa b{font-size:clamp(20px,1.9vw,28px);font-weight:600;line-height:1.1}
+.rc .rc-faixa small{margin-top:9px;min-height:6.2em;font-size:13px;line-height:1.55;color:rgba(243,237,226,.84)}
+.rc .rc-faixa em{margin-top:14px;padding:10px 17px;border-radius:12px;font-style:normal;font-size:12.5px;font-weight:600;color:var(--ouro-c);background:rgba(17,14,10,.72);border:1px solid rgba(216,190,147,.45);transition:.2s}
+.rc button.rc-faixa:is(:hover,:focus-visible) .rc-foto{transform:scale(1.04);filter:saturate(1) brightness(1.15)}
+.rc button.rc-faixa:is(:hover,:focus-visible) em{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent}
+@media (hover:hover){.rc button.rc-faixa:hover{flex-grow:1.22}}
+
+/* entrada: o texto à esquerda, as faixas a sair pelo topo e pela direita do ecrã */
+.rc .cv-top{position:relative;z-index:2}
+.rc .rc-capa{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:10px;align-items:center}
+.rc .rc-capa .rc-tri{height:clamp(560px,86vh,820px);margin:-80px calc((min(100vw,1320px) - 100vw)/2 - 28px) 0 0}
+.rc .rc-capa .ft-hero{padding:20px 0 40px 4px}
+.rc .ft-hero .rc-convite{margin-top:22px;font-weight:600;color:var(--ouro)}
 .rc .ft-hero{max-width:640px;padding:clamp(40px,10vh,110px) 0 clamp(34px,7vh,76px) 4px}
 .rc .ft-hero p{font-size:15px;color:rgba(243,237,226,.82);max-width:52ch}
 .rc .ft-hero p+p{margin-top:10px}
 .rc .ft-hero.rc-curta{padding:clamp(26px,5vh,54px) 0 clamp(22px,4vh,40px) 4px}
 .rc .rc-botoes{margin-top:26px}
-.rc .rc-titulo{margin:0 4px 14px;font-size:21px;font-weight:600}
 .rc :is(a,button):focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
 
 /* funções */
@@ -22,10 +45,8 @@
 .rc .rc-funcao>:is(b,small,em){position:relative;z-index:1}
 .rc .rc-funcao b{font-size:26px;font-weight:600;line-height:1.1}
 .rc .rc-funcao small{margin-top:8px;font-size:13.5px;line-height:1.55;color:rgba(243,237,226,.82)}
-.rc .rc-funcao em{margin-top:16px;padding:9px 15px;border-radius:12px;font-style:normal;font-size:12.5px;font-weight:600;background:rgba(17,14,10,.7);border:1px solid rgba(216,190,147,.4);color:var(--ouro-c);transition:.2s}
 .rc .rc-funcao:hover{border-color:rgba(216,190,147,.55)}
 .rc .rc-funcao:hover .rc-foto{transform:scale(1.04);filter:saturate(.95) brightness(1)}
-.rc .rc-funcao:hover em{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent}
 .rc .mini{gap:10px}
 .rc .mini .rc-funcao{height:150px;padding:14px;border-radius:18px}
 .rc .mini .rc-funcao b{font-size:18px}
@@ -76,16 +97,26 @@
 
 @media (max-width:1100px){
   .rc .cv-wrap{padding:80px 16px 40px}
-  .rc .rc-fundo::before{inset:0;filter:saturate(.7) sepia(.25) brightness(.5);-webkit-mask-image:none;mask-image:none}
+  .rc .rc-tri{--s:52px}
+  .rc .rc-fundo .rc-tri{inset:0;opacity:.28}
+  .rc .rc-capa{grid-template-columns:minmax(0,1fr)}
+  .rc .rc-capa .ft-hero{padding:34px 0 26px 4px}
+  .rc .rc-capa .rc-tri{height:560px;margin:0 -16px}
   .rc .rc-duas{grid-template-columns:minmax(0,1fr)}
   .rc .rc-resumo{position:static}
 }
 @media (max-width:640px){
-  .rc .rc-funcoes:not(.mini),.rc .rc-principios,.rc .rc-campos,.rc .rc-escolhas>.rc-notas{grid-template-columns:minmax(0,1fr)}
-  .rc .rc-funcoes:not(.mini) .rc-funcao{height:230px}
+  .rc .rc-principios,.rc .rc-campos,.rc .rc-escolhas>.rc-notas{grid-template-columns:minmax(0,1fr)}
   .rc .mini .rc-funcao{height:118px;padding:10px}
   .rc .mini .rc-funcao b{font-size:13.5px}
   .rc .mini .rc-funcao small{display:none}
   .rc .rc-principios{gap:16px}
   .rc .rc-bloco{padding:18px}
+  .rc .rc-tri{--s:34px}
+  .rc .rc-capa .rc-tri{height:auto;flex-direction:column}
+  .rc .rc-capa .rc-faixa{flex:none;height:280px;padding:0 20px 50px;clip-path:polygon(0 var(--s),100% 0,100% calc(100% - var(--s)),0 100%)}
+  .rc .rc-capa .rc-faixa:last-child{clip-path:polygon(0 var(--s),100% 0,100% 100%,0 100%);padding-bottom:24px;height:256px}
+  .rc .rc-capa .rc-faixa+.rc-faixa{margin:calc(6px - var(--s)) 0 0}
+  .rc .rc-faixa b{font-size:24px}
+  .rc .rc-faixa small{min-height:0;max-width:34ch}
 }

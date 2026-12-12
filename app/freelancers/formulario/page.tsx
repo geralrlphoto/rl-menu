@@ -75,10 +75,13 @@ function Bloco({ n, titulo, sub, children }: { n: number; titulo: string; sub: s
 }
 
 // Moldura da página. É pública: não leva a barra de atalhos da gestão.
-function Moldura({ acoes, children }: { acoes?: ReactNode; children: ReactNode }) {
+// O fundo são as três funções em faixas; na entrada essas faixas são os próprios botões.
+function Moldura({ acoes, entrada, children }: { acoes?: ReactNode; entrada?: boolean; children: ReactNode }) {
   return (
     <main className="crm-v ft rc">
-      <div className="rc-fundo" aria-hidden />
+      <div className="rc-fundo" aria-hidden>
+        {!entrada && <div className="rc-tri">{FUNCOES.map(f => <span key={f.key} className="rc-faixa"><span className="rc-foto" style={{ backgroundImage: `url(${f.img})` }} /></span>)}</div>}
+      </div>
       <div className="cv-wrap">
         <header className="cv-top">
           <div className="cv-brand">
@@ -288,26 +291,27 @@ export default function FreelancerFormularioPage() {
   if (!started) {
     const comecar = (f?: Funcao) => { if (f) set('funcao', f); setStarted(true); window.scrollTo({ top: 0 }) }
     return (
-      <Moldura acoes={<>
+      <Moldura entrada acoes={<>
         {!publica && <Link href="/freelancers" className="cv-btn">Equipa</Link>}
         <button type="button" onClick={() => comecar()} className="cv-btn ouro">Candidatar</button>
       </>}>
-        <section className="ft-hero">
-          <h2>Trabalhar connosco é uma parceria</h2>
-          <p>Somos uma produtora especializada em casamentos e batizados, e cada função é entregue a pessoas especializadas.</p>
-          <p>Valorizamos a tua opinião tanto quanto gostamos de dar a nossa. Se procuras uma equipa que respeita o teu talento e cresce contigo, é aqui que começamos.</p>
-        </section>
-
-        <h2 className="rc-titulo">Escolhe a tua função</h2>
-        <div className="rc-funcoes">
-          {FUNCOES.map(f => (
-            <button key={f.key} type="button" onClick={() => comecar(f.key)} className="rc-funcao">
-              <span className="rc-foto" style={{ backgroundImage: `url(${f.img})` }} aria-hidden />
-              <b>{f.label}</b>
-              <small>{f.texto}</small>
-              <em>Candidatar como {f.label.toLowerCase()}</em>
-            </button>
-          ))}
+        <div className="rc-capa">
+          <section className="ft-hero">
+            <h2>Trabalhar connosco é uma parceria</h2>
+            <p>Somos uma produtora especializada em casamentos e batizados, e cada função é entregue a pessoas especializadas.</p>
+            <p>Valorizamos a tua opinião tanto quanto gostamos de dar a nossa. Se procuras uma equipa que respeita o teu talento e cresce contigo, é aqui que começamos.</p>
+            <p className="rc-convite">Escolhe a tua função para começar.</p>
+          </section>
+          <div className="rc-tri">
+            {FUNCOES.map(f => (
+              <button key={f.key} type="button" onClick={() => comecar(f.key)} className="rc-faixa">
+                <span className="rc-foto" style={{ backgroundImage: `url(${f.img})` }} aria-hidden />
+                <b>{f.label}</b>
+                <small>{f.texto}</small>
+                <em>Candidatar</em>
+              </button>
+            ))}
+          </div>
         </div>
 
         <ul className="cv-panel rc-principios">
