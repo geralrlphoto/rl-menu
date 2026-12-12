@@ -12,7 +12,7 @@ import './videos-vidro.css'
 type Video = { id: string; url: string; titulo: string | null; thumb: string | null; duracao_seg: number | null; created_at: string }
 
 const PASTA_VIMEO = 'https://vimeo.com/user/203067096/folder/30665349'
-const CAPA = '/eventos-hero-2026.webp'
+const FUNDO = '/videos-aliancas.webp'   // as mãos dos noivos com as alianças
 const RAIL: ItemRail[] = [
   ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
   ['/videos', 'Vídeos', 'M4 5h16v14H4zM10 9l5 3-5 3z'],
@@ -182,12 +182,10 @@ export default function VideosPage() {
   const q = semAcentos(busca.trim())
   const visiveis = todos.filter(v => (ativo === 'Todos' || lerTitulo(v).tipo === ativo) && (!q || semAcentos(`${v.titulo ?? ''} ${lerTitulo(v).nome} ${v.url}`).includes(q)))
   const ultimo = todos[0]
-  const capa = todos.find(v => v.thumb)?.thumb ?? CAPA
 
   return (
     <main className="crm-v ft vi">
-      {/* O fundo é a capa do vídeo mais recente */}
-      <div className="vi-fundo" aria-hidden>{(videos || erro) && <span className={barras[capa] ? 'barras' : ''} style={{ backgroundImage: `url("${capa}")` }} />}</div>
+      <div className="vi-fundo" aria-hidden><span style={{ backgroundImage: `url(${FUNDO})` }} /></div>
       <RailCrm ativo="/videos" itens={RAIL} />
       <div className="cv-wrap">
         <header className="cv-top">
@@ -201,9 +199,9 @@ export default function VideosPage() {
         </header>
 
         <div className="ft-hero">
-          <h2>{ultimo ? lerTitulo(ultimo).nome : 'Os nossos filmes'}</h2>
-          <p>{ultimo ? `O vídeo mais recente da biblioteca, adicionado a ${dataCurta(ultimo.created_at)}.` : 'Teasers, trailers e filmes entregues, num só sítio.'}</p>
-          {ultimo && <button type="button" className="vi-play" onClick={() => setAVer(ultimo)}><i><Play t={20} /></i>Ver {lerTitulo(ultimo).tipo === 'Outros' ? 'vídeo' : lerTitulo(ultimo).tipo.toLowerCase()}<small>{duracao(ultimo.duracao_seg)}</small></button>}
+          <h2>Os nossos filmes</h2>
+          <p>Teasers, trailers e filmes entregues, num só sítio.</p>
+          {ultimo && <button type="button" className="vi-play" onClick={() => setAVer(ultimo)}><i><Play t={20} /></i><span><small>O mais recente</small>{lerTitulo(ultimo).nome}</span></button>}
         </div>
 
         {erro && <p className="cv-panel vi-vazio" role="alert">Não foi possível ler os vídeos. Recarrega a página.</p>}
