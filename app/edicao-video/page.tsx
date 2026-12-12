@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import '../crm/crm-vidro.css'
+import type { TemposEdicao } from '@/lib/temposEdicao'
 
 // Barra da esquerda desta página (Produção)
 const RAIL: ItemRail[] = [
@@ -78,6 +79,9 @@ function linhaDoTempo(p: Projeto) {
 const fmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const primeiro = (n: string) => n.trim().split(/\s+/)[0]
 
+// Média de entrega (dias desde o casamento) até à qual consideramos o tempo bom
+const BOM_DIAS = 152
+
 /** Arcos concêntricos (270°): cada fase em percentagem do total. */
 function Arcos({ partes, total }: { partes: { l: string; v: number; cor: string }[]; total: number }) {
   return (
@@ -100,13 +104,13 @@ function Arcos({ partes, total }: { partes: { l: string; v: number; cor: string 
 }
 
 export default function EdicaoVideoPage() {
-  const [dados, setDados] = useState<{ editores: Editor[]; equipa: Membro[]; projetos: Projeto[]; entreguesTotal: number; porPagar: Record<string, number>; ranking: Rank[] } | null>(null)
+  const [dados, setDados] = useState<{ editores: Editor[]; equipa: Membro[]; projetos: Projeto[]; entreguesTotal: number; tempos: TemposEdicao | null; porPagar: Record<string, number>; ranking: Rank[] } | null>(null)
   const [erro, setErro] = useState(false)
   const [aGravar, setAGravar] = useState<number | null>(null)
 
   const carregar = () => {
     fetch('/api/edicao-video').then(r => r.json())
-      .then(d => { if (d.ok) setDados({ editores: d.editores, equipa: d.equipa ?? [], projetos: d.projetos, entreguesTotal: d.entreguesTotal ?? 0, porPagar: d.porPagar ?? {}, ranking: d.ranking ?? [] }); else setErro(true) })
+      .then(d => { if (d.ok) setDados({ editores: d.editores, equipa: d.equipa ?? [], projetos: d.projetos, entreguesTotal: d.entreguesTotal ?? 0, tempos: d.tempos ?? null, porPagar: d.porPagar ?? {}, ranking: d.ranking ?? [] }); else setErro(true) })
       .catch(() => setErro(true))
   }
   useEffect(carregar, [])
@@ -378,6 +382,17 @@ export default function EdicaoVideoPage() {
   }, [projetos])
   const maxMes = Math.max(1, ...meses.map(m => m.n))
 
+  // Tempo de entrega: bom até 5 meses em média, com pelo menos 85% dentro do prazo
+  const tp = dados?.tempos ?? null
+  const emMeses = (d: number) => (d / 30.4).toLocaleString('pt-PT', { maximumFractionDigits: 1 })
+  const nota = !tp ? null
+    : tp.dentro / tp.n < 0.85 ? { l: 'Fora do prazo', cor: '#e3a090', t: 'Há demasiados filmes a sair depois do prazo.' }
+    : tp.media > BOM_DIAS ? { l: 'Cumpre, mas é lento', cor: '#e6c98f', t: `Quase tudo sai dentro do prazo, mas a média passa dos ${Math.round(BOM_DIAS / 30.4)} meses.` }
+    : { l: 'Bom', cor: '#9db58b', t: 'Dentro do prazo e com folga.' }
+  // Ritmo mínimo: o mês mais apertado entre os filmes em falta e o tempo até ao prazo de cada um
+  const ritmo = Math.ceil(Math.max(0, ...abertos.map(p => p.diasPrazo).filter(d => d >= 15).sort((a, b) => a - b)
+    .map(d => abertos.filter(p => p.diasPrazo <= d).length / (d / 30.4))))
+
   const cargas = (dados?.editores ?? []).map(e => {
     const meus = abertos.filter(p => p.editorIds.includes(e.id) && ATIVAS.includes(p.fase as Fase))
     const prox = [...meus].sort((a, b) => a.diasPrazo - b.diasPrazo)[0]
@@ -460,6 +475,41 @@ export default function EdicaoVideoPage() {
             </ul>
           </section>
         </div>
+
+        {/* ── Tempo médio de entrega ── */}
+        {tp && nota && (
+          <section className="cv-panel vd-tempo">
+            <div className="cv-ph"><h2>Tempo médio de entrega</h2><span className="vd-nota" style={{ color: nota.cor, borderColor: `${nota.cor}66`, background: `${nota.cor}1a` }}>{nota.l}</span></div>
+            <p className="cv-nota">{nota.t} Conta do casamento até o filme chegar aos noivos, nos {tp.n} filmes com data de entrega registada.</p>
+            <div className="vd-tempo-g">
+              <div className="vd-tempo-n"><b>{tp.media}</b><span>dias<small>cerca de {emMeses(tp.media)} meses</small></span></div>
+              <div className="vd-linha">
+                <div className="vd-trilho">
+                  {tp.espera !== null && tp.edicao !== null
+                    ? <>
+                        <i style={{ width: `${Math.min(100, tp.media / tp.prazoMedio * 100) * tp.espera / (tp.espera + tp.edicao)}%`, background: '#e3a090' }} />
+                        <i style={{ width: `${Math.min(100, tp.media / tp.prazoMedio * 100) * tp.edicao / (tp.espera + tp.edicao)}%`, background: '#d8be93' }} />
+                      </>
+                    : <i style={{ width: `${Math.min(100, tp.media / tp.prazoMedio * 100)}%`, background: '#d8be93' }} />}
+                </div>
+                <p>
+                  <span>Casamento</span>
+                  <span>Prazo: {tp.prazoMedio} dias (180 úteis)</span>
+                </p>
+                {tp.espera !== null && tp.edicao !== null && (
+                  <p className="leg">
+                    <span className="cv-ponto"><i style={{ background: '#e3a090' }} />À espera de editor: {tp.espera} dias</span>
+                    <span className="cv-ponto"><i style={{ background: '#d8be93' }} />Do editor à entrega: {tp.edicao} dias</span>
+                    <small>médias de {tp.nFases} filme{tp.nFases === 1 ? '' : 's'} com a nomeação registada</small>
+                  </p>
+                )}
+              </div>
+              <div className="cv-tile"><small>Dentro do prazo</small><b>{tp.dentro} de {tp.n}</b></div>
+              <div className="cv-tile"><small>Entregues em 30 dias</small><b>{tp.ultimos30}</b></div>
+              <div className="cv-tile"><small>Necessários por mês</small><b style={{ color: ritmo > tp.ultimos30 ? '#e3a090' : '#9db58b' }}>{ritmo}</b></div>
+            </div>
+          </section>
+        )}
 
         <div className="ft-duas">
           {/* ── Equipa ── */}

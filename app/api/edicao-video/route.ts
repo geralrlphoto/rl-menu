@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { exigeAdmin } from '@/lib/api-guard'
+import { temposEdicao } from '@/lib/temposEdicao'
 
 // Departamento de Edição de Vídeo (/edicao-video): junta numa chamada
 // os editores (freelancers EDITORES), os casamentos com vídeo já realizados,
@@ -202,5 +203,5 @@ export async function GET(req: NextRequest) {
   }).filter(r => r.filmes || r.nNoivos)
     .sort((a, b) => ((b.rl ?? 0) + (b.noivos ?? b.rl ?? 0)) - ((a.rl ?? 0) + (a.noivos ?? a.rl ?? 0)))
 
-  return NextResponse.json({ ok: true, hoje, editores: eds ?? [], equipa: equipa ?? [], projetos, entreguesTotal, porPagar, ranking })
+  return NextResponse.json({ ok: true, hoje, editores: eds ?? [], equipa: equipa ?? [], projetos, entreguesTotal, tempos: temposEdicao(todos, hoje), porPagar, ranking })
 }
