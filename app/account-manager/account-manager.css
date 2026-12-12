@@ -35,10 +35,9 @@
 .am .am-estado{margin-bottom:14px;font-size:13px;line-height:1.6;color:var(--tx2)}
 .am .am-estado b{font-weight:600;color:var(--tx)}
 .am .am-estado .velha{color:var(--alerta)}
-.am .am-ponto{width:100%;margin-top:8px;justify-content:center}
 .am .am-analise{margin-top:18px;padding-top:16px;border-top:1px solid var(--linha)}
 .am .am-analise summary{font-size:14px;font-weight:600;cursor:pointer}
-.am .am-analise p{margin-top:10px;font-size:13.5px;line-height:1.7;color:rgba(243,237,226,.8);white-space:pre-line}
+.am .am-texto{font-size:13.5px;line-height:1.7;color:rgba(243,237,226,.8);white-space:pre-line}
 .am .am-resposta{margin-bottom:10px;padding:13px 15px;border-radius:16px;font-size:13px;line-height:1.6;background:rgba(216,190,147,.09);border:1px solid rgba(216,190,147,.22)}
 .am .am-ordens li{padding:11px 0;border-top:1px solid var(--linha);font-size:13px;line-height:1.5}
 .am .am-ordens li:first-child{border-top:0;padding-top:2px}

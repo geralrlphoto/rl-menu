@@ -2,7 +2,7 @@
 
 /* ============================================================
    Account Manager em vidro (mesmo sistema do CRM):
-   1) o que decidir primeiro, ao lado da conversa ACCOUNT MANAGER
+   1) o que decidir primeiro, ao lado da última análise (as ordens dão-se na conversa ACCOUNT MANAGER)
    2) gráficos: prazos, leads, objetivos, editores
    3) todos os assuntos, com Faz tu / Tratado / Eu faço / Depois
    Cada escolha grava logo em account_manager_reunioes. A conversa lê,
@@ -22,7 +22,6 @@ import { NOME_DECISAO, dataLonga, horaPT, sugestoes, topicosDe, type Dados, type
 // Conversa fixada ACCOUNT MANAGER na app Claude do computador
 const CONVERSA = 'claude://claude.ai/epitaxy/local_8a1ac2e4-844e-4f6a-bac1-8b5b4303a025'
 const LEITURAS = [9, 13, 18] // horas a que as ordens são lidas
-const PEDIDO_PONTO = 'Faz um novo ponto de situação de todos os projetos e atualiza a análise e as prioridades.'
 
 const RAIL: ItemRail[] = [
   ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
@@ -131,27 +130,23 @@ function Lista({ itens, respostas, decidir, max, vazio }: { itens: Item[]; respo
 
 /* ── Conversa ACCOUNT MANAGER: as ordens que seguiram e o que voltou ── */
 const ESTADO: Record<string, string> = { feito: 'Feito', espera_sim: 'À espera do teu sim', pendente: 'Pendente' }
-function Conversa({ dados, ordens, enviar }: { dados: Dados; ordens: Ordem[] | null; enviar: (t: string) => Promise<boolean> }) {
+function Analise({ dados, ordens }: { dados: Dados; ordens: Ordem[] | null }) {
   const porLer = (ordens ?? []).filter(o => !o.lida).length
   const hora = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
   const proxima = LEITURAS.find(x => x > hora)
   const leitura = proxima ? `hoje às ${proxima}h` : `amanhã às ${LEITURAS[0]}h`
   const idade = dados.nota ? Math.round((Date.parse(dados.hoje) - Date.parse(diaLisboa(dados.nota.created_at))) / 86400000) : null
-  const pedido = (ordens ?? []).some(o => !o.lida && o.titulo === PEDIDO_PONTO)
   const paragrafos = (dados.nota?.resumo ?? '').split(/\n\s*\n/).filter(Boolean)
   const resposta = paragrafos.find(p => /^Reunião lida/i.test(p))
   const analise = paragrafos.filter(p => !/^Reunião lida/i.test(p)).join('\n\n')
   return (
     <section className="cv-panel am-conversa" aria-labelledby="am-conversa">
-      <div className="cv-ph"><h2 id="am-conversa">Falar com o Account Manager</h2></div>
+      <div className="cv-ph"><h2 id="am-conversa">O que pesa</h2></div>
       <p className="am-estado">
         {idade === null ? 'Ainda não há análise escrita.' : <>Última análise: <b className={idade >= 2 ? 'velha' : ''}>{idade === 0 ? 'hoje' : idade === 1 ? 'ontem' : `há ${idade} dias`}</b>.</>}
-        {' '}{porLer ? `${plural(porLer, 'ordem', 'ordens')} à espera, leitura ${leitura}.` : `Próxima leitura de ordens ${leitura}.`}
+        {' '}{porLer ? `${plural(porLer, 'decisão', 'decisões')} por ler, leitura ${leitura}.` : 'Para uma nova, escreve «ponto de situação» na conversa.'}
       </p>
-      <CampoOrdem dica="Escreve uma ordem…" enviar={enviar} />
-      <button type="button" className="cv-btn am-ponto" disabled={pedido || !ordens} onClick={() => enviar(PEDIDO_PONTO)}>{pedido ? 'Ponto de situação pedido' : 'Pedir novo ponto de situação'}</button>
-
-      {analise && <details className="am-analise" open><summary>O que pesa, segundo a última análise</summary><p>{analise}</p></details>}
+      {analise && <p className="am-texto">{analise}</p>}
 
       <h3>Últimas ordens e respostas</h3>
       {resposta && <p className="am-resposta">{resposta}</p>}
@@ -295,12 +290,6 @@ export default function AccountManagerClient() {
       setErro(`Não foi possível gravar (${e instanceof Error ? e.message : 'erro'}). Tenta outra vez.`)
     }
   }
-  async function enviarOrdem(texto: string) {
-    setErro('')
-    try { await gravar({ respostas: [], notas_livres: texto }); setAviso('Ordem enviada ao Account Manager.'); lerOrdens(); return true }
-    catch (e) { setErro(`Não foi possível enviar (${e instanceof Error ? e.message : 'erro'}). Tenta outra vez.`); return false }
-  }
-
   // Fecha o dia: fica como ordem (lida na próxima leitura) e, no computador, abre a conversa
   // com «fecha o dia» copiado, para tratar logo com o que se falou
   async function fecharDia() {
@@ -367,9 +356,9 @@ export default function AccountManagerClient() {
           <div className="am-topo">
             <section className="cv-panel am-primeiro" aria-labelledby="am-primeiro">
               <div className="cv-ph"><h2 id="am-primeiro">Decidir primeiro</h2><span className="cv-sub">{todos.filter(i => respostas[i.chave]?.decisao).length} de {todos.length} assuntos decididos</span></div>
-              <Lista itens={primeiro} respostas={respostas} decidir={decidir} max={6} vazio="Sem prioridades escritas. Pede um novo ponto de situação." />
+              <Lista itens={primeiro} respostas={respostas} decidir={decidir} max={6} vazio="Sem prioridades escritas. Escreve «ponto de situação» na conversa." />
             </section>
-            <Conversa dados={d} ordens={ordens} enviar={enviarOrdem} />
+            <Analise dados={d} ordens={ordens} />
           </div>
 
           <Melhoramentos recarregar={aCarregar} />
