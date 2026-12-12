@@ -1,0 +1,23 @@
+/* Álbuns: usa o design do departamento (.ft em crm-vidro.css); aqui só o que é próprio */
+.al .ft-kpis{grid-template-columns:repeat(8,minmax(0,1fr))}
+.al .ft-kpi .cv-ponto{align-items:flex-start;line-height:1.35}
+.al .ft-kpi .cv-ponto i{margin-top:4px}
+.al-precos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.al .al-preco{display:flex;align-items:center;gap:22px;padding:14px}
+.al-preco img{width:min(190px,42%);aspect-ratio:8/7;object-fit:contain;flex-shrink:0;border-radius:12px;background:#fff}
+.al-preco>div{flex:1;min-width:0}
+.al-preco h3{font-size:17px;font-weight:600}
+.al-preco ul{list-style:none;margin:8px 0 0;padding:0}
+.al-preco li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--linha)}
+.al-preco li b{display:block;font-size:13px;font-weight:500}
+.al-preco li small{display:block;margin-top:2px;font-size:11.5px;color:var(--tx2)}
+.al-preco li em{font-style:normal;font-size:22px;font-weight:600;white-space:nowrap;color:var(--ouro)}
+.al .al-ano{padding:8px 4px 0;font-size:14px;font-weight:600;color:var(--ouro);grid-column:1/-1}
+.al .ft-cartao>*{min-width:0}
+@media (max-width:1300px){.al .ft-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:1100px){.al-precos{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .al .ft-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .al .al-preco{gap:14px}
+  .al .cv-ph h2{white-space:normal}
+}

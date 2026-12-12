@@ -11,23 +11,14 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { mensagemSneakPeek, type EtapaFoto } from '@/lib/fotografiaFluxo'
 import { whatsappLink } from '@/lib/crm'
-import RailCrm, { type ItemRail } from '../crm/RailCrm'
+import RailCrm from '../crm/RailCrm'
+import { RAIL_FOTOGRAFIA } from './rail'
 import '../crm/crm-vidro.css'
 import { AneisEntregas, type ResumoEntregas } from './AneisEntregas'
 import { JanelaWhatsApp, comNotaAutomatica } from '@/app/components/WhatsAppMembro'
 
 const OURO = '#d8be93', VERDE = '#9db58b', ROSA = '#e3a090'
 // Barra da esquerda desta página (Produção)
-const RAIL: ItemRail[] = [
-  ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
-  ['/edicao-fotografia', 'Dep. de Fotografia', 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z'],
-  ['/edicao-fotografia/albuns', 'Álbuns', 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14'],
-  ['/casamentos', 'Casamentos', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
-  ['/portais-clientes', 'Portais', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
-  ['/galeria-convidados', 'Fotos Convidados', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01'],
-  ['/freelancers', 'Equipa', 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 010 6M18 14.5c2 .8 3 2.8 3 5.5'],
-  ['/crm', 'CRM', 'M4 20h16M7 16V10M12 16V5M17 16v-4'],
-]
 const FASES: { k: EtapaFoto; titulo: string; cor: string }[] = [
   { k: 'sneakpeek', titulo: 'Sneak peek', cor: '#e3b7aa' },
   { k: 'galerias', titulo: 'Galeria online', cor: '#dba27c' },
@@ -403,7 +394,7 @@ export default function DepartamentoFotografiaPage() {
   return (
     <main className="crm-v ft">
       <div className="ft-fundo" aria-hidden />
-      <RailCrm ativo="/edicao-fotografia" itens={RAIL} />
+      <RailCrm ativo="/edicao-fotografia" itens={RAIL_FOTOGRAFIA} />
 
       <div className="cv-wrap">
         {/* ── TOPO ── */}

@@ -7,23 +7,27 @@
 // Dados: /api/edicao-fotografia/albuns. Estado: POST na mesma rota.
 // Editor do álbum: /api/edicao-fotografia/album. Ficha: PATCH /api/albuns-casamento/[id].
 
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { whatsappLink } from '@/lib/crm'
 import { JanelaWhatsApp, comNotaAutomatica } from '@/app/components/WhatsAppMembro'
 import type { ResumoAlbum } from '@/lib/albumPersonalizado'
+import RailCrm from '../../crm/RailCrm'
+import { RAIL_FOTOGRAFIA } from '../rail'
+import '../../crm/crm-vidro.css'
+import './albuns.css'
 
-const OURO = '#C9A84C'
+const OURO = '#d8be93'
 type Coluna = 'nomear' | 'claude' | 'edicao' | 'revisao' | 'noivos' | 'alteracoes' | 'aprovado' | 'entregue'
 const COLUNAS: { k: Coluna; titulo: string; cor: string; quem: string; texto: string }[] = [
-  { k: 'nomear', titulo: 'Por nomear', cor: '#f87171', quem: 'RL', texto: 'Seleção recebida. Escolhe o editor do álbum: recebe o trabalho no portal e o email.' },
+  { k: 'nomear', titulo: 'Por nomear', cor: '#e3a090', quem: 'RL', texto: 'Seleção recebida. Escolhe o editor do álbum: recebe o trabalho no portal e o email.' },
   { k: 'claude', titulo: 'Personalizado pelos noivos', cor: '#d8be93', quem: 'Claude', texto: 'Os noivos montaram o álbum no portal. Indica a pasta das fotos originais e copia o pedido para o Claude. Não é preciso nomear editor.' },
-  { k: 'edicao', titulo: 'Em edição', cor: '#fb923c', quem: 'Editor', texto: 'Logo ao nomear. O editor entrega o álbum no portal dele (link). Prazo: 30 dias depois da seleção.' },
-  { k: 'revisao', titulo: 'Em revisão', cor: '#fbbf24', quem: 'RL', texto: 'Recebes um email. Vês o álbum do editor, crias o teu link e envias aos noivos, ou pedes alterações ao editor.' },
-  { k: 'noivos', titulo: 'Entregue aos noivos', cor: '#93c5fd', quem: 'Noivos', texto: 'Recebem o email com o teu link e veem-no no portal, com Aprovar ou Pedir alterações.' },
-  { k: 'alteracoes', titulo: 'Alterações', cor: '#f472b6', quem: 'Editor', texto: 'Os noivos pediram alterações: o editor e tu são avisados. Volta a Em revisão quando o editor reentregar.' },
-  { k: 'aprovado', titulo: 'Em elaboração', cor: '#c4b5fd', quem: 'RL', texto: 'Os noivos aprovaram: o álbum entra em produção (30 dias). Marca concluído quando seguir.' },
-  { k: 'entregue', titulo: 'Concluído', cor: '#4ade80', quem: 'RL', texto: 'Os noivos recebem o aviso no portal e por email.' },
+  { k: 'edicao', titulo: 'Em edição', cor: '#dba27c', quem: 'Editor', texto: 'Logo ao nomear. O editor entrega o álbum no portal dele (link). Prazo: 30 dias depois da seleção.' },
+  { k: 'revisao', titulo: 'Em revisão', cor: '#e6c98f', quem: 'RL', texto: 'Recebes um email. Vês o álbum do editor, crias o teu link e envias aos noivos, ou pedes alterações ao editor.' },
+  { k: 'noivos', titulo: 'Entregue aos noivos', cor: '#a9b8c4', quem: 'Noivos', texto: 'Recebem o email com o teu link e veem-no no portal, com Aprovar ou Pedir alterações.' },
+  { k: 'alteracoes', titulo: 'Alterações', cor: '#e3b7aa', quem: 'Editor', texto: 'Os noivos pediram alterações: o editor e tu são avisados. Volta a Em revisão quando o editor reentregar.' },
+  { k: 'aprovado', titulo: 'Em elaboração', cor: '#c3afd0', quem: 'RL', texto: 'Os noivos aprovaram: o álbum entra em produção (30 dias). Marca concluído quando seguir.' },
+  { k: 'entregue', titulo: 'Concluído', cor: '#9db58b', quem: 'RL', texto: 'Os noivos recebem o aviso no portal e por email.' },
 ]
 const COR = Object.fromEntries(COLUNAS.map(c => [c.k, c.cor])) as Record<Coluna, string>
 
@@ -74,7 +78,7 @@ const colunaDe = (a: Album): Coluna =>
 function FotosAlbum({ texto, temAlbum }: { texto: string | null; temAlbum?: boolean | null }) {
   const [copiado, setCopiado] = useState(false)
   const lista = String(texto ?? '').split(/[\s,;]+/).filter(x => /\d/.test(x))
-  if (!lista.length) return <p className="text-[11px] text-amber-300/80">{temAlbum === false ? 'Sem álbum na proposta.' : temAlbum ? 'Tem álbum, mas os noivos ainda não escolheram as fotos para o álbum.' : 'Sem lista de fotos para o álbum (proposta sem serviços).'}</p>
+  if (!lista.length) return <p className="text-[11px] text-[#e6c98f]/80">{temAlbum === false ? 'Sem álbum na proposta.' : temAlbum ? 'Tem álbum, mas os noivos ainda não escolheram as fotos para o álbum.' : 'Sem lista de fotos para o álbum (proposta sem serviços).'}</p>
   return (
     <details className="group/f rounded-xl border border-white/[0.08] bg-black/25 p-2.5">
       <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/70">
@@ -124,7 +128,7 @@ function BlocoClaude({ referencia, r, onGuardado }: { referencia: string; r: Res
       <label className="flex flex-col gap-1">
         <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-white/40">Pasta das fotos originais</span>
         <input value={pasta} onChange={e => setPasta(e.target.value)} placeholder={'ex.: D:\\CASAMENTOS 2026\\Ana e Paulo\\EDITADAS'}
-          className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#C9A84C]/60" />
+          className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#d8be93]/60" />
       </label>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={guardarPasta} className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-white/60 hover:text-white">Guardar pasta</button>
@@ -132,7 +136,7 @@ function BlocoClaude({ referencia, r, onGuardado }: { referencia: string; r: Res
       </div>
       <code className="text-[11px] text-white/45">{pedido}</code>
       <a href={`/portal-cliente/personalizar-album/index.html?ref=${encodeURIComponent(referencia)}`} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-[#d8be93] hover:underline">▶ Ver o álbum dos noivos</a>
-      {aviso && <p className="text-[11px] text-amber-200/90">{aviso}</p>}
+      {aviso && <p className="text-[11px] text-[#e6c98f]/90">{aviso}</p>}
     </div>
   )
 }
@@ -144,8 +148,8 @@ function FichaAlbum({ a, onFechar, onGuardado }: { a: Album; onFechar: () => voi
     <label className="flex flex-col gap-1">
       <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-white/40">{label}</span>
       {area
-        ? <textarea rows={3} value={String(f[k] ?? '')} onChange={e => setF(x => ({ ...x, [k]: e.target.value }))} className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[13px] text-white outline-none focus:border-[#C9A84C]/60" />
-        : <input value={String(f[k] ?? '')} onChange={e => setF(x => ({ ...x, [k]: e.target.value }))} className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[13px] text-white outline-none focus:border-[#C9A84C]/60" />}
+        ? <textarea rows={3} value={String(f[k] ?? '')} onChange={e => setF(x => ({ ...x, [k]: e.target.value }))} className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[13px] text-white outline-none focus:border-[#d8be93]/60" />
+        : <input value={String(f[k] ?? '')} onChange={e => setF(x => ({ ...x, [k]: e.target.value }))} className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[13px] text-white outline-none focus:border-[#d8be93]/60" />}
     </label>
   )
   async function guardar() {
@@ -157,7 +161,7 @@ function FichaAlbum({ a, onFechar, onGuardado }: { a: Album; onFechar: () => voi
   }
   return (
     <div role="dialog" aria-modal="true" onClick={onFechar} className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div onClick={e => e.stopPropagation()} className="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-[22px] border border-[#C9A84C]/35 bg-[#0e0e0e] p-6" style={{ borderLeft: `2px solid ${OURO}` }}>
+      <div onClick={e => e.stopPropagation()} className="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-[22px] border border-[#d8be93]/35 bg-[#0e0e0e] p-6" style={{ borderLeft: `2px solid ${OURO}` }}>
         <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Ficha do álbum</p>
         <h3 className="mt-1 text-2xl font-semibold">{a.cliente || a.nome}</h3>
         <div className="mt-5 grid sm:grid-cols-2 gap-3">
@@ -171,7 +175,7 @@ function FichaAlbum({ a, onFechar, onGuardado }: { a: Album; onFechar: () => voi
           {campo('texto_caixa', 'Texto da caixa', true)}
         </div>
         {a.refErrada && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/30 bg-amber-300/[0.06] px-3 py-2 text-[12px] text-amber-200/90">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e6c98f]/30 bg-[#e6c98f]/[0.06] px-3 py-2 text-[12px] text-[#e6c98f]/90">
             <span>Este álbum foi criado com a referência “{a.refErrada}”. Ligámo-lo a {a.referencia} pelos nomes.</span>
           </div>
         )}
@@ -181,9 +185,9 @@ function FichaAlbum({ a, onFechar, onGuardado }: { a: Album; onFechar: () => voi
             const r = await fetch(`/api/albuns-casamento/${a.id}`, { method: 'DELETE' }).catch(() => null)
             if (!r?.ok) { alert('Não foi possível apagar.'); return }
             onGuardado()
-          }} className="mr-auto rounded-full border border-red-400/30 px-4 py-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-red-300/80 hover:text-red-300">Apagar álbum</button>
+          }} className="mr-auto rounded-full border border-[#e3a090]/30 px-4 py-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-[#e3a090]/80 hover:text-[#e3a090]">Apagar álbum</button>
           <button type="button" onClick={onFechar} className="rounded-full border border-white/15 px-4 py-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/55 hover:text-white">Fechar</button>
-          <button type="button" disabled={aGuardar} onClick={guardar} className="rounded-full border border-[#4ade80]/50 bg-[#4ade80]/10 px-4 py-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-[#4ade80] hover:bg-[#4ade80]/20 disabled:opacity-40">{aGuardar ? 'A guardar…' : 'Guardar'}</button>
+          <button type="button" disabled={aGuardar} onClick={guardar} className="rounded-full border border-[#9db58b]/50 bg-[#9db58b]/10 px-4 py-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-[#9db58b] hover:bg-[#9db58b]/20 disabled:opacity-40">{aGuardar ? 'A guardar…' : 'Guardar'}</button>
         </div>
       </div>
     </div>
@@ -256,7 +260,7 @@ export default function AlbunsPage() {
   const nomesEquipa = (dados?.equipa ?? []).map(e => e.nome)
   const select = (valor: string, onChange: (v: string) => void, disabled: boolean) => (
     <select disabled={disabled} value={valor} onChange={e => onChange(e.target.value)}
-      className={`w-full rounded-xl border bg-black/40 px-3 py-2 text-sm outline-none focus:border-[#C9A84C] ${valor ? 'border-white/10 text-white' : 'border-[#C9A84C]/40 text-white/60'}`}>
+      className={`w-full rounded-xl border bg-black/40 px-3 py-2 text-sm outline-none focus:border-[#d8be93] ${valor ? 'border-white/10 text-white' : 'border-[#d8be93]/40 text-white/60'}`}>
       <option value="" disabled>{disabled ? 'A guardar…' : 'Nomear editor do álbum…'}</option>
       {valor && !nomesEquipa.includes(valor) && <option value={valor}>{valor}</option>}
       {nomesEquipa.map(n => <option key={n} value={n}>{n}</option>)}
@@ -265,47 +269,60 @@ export default function AlbunsPage() {
   const nomeEquipa = (a: Album) => (dados?.equipa ?? []).find(m => a.editorIds[0] && m.id === a.editorIds[0])?.nome ?? a.editores[0] ?? ''
 
   return (
-    <main className="min-h-screen bg-[#070707] text-white font-cond overflow-x-clip">
-      <section className="relative overflow-hidden border-b border-white/[0.06]">
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 60% 70% at 85% 10%, rgba(201,168,76,0.12), transparent 70%)' }} />
-        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-24 pb-12">
-          <Link href="/edicao-fotografia" className="text-sm text-white/45 hover:text-white">‹ Departamento de Fotografia</Link>
-          <p className="mt-6 text-[13px] font-bold tracking-[0.5em] uppercase" style={{ color: OURO }}>Fotografia · Álbuns</p>
-          <h1 className="mt-3 font-bold uppercase leading-[0.9] text-[52px] sm:text-[88px] lg:text-[110px]">Álbuns</h1>
-          <div className="mt-5 flex items-center gap-4">
-            <span className="w-12 h-px" style={{ background: OURO }} />
-            <span className="text-sm tracking-[0.22em] uppercase text-white/60">Do editor à RL, da RL aos noivos, tudo automático</span>
+    <main className="crm-v ft al">
+      <div className="ft-fundo" aria-hidden />
+      <RailCrm ativo="/edicao-fotografia/albuns" itens={RAIL_FOTOGRAFIA} />
+
+      <div className="cv-wrap">
+        {/* ── TOPO ── */}
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">✳</span>
+            <div>
+              <h1>Álbuns</h1>
+              <p>Fotografia · <b>Álbuns</b></p>
+            </div>
           </div>
-          <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-            {[...COLUNAS.filter(c => c.k !== 'entregue').map(c => ({ label: c.titulo, valor: contar(c.k), cor: c.cor })), { label: 'Atrasados', valor: atrasados, cor: '#ef4444' }].map(k => (
-              <div key={k.label} className="rounded-[18px] border border-white/[0.08] bg-[#111111]/85 px-4 py-3.5" style={{ borderLeft: `2px solid ${k.cor}` }}>
-                <p className="text-[10px] tracking-[0.22em] uppercase text-white/45">{k.label}</p>
-                <p className="mt-1 text-[32px] font-thin leading-none tabular-nums" style={{ color: k.valor ? k.cor : 'rgba(255,255,255,.35)' }}>{dados ? k.valor : '–'}</p>
-              </div>
-            ))}
-          </div>
+          <div className="cv-sp" />
+          <Link href="/edicao-fotografia" className="cv-btn ouro">← Fotografia</Link>
+          <div className="cv-user"><span>RM</span><div><b>Rui M.</b><small>RL Photo.Video</small></div></div>
+        </header>
+
+        <section className="ft-hero">
+          <h2>Do editor à RL, da RL aos noivos, tudo automático</h2>
+          <p>Quantos álbuns estão em cada passo e quantos já passaram o prazo.</p>
+        </section>
+
+        {erro && <p className="ft-erro">Não foi possível carregar os álbuns. Atualiza a página.</p>}
+
+        {/* ── Ponto de situação: carregar num passo filtra o quadro ── */}
+        <div className="ft-kpis">
+          {[...COLUNAS.filter(c => c.k !== 'entregue').map(c => ({ k: c.k as Coluna | null, label: c.titulo, valor: contar(c.k), cor: c.cor })), { k: null, label: 'Atrasados', valor: atrasados, cor: '#e3a090' }].map(k => (
+            <button key={k.label} type="button" className="cv-panel ft-kpi" onClick={() => {
+              setFiltro(k.k ?? 'todos')
+              document.getElementById('quadro')?.scrollIntoView({ behavior: 'smooth' })
+            }}>
+              <span className="cv-ponto"><i style={{ background: k.cor }} />{k.label}</span>
+              <b style={{ color: k.valor ? k.cor : undefined }}>{dados ? k.valor : '–'}</b>
+            </button>
+          ))}
         </div>
-      </section>
 
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 flex flex-col gap-14">
-        {erro && <p className="text-red-400 text-sm">Não foi possível carregar os álbuns. Atualiza a página.</p>}
-
-        <section>
-          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Preçário</p>
-          <h2 className="mt-1 text-3xl sm:text-[34px] font-semibold">Álbuns e preços</h2>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {/* ── Preçário ── */}
+        <section className="cv-panel cv-bloco">
+          <div className="cv-ph"><h2>Álbuns e preços</h2></div>
+          <div className="al-precos">
             {PRECARIO.map(p => (
-              <div key={p.nome} className="overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#111111]/85" style={{ borderLeft: `2px solid ${OURO}` }}>
-                <div className="aspect-[8/7] bg-[#f3efe9]">
-                  <img src={p.img} alt={`Álbum ${p.nome}`} className="h-full w-full object-contain" loading="lazy" />
-                </div>
-                <div className="p-4">
-                  <p className="text-[19px] font-semibold">{p.nome}</p>
-                  <ul className="mt-2 divide-y divide-white/[0.06]">
+              <div key={p.nome} className="cv-tile al-preco">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.img} alt={`Álbum ${p.nome}`} loading="lazy" />
+                <div>
+                  <h3>{p.nome}</h3>
+                  <ul>
                     {p.tamanhos.map(t => (
-                      <li key={t.tamanho} className="flex items-center justify-between gap-3 py-2">
-                        <span className="text-[12.5px] text-white/60">{t.tamanho} cm · {t.folhas} folhas · {t.folhas * 2} páginas</span>
-                        <span className="text-[26px] font-thin leading-none tabular-nums" style={{ color: OURO }}>{t.preco} €</span>
+                      <li key={t.tamanho}>
+                        <span><b>{t.tamanho} cm</b><small>{t.folhas} folhas · {t.folhas * 2} páginas</small></span>
+                        <em>{t.preco} €</em>
                       </li>
                     ))}
                   </ul>
@@ -315,76 +332,68 @@ export default function AlbunsPage() {
           </div>
         </section>
 
-        <section>
-          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Como funciona</p>
-          <h2 className="mt-1 text-3xl sm:text-[34px] font-semibold">Os passos do álbum: quem faz o quê</h2>
-          <p className="mt-2 text-sm text-white/45">O editor do álbum pode ser outra pessoa que não quem editou as fotos. Cada passo avisa sozinho quem tem de agir.</p>
-          <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* ── Passos: quem faz o quê ── */}
+        <section className="cv-panel cv-bloco">
+          <div className="cv-ph"><h2>Os passos do álbum: quem faz o quê</h2></div>
+          <p className="cv-nota">O editor do álbum pode ser outra pessoa que não quem editou as fotos. Cada passo avisa sozinho quem tem de agir.</p>
+          <ol className="ft-fases">
             {COLUNAS.map((c, i) => (
-              <li key={c.k} className="rounded-[20px] border border-white/[0.08] bg-[#111111]/85 p-4" style={{ borderLeft: `2px solid ${c.cor}` }}>
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-thin text-white/40">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.2em] uppercase" style={{ color: c.cor, background: `${c.cor}1f`, border: `1px solid ${c.cor}55` }}>{c.quem}</span>
+              <li key={c.k} className="cv-tile">
+                <div className="ft-fase-t">
+                  <span style={{ color: c.cor, borderColor: c.cor }}>{i + 1}</span>
+                  <b>{c.titulo}</b>
+                  <em>{c.quem}</em>
                 </div>
-                <p className="mt-2 text-[19px] font-semibold">{c.titulo}</p>
-                <p className="mt-1 text-[12.5px] text-white/60 leading-snug">{c.texto}</p>
+                <p>{c.texto}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section>
-          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Quadro de trabalho</p>
-          <h2 className="mt-1 text-3xl sm:text-[34px] font-semibold">Álbuns por estado</h2>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {([{ k: 'todos' as const, titulo: 'Todos', cor: OURO }, ...COLUNAS]).map(c => {
-              const n = c.k === 'todos' ? albuns.length + (dados?.porNomear.length ?? 0) : contar(c.k)
-              const ativo = filtro === c.k
-              return (
-                <button key={c.k} type="button" onClick={() => setFiltro(c.k)}
-                  className={`flex items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold tracking-[0.15em] uppercase ${ativo ? 'text-white' : 'text-white/55 hover:text-white border-white/10 bg-white/[0.02]'}`}
-                  style={ativo ? { borderColor: c.cor, background: `${c.cor}22` } : undefined}>
-                  <i className="w-2 h-2 rounded-full" style={{ background: c.cor }} />{c.titulo}
-                  <span className="rounded-full bg-white/[0.06] px-2 py-px text-[11px] tabular-nums">{dados ? n : '–'}</span>
-                </button>
-              )
-            })}
+        {/* ── Quadro por estado ── */}
+        <section id="quadro" className="ft-quadro">
+          <div className="cv-filtros">
+            <h2 className="cv-h2">Álbuns por estado</h2>
+            <div className="cv-chips">
+              {([{ k: 'todos' as const, titulo: 'Todos', cor: OURO }, ...COLUNAS]).map(c => {
+                const n = c.k === 'todos' ? albuns.length + (dados?.porNomear.length ?? 0) : contar(c.k)
+                return (
+                  <button key={c.k} type="button" onClick={() => setFiltro(c.k)} className={`cv-chip ft-chip${filtro === c.k ? ' on' : ''}`}>
+                    <i style={{ background: c.cor }} />{c.titulo} <b>{dados ? n : '–'}</b>
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
-          <div className={filtro === 'todos' ? 'mt-6 flex gap-4 overflow-x-auto pb-4 snap-x' : 'mt-6'}>
+          <div className={filtro === 'todos' ? 'ft-colunas' : ''}>
             {COLUNAS.filter(c => filtro === 'todos' || c.k === filtro).map(c => {
               const lista = porColuna.get(c.k) ?? []
               const extra = extrasDe(c.k)
               return (
-                <div key={c.k} className={filtro === 'todos' ? 'snap-start flex-none w-[290px] flex flex-col gap-3' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-start'}>
-                  <div className="flex items-center justify-between px-1 col-span-full">
-                    <span className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.2em] uppercase text-white/75">
-                      <i className="w-2 h-2 rounded-full" style={{ background: c.cor, boxShadow: `0 0 8px ${c.cor}` }} />{c.titulo}
-                    </span>
-                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[12px] font-semibold text-white/70">{lista.length + extra.length}</span>
+                <div key={c.k} className={`cv-panel ft-col${filtro === 'todos' ? '' : ' larga'}`} style={{ borderTopColor: c.cor }}>
+                  <div className="ft-col-h">
+                    <i style={{ background: c.cor, boxShadow: `0 0 8px ${c.cor}` }} /><h3>{c.titulo}</h3><span>{lista.length + extra.length}</span>
                   </div>
                   {!dados && <div className="h-28 rounded-[18px] bg-white/[0.03] animate-pulse" />}
-                  {dados && !lista.length && !extra.length && <p className="text-xs text-white/25 px-1">Nada aqui.</p>}
+                  {dados && !lista.length && !extra.length && <p className="cv-vazio">Nada aqui.</p>}
 
                   {extra.map((p, i) => {
                     // separador pequeno quando muda o ano do casamento (2026 → 2027 → …)
                     const ano = String(p.data ?? '').slice(0, 4)
                     const anoAntes = i > 0 ? String(extra[i - 1].data ?? '').slice(0, 4) : null
-                    return (<div key={p.referencia} className="contents">
+                    return (<Fragment key={p.referencia}>
                     {anoAntes !== null && ano && ano !== anoAntes && (
-                      <div className="col-span-full flex items-center gap-2 px-1 pt-1">
-                        <span className="text-[10px] font-semibold tracking-[0.3em] text-[#C9A84C]/80">{ano}</span>
-                        <span className="h-px flex-1 bg-[#C9A84C]/25" />
-                      </div>
+                      <p className="al-ano">{ano}</p>
                     )}
-                    <div className="rounded-[18px] border border-white/[0.08] bg-[#111111]/90 p-4 flex flex-col gap-3" style={{ borderLeft: `2px solid ${c.cor}` }}>
+                    <div className="ft-cartao" style={{ borderLeftColor: c.cor }}>
                       <div>
                         <p className="font-semibold leading-snug">{p.cliente || p.referencia}</p>
                         <p className="text-[11px] text-white/40 mt-0.5">{fmt(p.data)}{p.recebida ? ` · seleção a ${fmt(p.recebida)}` : ''}</p>
                       </div>
                       {(p.tamanho || p.situacao) && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {p.tamanho && <span className="rounded-md border border-[#C9A84C]/35 bg-[#C9A84C]/[0.08] px-2 py-0.5 text-[11px] font-mono text-[#C9A84C]">Álbum {p.tamanho.replace('x', ' × ')}</span>}
+                          {p.tamanho && <span className="rounded-md border border-[#d8be93]/35 bg-[#d8be93]/[0.08] px-2 py-0.5 text-[11px] font-mono text-[#d8be93]">Álbum {p.tamanho.replace('x', ' × ')}</span>}
                           {p.situacao && <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-white/55">{p.situacao}</span>}
                         </div>
                       )}
@@ -395,22 +404,22 @@ export default function AlbunsPage() {
                           {!p.situacao && <FotosAlbum texto={p.fotosAlbum} temAlbum={p.temAlbum} />}
                           {select('', v => nomear(p.referencia, p.cliente, v, undefined, p.fotosAlbum), aGravar === p.referencia)}
                         </>}
-                      {p.fichaId && <Link href={`/eventos-2026/${p.fichaId}`} className="text-[11px] font-semibold tracking-[0.15em] uppercase text-[#C9A84C]/80 hover:text-[#C9A84C]">Ficha →</Link>}
+                      {p.fichaId && <Link href={`/eventos-2026/${p.fichaId}`} className="text-[11px] font-semibold tracking-[0.15em] uppercase text-[#d8be93]/80 hover:text-[#d8be93]">Ficha →</Link>}
                     </div>
-                    </div>)
+                    </Fragment>)
                   })}
 
                   {lista.map(a => {
                     const k = colunaDe(a)
                     const atraso = a.diasPrazo !== null && a.diasPrazo < 0 && ['edicao', 'alteracoes', 'aprovado'].includes(k)
                     return (
-                      <div key={a.id} className="rounded-[18px] border border-white/[0.08] bg-[#111111]/90 p-4 flex flex-col gap-3" style={{ borderLeft: `2px solid ${COR[k]}` }}>
+                      <div key={a.id} className="ft-cartao" style={{ borderLeftColor: COR[k] }}>
                         <div>
                           <p className="font-semibold leading-snug">{a.cliente || a.nome}</p>
                           <p className="text-[11px] text-white/40 mt-0.5">{fmt(a.data)}</p>
                         </div>
                         {a.prazo && a.diasPrazo !== null && (
-                          <p className={`text-[12px] font-semibold tracking-[0.08em] ${a.diasPrazo < 0 ? 'text-red-400' : a.diasPrazo <= 5 ? 'text-amber-300' : 'text-white/55'}`}>
+                          <p className={`text-[12px] font-semibold tracking-[0.08em] ${a.diasPrazo < 0 ? 'text-[#e3a090]' : a.diasPrazo <= 5 ? 'text-[#e6c98f]' : 'text-white/55'}`}>
                             {k === 'aprovado' ? 'Elaboração' : 'Entrega do editor'} · {a.diasPrazo < 0 ? `atrasada ${dias(-a.diasPrazo)}` : a.diasPrazo === 0 ? 'termina hoje' : `em ${dias(a.diasPrazo)}`} · {fmt(a.prazo)}
                           </p>
                         )}
@@ -431,42 +440,42 @@ export default function AlbunsPage() {
                           </label>
                         )}
                         {a.maqueteEditorUrl && ['revisao', 'alteracoes'].includes(k) && (
-                          <a href={a.maqueteEditorUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-[#fbbf24] hover:underline">▶ Ver o álbum do editor</a>
+                          <a href={a.maqueteEditorUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-[#e6c98f] hover:underline">▶ Ver o álbum do editor</a>
                         )}
                         {a.maqueteUrl && ['noivos', 'alteracoes'].includes(k) && (
-                          <a href={a.maqueteUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-[#93c5fd] hover:underline">▶ Ver o link enviado aos noivos</a>
+                          <a href={a.maqueteUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-[#a9b8c4] hover:underline">▶ Ver o link enviado aos noivos</a>
                         )}
                         {k === 'revisao' && (
-                          <div className="flex flex-col gap-2 rounded-xl border border-[#fbbf24]/25 bg-[#fbbf24]/[0.05] p-3">
+                          <div className="flex flex-col gap-2 rounded-xl border border-[#e6c98f]/25 bg-[#e6c98f]/[0.05] p-3">
                             <input type="url" placeholder="O teu link para os noivos" value={linksNoivos[a.id] ?? ''}
                               onChange={e => setLinksNoivos(l => ({ ...l, [a.id]: e.target.value }))}
-                              className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#C9A84C]/60" />
+                              className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#d8be93]/60" />
                             <button type="button" disabled={aGravar === a.referencia}
                               onClick={() => {
                                 const url = (linksNoivos[a.id] ?? '').trim()
                                 if (!/^https?:\/\//i.test(url)) { alert('Cola o link do álbum que vais enviar aos noivos (https://…).'); return }
                                 mudar(a, 'PARA APROVAÇÃO', `Enviar o álbum a ${a.cliente || a.nome}? Recebem o email com este link e veem-no no portal, com Aprovar ou Pedir alterações.`, false, url)
                               }}
-                              className="rounded-full border border-[#4ade80]/50 bg-[#4ade80]/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#4ade80] hover:bg-[#4ade80]/20 disabled:opacity-40">✓ Enviar aos noivos →</button>
+                              className="rounded-full border border-[#9db58b]/50 bg-[#9db58b]/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#9db58b] hover:bg-[#9db58b]/20 disabled:opacity-40">✓ Enviar aos noivos →</button>
                             <button type="button" disabled={aGravar === a.referencia} onClick={() => mudar(a, 'EM EDIÇÃO', '', true)}
-                              className="rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-amber-300 hover:bg-amber-300/20 disabled:opacity-40">✎ Pedir alterações ao editor</button>
+                              className="rounded-full border border-[#e6c98f]/40 bg-[#e6c98f]/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#e6c98f] hover:bg-[#e6c98f]/20 disabled:opacity-40">✎ Pedir alterações ao editor</button>
                           </div>
                         )}
                         {k === 'alteracoes' && a.alteracao && (
-                          <div className="rounded-xl border border-[#f472b6]/25 bg-[#f472b6]/[0.05] p-3 text-[12px] text-white/70 flex flex-col gap-1">
-                            <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#f472b6]">Pedido dos noivos</p>
+                          <div className="rounded-xl border border-[#e3b7aa]/25 bg-[#e3b7aa]/[0.05] p-3 text-[12px] text-white/70 flex flex-col gap-1">
+                            <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#e3b7aa]">Pedido dos noivos</p>
                             {a.alteracao.paginas_alterar && <p>Páginas: {a.alteracao.paginas_alterar}</p>}
                             {a.alteracao.tipos_alteracao?.length ? <p>O que mudar: {a.alteracao.tipos_alteracao.join(', ')}</p> : null}
                             {a.alteracao.observacoes && <p className="whitespace-pre-line">{a.alteracao.observacoes}</p>}
-                            {a.alteracao.foto_url && <a href={a.alteracao.foto_url} target="_blank" rel="noopener noreferrer" className="text-[#93c5fd] hover:underline">Ver foto de referência</a>}
+                            {a.alteracao.foto_url && <a href={a.alteracao.foto_url} target="_blank" rel="noopener noreferrer" className="text-[#a9b8c4] hover:underline">Ver foto de referência</a>}
                           </div>
                         )}
                         {k === 'aprovado' && (
                           <button type="button" disabled={aGravar === a.referencia}
                             onClick={() => mudar(a, 'ENTREGUE', `Marcar o álbum de ${a.cliente || a.nome} como concluído? Os noivos recebem o aviso.`)}
-                            className="rounded-full border border-[#4ade80]/50 bg-[#4ade80]/10 px-3 py-2 text-[11px] font-semibold tracking-[0.15em] uppercase text-[#4ade80] hover:bg-[#4ade80]/20 disabled:opacity-40">Marcar concluído →</button>
+                            className="rounded-full border border-[#9db58b]/50 bg-[#9db58b]/10 px-3 py-2 text-[11px] font-semibold tracking-[0.15em] uppercase text-[#9db58b] hover:bg-[#9db58b]/20 disabled:opacity-40">Marcar concluído →</button>
                         )}
-                        {k === 'entregue' && <p className="text-[12px] text-[#4ade80]">✓ Concluído{a.entregueEm ? ` a ${fmt(a.entregueEm)}` : ''}</p>}
+                        {k === 'entregue' && <p className="text-[12px] text-[#9db58b]">✓ Concluído{a.entregueEm ? ` a ${fmt(a.entregueEm)}` : ''}</p>}
                         {a.historico.length > 0 && (
                           <details className="group/h">
                             <summary className="cursor-pointer list-none text-[10px] font-semibold tracking-[0.2em] uppercase text-white/40 hover:text-white/70">
@@ -481,7 +490,7 @@ export default function AlbunsPage() {
                         )}
                         <div className="flex gap-3 text-[11px] font-semibold tracking-[0.15em] uppercase">
                           <button type="button" onClick={() => setFicha(a)} className="text-white/60 hover:text-white uppercase tracking-[0.15em]">Ficha do álbum</button>
-                          {a.fichaId && <Link href={`/eventos-2026/${a.fichaId}`} className="text-[#C9A84C]/80 hover:text-[#C9A84C]">Evento →</Link>}
+                          {a.fichaId && <Link href={`/eventos-2026/${a.fichaId}`} className="text-[#d8be93]/80 hover:text-[#d8be93]">Evento →</Link>}
                         </div>
                       </div>
                     )
