@@ -15,15 +15,24 @@ function db() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 }
 
-// GET: última ata (para a página mostrar se já foi lida)
+// GET: últimas ordens e o que a conversa ACCOUNT MANAGER respondeu a cada uma.
+// Ao ler, a conversa junta a cada resposta `estado` ('feito' | 'espera_sim' | 'pendente') e `resultado` (texto).
 export async function GET(req: NextRequest) {
   const bloqueio = exigeAdmin(req)
   if (bloqueio) return bloqueio
   const { data, error } = await db().from('account_manager_reunioes')
     .select('id, created_at, respostas, notas_livres, lida_em')
-    .order('created_at', { ascending: false }).limit(1).maybeSingle()
+    .order('created_at', { ascending: false }).limit(40)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ ok: true, reuniao: data ?? null })
+  const ordens = (data ?? []).flatMap(x => {
+    const base = { id: x.id, em: x.created_at, lida: x.lida_em }
+    const linhas = (Array.isArray(x.respostas) ? x.respostas : []).map((r: any) => ({
+      ...base, topico: r.topico ?? null, titulo: r.titulo ?? '', decisao: r.decisao ?? null, ordem: r.resposta ?? '',
+      estado: r.estado ?? null, resultado: r.resultado ?? null, link: r.link ?? null,
+    }))
+    return x.notas_livres ? [...linhas, { ...base, topico: 'Outros', titulo: x.notas_livres, decisao: 'faz_tu', ordem: '', estado: null, resultado: null, link: null }] : linhas
+  })
+  return NextResponse.json({ ok: true, ordens })
 }
 
 // DELETE ?id= : o botão "desfazer" apaga a decisão, se o Claude ainda não a leu

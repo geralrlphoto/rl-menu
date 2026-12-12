@@ -34,7 +34,7 @@ const lista = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : [])
 
 const FASE_FOTO: Record<string, string> = {
   sneakpeek: 'Sneak peek', galerias: 'Galeria online (convidados)', selecao: 'Fotos para seleção',
-  escolha: 'Seleção dos noivos', edicao: 'Edição das fotos',
+  escolha: 'Seleção dos noivos', selecionadas: 'Fotos selecionadas, por nomear editor', edicao: 'Edição das fotos',
 }
 
 /** Chama uma rota da própria app com os cookies do pedido (mesmas regras de prazo que os departamentos). */
@@ -62,12 +62,13 @@ export async function GET(req: NextRequest) {
     { data: wa }, { data: tarefas }, { data: leads },
     { data: eventos }, { data: objetivos }, { data: nota },
     { data: leads6 }, { data: leadsRecentes }, { data: extras },
+    { data: blog }, { data: blocos }, { data: recusados },
   ] = await Promise.all([
     interna(req, '/api/edicao-fotografia'),
     interna(req, '/api/edicao-video'),
     sb.from('photo_orders').select('id, pedido, nome, telefone, noivos, data_casamento, formato, quantidade, total, estado, created_at, impressao_preparada_em, fotos_enviadas_em, envio_erro, metodo_pagamento, comprovativo_url, responsavel').neq('estado', 'Entregue').order('created_at'),
     sb.from('fotos_convidados').select('id, nome_convidado, nome_noivos, data_casamento, tipo_entrega, numero_fotografias, status, created_at').in('status', ['NOVO', 'EM ANALISE', 'EM ANÁLISE']).order('created_at'),
-    sb.from('whatsapp_sugestoes').select('id, cliente, data_mensagem, created_at').eq('estado', 'pendente'),
+    sb.from('whatsapp_sugestoes').select('id, cliente, data_mensagem, created_at, sugestao').eq('estado', 'pendente'),
     sb.from('tarefas').select('id, titulo, data_prazo, status').neq('status', 'CONCLUIDA').not('data_prazo', 'is', null).lte('data_prazo', daqui(3)).order('data_prazo'),
     sb.from('crm_contacts').select('id, nome, status, data_entrada, data_casamento').in('status', ['Por Contactar', 'Contactado', 'Negociação', 'Reunião Agendada']).order('data_entrada'),
     sb.from('eventos_2026').select('id, notion_id, referencia, cliente, data_evento, local, tipo_evento, valor_foto, valor_video, valor_liquido, servico_foto, servico_video').gte('data_evento', `${ano}-01-01`).order('data_evento'),
@@ -79,6 +80,9 @@ export async function GET(req: NextRequest) {
       .or(`data_entrada.gte.${d30},status_updated_at.gte.${d30}T00:00:00,status.in.("Por Contactar","Contactado","Negociação","Reunião Agendada")`)
       .order('data_entrada', { ascending: false }),
     sb.from('account_manager_trabalhos_extra').select('editor, dept, cliente, fase').eq('ativo', true),
+    sb.from('blog_articles').select('id, title, scheduled_for').is('approved_at', null).not('scheduled_for', 'is', null).lte('scheduled_for', daqui(30)).order('scheduled_for'),
+    sb.from('time_blocks').select('titulo, hora_inicio, hora_fim, categoria').eq('data', hoje).order('hora_inicio'),
+    sb.from('social_aprovacoes').select('item_id, alteracoes').eq('decisao', 'recusado').is('alteracoes_feitas_em', null),
   ])
   // Entradas e fechos de leads por mês (6 meses) e por dia (14 dias), para os gráficos do topo
   const meses: { mes: string; entradas: number; fechadas: number }[] = []
@@ -190,7 +194,7 @@ export async function GET(req: NextRequest) {
   urgentes.sort((a, b) => ordemNivel[a.nivel] - ordemNivel[b.nivel] || (a.dias ?? 0) - (b.dias ?? 0))
 
   // ── Equipas dos próximos eventos ────────────────────────────────────────
-  const proximos = (eventos ?? []).filter(e => e.data_evento >= hoje && !/teste/i.test(e.cliente ?? '')).slice(0, 20)
+  const proximos = (eventos ?? []).filter(e => e.data_evento >= hoje && !/\bteste\b/i.test(e.cliente ?? '')).slice(0, 20)
   const refs = proximos.map(e => e.referencia).filter(Boolean) as string[]
   const [{ data: eqs }, { data: conf }, { data: valores }, { data: freelancers }] = await Promise.all([
     refs.length ? sb.from('evento_equipa').select('referencia, fotografo, videografo').in('referencia', refs) : Promise.resolve({ data: [] as any[] }),
@@ -297,8 +301,13 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     ok: true, hoje, atualizado: new Date().toISOString(), departamentos, leads: leadsOut, editores, graficos: { meses, dias14 },
-    whatsapp: (wa ?? []).map(w => ({ cliente: w.cliente, dias: diasEntre(w.data_mensagem ?? w.created_at, hoje) })),
+    whatsapp: (wa ?? []).map(w => ({ cliente: w.cliente, pronta: !!w.sugestao, dias: diasEntre(w.data_mensagem ?? w.created_at, hoje) })),
     tarefas: (tarefas ?? []).map(t => ({ titulo: t.titulo, dias: diasEntre(hoje, t.data_prazo) })),
+    comunicacao: {
+      blog: (blog ?? []).map(b => ({ id: b.id, titulo: b.title, dia: b.scheduled_for, dias: diasEntre(hoje, b.scheduled_for) })),
+      alteracoes: (recusados ?? []).map(x => ({ id: x.item_id, texto: x.alteracoes })),
+    },
+    rotina: (blocos ?? []).map(b => ({ titulo: b.titulo, inicio: b.hora_inicio?.slice(0, 5) ?? null, fim: b.hora_fim?.slice(0, 5) ?? null })),
     resumo: {
       alto: urgentes.filter(u => u.nivel === 'alto').length,
       medio: urgentes.filter(u => u.nivel === 'medio').length,
