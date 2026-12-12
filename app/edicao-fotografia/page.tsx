@@ -13,6 +13,7 @@ import { mensagemSneakPeek, type EtapaFoto } from '@/lib/fotografiaFluxo'
 import { whatsappLink } from '@/lib/crm'
 import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import '../crm/crm-vidro.css'
+import { AneisEntregas, type ResumoEntregas } from './AneisEntregas'
 import { JanelaWhatsApp, comNotaAutomatica } from '@/app/components/WhatsAppMembro'
 
 const OURO = '#d8be93', VERDE = '#9db58b', ROSA = '#e3a090'
@@ -290,7 +291,7 @@ function SelecaoCaixa({ p, onFechar, onGuardado }: { p: Projeto; onFechar: () =>
 }
 
 export default function DepartamentoFotografiaPage() {
-  const [dados, setDados] = useState<{ equipa: Membro[]; projetos: Projeto[]; retirados: { referencia: string; cliente: string | null; data: string }[]; tempos: Tempos | null } | null>(null)
+  const [dados, setDados] = useState<{ equipa: Membro[]; projetos: Projeto[]; retirados: { referencia: string; cliente: string | null; data: string }[]; tempos: Tempos | null; resumo: ResumoEntregas | null } | null>(null)
   const [erro, setErro] = useState(false)
   const [aGravar, setAGravar] = useState<number | null>(null)
   const [links, setLinks] = useState<Record<string, string>>({})
@@ -301,7 +302,7 @@ export default function DepartamentoFotografiaPage() {
 
   const carregar = () => {
     fetch('/api/edicao-fotografia').then(r => r.json())
-      .then(d => { if (d.ok) setDados({ equipa: d.equipa, projetos: d.projetos, retirados: d.retirados ?? [], tempos: d.tempos ?? null }); else setErro(true) })
+      .then(d => { if (d.ok) setDados({ equipa: d.equipa, projetos: d.projetos, retirados: d.retirados ?? [], tempos: d.tempos ?? null, resumo: d.resumo ?? null }); else setErro(true) })
       .catch(() => setErro(true))
   }
   useEffect(carregar, [])
@@ -420,10 +421,13 @@ export default function DepartamentoFotografiaPage() {
         </header>
 
         {/* ── Abertura: a câmara fica à vista à direita ── */}
+        <div className="an-abre">
         <section className="ft-hero">
           <h2>Do sneak peek às fotos editadas, tudo enviado daqui</h2>
           <p>Quantos casamentos estão em cada fase e quantos já passaram o prazo da fase em que estão.</p>
         </section>
+        <AneisEntregas resumo={dados?.resumo ?? null} />
+        </div>
 
         {erro && <p className="ft-erro">Não foi possível carregar os dados. Atualiza a página.</p>}
 

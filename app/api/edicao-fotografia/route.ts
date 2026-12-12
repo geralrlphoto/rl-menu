@@ -178,6 +178,12 @@ export async function GET(req: NextRequest) {
   })
   const projetos = todosProj.filter(p => p.fase !== 'entregue' || String(p.enviadas.entregue ?? '').slice(0, 10) >= limiteEntregue)
 
+  // Entregue / à espera dos noivos / falta do nosso lado: conta todos os casamentos,
+  // porque `projetos` só leva as entregas dos últimos dias
+  const entregues = todosProj.filter(p => p.fase === 'entregue').length
+  const noivos = todosProj.filter(p => p.fase === 'escolha').length
+  const resumo = { total: todosProj.length, entregues, noivos, falta: todosProj.length - entregues - noivos }
+
   // Tempos reais por fase (todos os casamentos desde janeiro, com as datas registadas)
   const entre = (a?: string | null, b?: string | null) => a && b ? Math.round((new Date(String(b).slice(0, 10) + 'T12:00:00Z').getTime() - new Date(String(a).slice(0, 10) + 'T12:00:00Z').getTime()) / 86400000) : null
   const media = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x !== null && x >= 0 && x < 400); return v.length ? { media: Math.round(v.reduce((s, x) => s + x, 0) / v.length), n: v.length } : { media: null, n: 0 } }
@@ -194,5 +200,5 @@ export async function GET(req: NextRequest) {
     })).filter(x => x.n > 0).sort((a, b) => (a.media ?? 0) - (b.media ?? 0)),
   }
 
-  return NextResponse.json({ ok: true, hoje, equipa: equipa ?? [], projetos, retirados, tempos })
+  return NextResponse.json({ ok: true, hoje, equipa: equipa ?? [], projetos, retirados, tempos, resumo })
 }
