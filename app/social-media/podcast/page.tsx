@@ -2,14 +2,21 @@ import fs from 'node:fs'
 import path from 'node:path'
 import FichaNoPainel from './FichaNoPainel'
 import GestaoPodcast from './GestaoPodcast'
+import PlanoScript from './PlanoScript'
+import RailCrm from '../../crm/RailCrm'
+import { RAIL_COM } from '../menu'
+import '../../crm/crm-vidro.css'
+import './podcast-vidro.css'
 
 /* ============================================================
    /social-media/podcast — o plano do podcast "Antes do Sim".
 
-   Serve o design aprovado (`_design/podcast.html`) tal e qual: esta
-   página lê o ficheiro e injecta as três peças, o <style>, o corpo e
-   o <script>. Nada é transposto para JSX, por isso a transposição não
-   pode alterar um pixel.
+   Em vidro, sobre a sala de um podcast (podcast-vidro.css). Em cima está
+   a gestão dos episódios; em baixo, recolhido, o plano do programa.
+
+   O plano vem do ficheiro `_design/podcast.html`: esta página lê-o e
+   injecta as três peças, o <style>, o corpo e o <script>. A letra e os
+   tons são acertados com o portal em podcast-vidro.css.
 
    Para mudar o design, substitui-se o ficheiro. Os episódios estão no
    array EPS, lá dentro.
@@ -25,6 +32,9 @@ import GestaoPodcast from './GestaoPodcast'
 export const metadata = {
   title: 'Antes do Sim · Gestão do podcast · RL Photo.Video',
 }
+
+// Sala de podcast com mesa e dois microfones (Unsplash, licença livre); a cor é acertada no CSS
+const SALA = 'https://images.unsplash.com/photo-1668537338628-85b9970bf17f?w=2000&q=75&auto=format&fit=crop'
 
 function lerDesign() {
   const ficheiro = path.join(process.cwd(), 'app', 'social-media', 'podcast', '_design', 'podcast.html')
@@ -58,49 +68,29 @@ export default function PlanoPodcastPage() {
   const { estilo, script, corpo } = lerDesign()
 
   return (
-    <>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@200;300;400&family=Hanken+Grotesk:wght@300;400;500&family=Space+Mono:wght@400&display=swap"
-      />
-
+    <main className="crm-v ft pv">
       <style dangerouslySetInnerHTML={{ __html: estilo }} />
+      <div className="pv-sala" aria-hidden><span style={{ backgroundImage: `url(${SALA})` }} /></div>
+      <RailCrm ativo="/social-media/podcast" itens={RAIL_COM} />
 
-      {/* Gestão: convidados, mensagens e gravações de cada episódio. */}
-      <GestaoPodcast />
+      <div className="cv-wrap">
+        {/* Gestão: convidados, mensagens e gravações de cada episódio. */}
+        <GestaoPodcast />
 
-      {/* O plano do programa (design aprovado), recolhido para consulta. */}
-      <details className="pod-plano">
-        <summary>
-          <span>Plano do programa</span>
-          <small>Porquê um podcast, guião, temporada, convites, divulgação e produção</small>
-        </summary>
-        <div dangerouslySetInnerHTML={{ __html: corpo }} />
-      </details>
-      <script dangerouslySetInnerHTML={{ __html: script }} />
+        {/* O plano do programa, recolhido para consulta. */}
+        <details className="cv-panel pod-plano">
+          <summary>
+            <div><b>Plano do programa</b><small>Porquê um podcast, guião, temporada, convites, divulgação e produção</small></div>
+            <span className="gp-mais" aria-hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
+          </summary>
+          <div dangerouslySetInnerHTML={{ __html: corpo }} />
+        </details>
+      </div>
+      <PlanoScript codigo={script} />
 
       {/* As fichas do convidado e dos potenciais, dentro do painel lateral
-          que o design abre em cada episódio. */}
+          que o plano abre em cada episódio. */}
       <FichaNoPainel />
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .pod-plano { max-width: 1180px; margin: 0 auto 80px; padding: 0 clamp(16px,4vw,48px); }
-        .pod-plano > summary {
-          list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
-          padding: 24px 28px; border: 1px solid rgba(216,190,147,.3);
-          background: linear-gradient(90deg, rgba(216,190,147,.06), transparent);
-        }
-        .pod-plano > summary::-webkit-details-marker { display: none; }
-        .pod-plano > summary span { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 300; color: rgba(243,237,226,.92); }
-        .pod-plano > summary span::after { content: ' +'; color: #d8be93; }
-        .pod-plano[open] > summary span::after { content: ' 2'; }
-        .pod-plano > summary small { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: rgba(243,237,226,.45); }
-        .pod-plano > summary:hover { border-color: #d8be93; }
-        .pod-plano[open] > div { margin: 0 calc(-1 * clamp(16px,4vw,48px)); }
-        .pod-plano .bar { display: none; }
-      ` }} />
-    </>
+    </main>
   )
 }

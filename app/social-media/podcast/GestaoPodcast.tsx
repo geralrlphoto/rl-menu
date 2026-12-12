@@ -32,6 +32,13 @@ const ESTADOS_VIDEO = [
   { v: 'pronto', t: 'Pronto' },
   { v: 'publicado', t: 'Publicado' },
 ]
+const FILTROS: Array<{ nome: string; passa: (e: Ep) => boolean }> = [
+  { nome: 'Todos', passa: () => true },
+  { nome: 'Por convidar', passa: e => !e.convidados.length && e.video_estado === 'por_gravar' },
+  { nome: 'Por gravar', passa: e => e.convidados.length > 0 && e.video_estado === 'por_gravar' },
+  { nome: 'Em edição', passa: e => ['gravado', 'em_edicao', 'pronto'].includes(e.video_estado) },
+  { nome: 'Publicados', passa: e => e.video_estado === 'publicado' },
+]
 const CANAL = { whatsapp: 'WhatsApp', email: 'Email', copiado: 'Copiado' } as Record<string, string>
 const LINK_APRESENTACAO = 'https://portal.rlphotovideo.pt/podcast/apresentacao'
 
@@ -51,6 +58,7 @@ export default function GestaoPodcast() {
   const [erro, setErro] = useState<string | null>(null)
   const [aberto, setAberto] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const [filtro, setFiltro] = useState('Todos')
 
   useEffect(() => {
     fetch('/api/podcast-gestao')
@@ -101,36 +109,60 @@ export default function GestaoPodcast() {
     navigator.clipboard?.writeText(LINK_APRESENTACAO).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1800) })
   }
 
+  // O episódio aberto fica à vista mesmo que, ao mudar de estado, já não passe no filtro
+  const passa = FILTROS.find(f => f.nome === filtro)!.passa
+  const visiveis = (eps ?? []).filter(e => passa(e) || e.id === aberto)
+
   return (
     <section className="gp">
-      <header className="gp-cab">
-        <a className="gp-voltar" href="/social-media"><span aria-hidden="true">‹</span> Comunicação</a>
-        <p className="gp-eyebrow">Podcast · Gestão</p>
-        <h1 className="gp-titulo">Antes do <em>Sim</em></h1>
-        <p className="gp-lede">Convidados, mensagens e gravações de cada episódio.</p>
-        <div className="gp-atalhos">
-          <a href="/podcast/apresentacao" target="_blank" rel="noopener">Página de apresentação ↗</a>
-          <button type="button" onClick={copiarLink}>{copiado ? 'Link copiado' : 'Copiar link'}</button>
-          <a href="/podcast/convidados" target="_blank" rel="noopener">Página de candidatura ↗</a>
-          <a href="/social-media/podcast/candidaturas">Candidaturas{cand.novas ? <b>{cand.novas} novas</b> : null}</a>
-          <a href="/social-media/podcast/episodios">Editar episódios</a>
-          <a href="/social-media/podcast/leads">Leads</a>
+      <header className="cv-top">
+        <div className="cv-brand">
+          <span className="cv-logo" aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6" /></svg>
+          </span>
+          <div><h1>Podcast</h1><p>Comunicação</p></div>
         </div>
+        <span className="cv-sp" />
+        <a className="cv-btn" href="/social-media/podcast/candidaturas">Candidaturas{cand.novas ? <b>{cand.novas} {cand.novas === 1 ? 'nova' : 'novas'}</b> : null}</a>
+        <a className="cv-btn" href="/social-media/podcast/leads">Leads</a>
+        <a className="cv-btn" href="/social-media/podcast/episodios">Editar episódios</a>
       </header>
 
-      <div className="gp-resumo">
-        <div><strong>{resumo.convidados}<small>/{resumo.total || 12}</small></strong><span>Com convidado</span></div>
-        <div><strong>{resumo.gravados}<small>/{resumo.total || 12}</small></strong><span>Gravados</span></div>
-        <div><strong>{resumo.publicados}<small>/{resumo.total || 12}</small></strong><span>Publicados</span></div>
-        <div><strong>{resumo.mensagens}</strong><span>Mensagens enviadas</span></div>
+      <div className="pv-abre">
+        <h2>Antes do Sim</h2>
+        <p>Convidados, mensagens e gravações de cada episódio.</p>
+        <div className="pv-links">
+          <a className="cv-btn ouro" href="/podcast/apresentacao" target="_blank" rel="noopener">Página de apresentação ↗</a>
+          <button type="button" className="cv-btn" onClick={copiarLink}>{copiado ? 'Link copiado' : 'Copiar link'}</button>
+          <a className="cv-btn" href="/podcast/convidados" target="_blank" rel="noopener">Página de candidatura ↗</a>
+        </div>
       </div>
 
-      {erro && <p className="gp-erro" role="alert">{erro} <button onClick={() => setErro(null)}>Fechar</button></p>}
-      {!eps && !erro && <p className="gp-vazio">A carregar…</p>}
+      {erro && <p className="gp-erro" role="alert">{erro} <button type="button" onClick={() => setErro(null)}>Fechar</button></p>}
 
       {eps && (
+        <div className="cv-panel pv-resumo">
+          {([['Com convidado', resumo.convidados], ['Gravados', resumo.gravados], ['Publicados', resumo.publicados]] as const).map(([nome, n]) => (
+            <div key={nome}><span>{nome}</span><b>{n} <small>de {resumo.total}</small></b><i style={{ '--p': `${resumo.total ? (n / resumo.total) * 100 : 0}%` } as React.CSSProperties} /></div>
+          ))}
+          <div><span>Mensagens enviadas</span><b>{resumo.mensagens}</b></div>
+        </div>
+      )}
+      {!eps && !erro && <p className="cv-panel gp-vazio">A carregar os episódios…</p>}
+
+      {eps && <>
+        <div className="pv-cab">
+          <h2>Episódios</h2>
+          <div className="cv-chips">
+            {FILTROS.map(f => {
+              const n = eps.filter(f.passa).length
+              return <button key={f.nome} type="button" className={`cv-chip${filtro === f.nome ? ' on' : ''}`} aria-pressed={filtro === f.nome} onClick={() => setFiltro(f.nome)}>{f.nome} {n}</button>
+            })}
+          </div>
+        </div>
+        {visiveis.length === 0 && <p className="cv-panel gp-vazio">Nenhum episódio nesta fase.</p>}
         <ul className="gp-lista">
-          {eps.map(ep => (
+          {visiveis.map(ep => (
             <Linha key={ep.id} ep={ep} aberto={aberto === ep.id}
               alternar={() => setAberto(a => (a === ep.id ? null : ep.id))}
               guardar={patch => guardar(ep.id, patch)}
@@ -138,9 +170,7 @@ export default function GestaoPodcast() {
               apagarRegisto={id => apagarRegisto(ep, id)} />
           ))}
         </ul>
-      )}
-
-      <style>{CSS}</style>
+      </>}
     </section>
   )
 }
@@ -155,21 +185,21 @@ function Linha({ ep, aberto, alternar, guardar, registar, apagarRegisto }: {
   const estado = ESTADOS_VIDEO.find(s => s.v === ep.video_estado)
   const gData = dataCurta(ep.gravacao_data)
   return (
-    <li className={'gp-ep' + (aberto ? ' is-aberto' : '')}>
+    <li className={'cv-panel gp-ep' + (aberto ? ' is-aberto' : '')}>
       <button type="button" className="gp-ep-cab" onClick={alternar} aria-expanded={aberto}>
-        <span className="gp-n">{String(ep.numero).padStart(2, '0')}</span>
+        <span className={'gp-n' + (ep.video_estado === 'publicado' ? ' is-fora' : '')}>{String(ep.numero).padStart(2, '0')}</span>
         <span className="gp-ep-t">
           <b>{ep.titulo}</b>
           <small>{conv.length ? conv.map(c => c.nome).join(', ') : (ep.subtitulo ?? 'Sem convidado') + (ep.potenciais ? ` · ${ep.potenciais} potenciais` : '')}</small>
         </span>
         <span className="gp-ep-meta">
-          <span className={'gp-tag' + (conv.length ? ' is-ok' : '')}>{conv.length ? 'Convidado' : 'Por convidar'}</span>
-          <span className="gp-tag">{gData ? 'Grava ' + gData : 'Sem data'}</span>
+          <span className={'gp-tag' + (conv.length ? ' is-ok' : '')}>{conv.length ? 'Com convidado' : ep.video_estado === 'por_gravar' ? 'Por convidar' : 'Sem convidado'}</span>
+          {(gData || ep.video_estado === 'por_gravar') && <span className="gp-tag">{!gData ? 'Sem data' : ep.video_estado === 'por_gravar' ? 'Grava a ' + gData : 'Gravação a ' + gData}</span>}
           <span className={'gp-tag gp-v-' + ep.video_estado}>{estado?.t}</span>
           {ep.convites.length > 0 && <span className={'gp-tag' + (ep.convites.some(c => c.resposta === 'aceitou') ? ' is-ok' : '')}>{ep.convites.length} {ep.convites.length === 1 ? 'convite' : 'convites'}</span>}
-          <span className="gp-tag">{ep.mensagens.length} msg</span>
+          {ep.mensagens.length > 0 && <span className="gp-tag">{ep.mensagens.length} {ep.mensagens.length === 1 ? 'mensagem' : 'mensagens'}</span>}
         </span>
-        <span className="gp-mais" aria-hidden="true" />
+        <span className="gp-mais" aria-hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
       </button>
       {aberto && <Detalhe ep={ep} guardar={guardar} registar={registar} apagarRegisto={apagarRegisto} />}
     </li>
@@ -211,9 +241,9 @@ function Detalhe({ ep, guardar, registar, apagarRegisto }: {
               <dl className="gp-dl">
                 <dt>Nome</dt><dd>{conv.nome}</dd>
                 {(conv.profissao || conv.empresa) && <><dt>Trabalho</dt><dd>{[conv.profissao, conv.empresa].filter(Boolean).join(' · ')}</dd></>}
-                <dt>Telefone</dt><dd>{conv.telefone || '—'}</dd>
-                <dt>Email</dt><dd>{conv.email || '—'}</dd>
-                <dt>Instagram</dt><dd>{conv.instagram || '—'}</dd>
+                <dt>Telefone</dt><dd className={conv.telefone ? '' : 'falta'}>{conv.telefone || 'Por preencher'}</dd>
+                <dt>Email</dt><dd className={conv.email ? '' : 'falta'}>{conv.email || 'Por preencher'}</dd>
+                <dt>Instagram</dt><dd className={conv.instagram ? '' : 'falta'}>{conv.instagram || 'Por preencher'}</dd>
               </dl>
             )}
             {conv && <PerfilPublico key={conv.id} conv={conv} />}
@@ -533,137 +563,3 @@ function Envio({ chave, dados, conv, registar }: {
     </div>
   )
 }
-
-const CSS = `
-.gp{--g:#d8be93;--bg:#0b0a08;--bg2:#13110d;--bg3:#1a1712;--tx:rgba(243,237,226,.92);--txm:rgba(243,237,226,.62);--txd:rgba(243,237,226,.4);
-  --ln:rgba(243,237,226,.12);--lns:rgba(243,237,226,.07);--fs:'Cormorant Garamond',serif;--fm:'Space Mono',monospace;--fb:'Hanken Grotesk',sans-serif;
-  max-width:1180px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 64px;color:var(--tx);font-family:var(--fb);font-weight:300}
-.gp *{box-sizing:border-box}
-.gp :where(button){font:inherit;cursor:pointer}
-.gp-cab{padding:12px 0 36px;border-bottom:1px solid var(--ln)}
-.gp-voltar{display:inline-flex;gap:8px;font-family:var(--fm);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--txm);border:1px solid var(--ln);border-radius:40px;padding:8px 14px}
-.gp-voltar:hover{color:var(--g);border-color:var(--g)}
-.gp-eyebrow{font-family:var(--fm);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--g);margin-top:36px}
-.gp .gp-titulo{font-family:var(--fs);font-weight:300;font-size:clamp(52px,8vw,104px);line-height:.95;letter-spacing:-.01em;margin-top:12px}
-.gp .gp-titulo em{font-style:italic;color:var(--g)}
-.gp-lede{color:var(--txm);font-size:17px;margin-top:14px}
-.gp-atalhos{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
-.gp-atalhos a,.gp-atalhos button{display:inline-flex;align-items:center;gap:8px;font-family:var(--fm);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--tx);background:transparent;border:1px solid var(--ln);border-radius:40px;padding:10px 16px;transition:all .3s}
-.gp-atalhos a:hover,.gp-atalhos button:hover{border-color:var(--g);color:var(--g)}
-.gp-atalhos a:first-child{background:var(--g);border-color:var(--g);color:var(--bg)}
-.gp-atalhos b{font-weight:400;background:var(--g);color:var(--bg);border-radius:20px;padding:2px 8px}
-.gp-resumo{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--ln)}
-.gp-resumo div{padding:26px 18px 24px 0;border-right:1px solid var(--lns)}
-.gp-resumo div+div{padding-left:18px}.gp-resumo div:last-child{border-right:0}
-.gp-resumo strong{display:block;font-family:var(--fs);font-weight:300;font-size:46px;line-height:1;color:var(--g)}
-.gp-resumo strong small{font-size:20px;color:var(--txd)}
-.gp-resumo span{display:block;margin-top:8px;font-family:var(--fm);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--txd)}
-.gp-erro{margin-top:18px;padding:12px 16px;border:1px solid rgba(220,80,80,.35);color:#e8a1a1;font-size:14px}
-.gp-erro button{margin-left:10px;background:none;border:0;color:inherit;text-decoration:underline}
-.gp-vazio{margin-top:24px;color:var(--txm)}
-.gp-lista{list-style:none;margin-top:28px;border-top:1px solid var(--ln)}
-.gp-ep{border-bottom:1px solid var(--ln)}
-.gp-ep.is-aberto{background:linear-gradient(90deg,rgba(216,190,147,.05),transparent 80%)}
-.gp-ep-cab{width:100%;display:grid;grid-template-columns:56px 1fr auto 34px;align-items:center;gap:18px;padding:18px 6px;background:none;border:0;color:inherit;text-align:left}
-.gp-n{font-family:var(--fs);font-size:36px;font-weight:300;line-height:1;color:var(--txd)}
-.gp-ep.is-aberto .gp-n,.gp-ep-cab:hover .gp-n{color:var(--g)}
-.gp-ep-t b{display:block;font-family:var(--fs);font-weight:400;font-size:22px;line-height:1.2}
-.gp-ep-t small{display:block;margin-top:4px;font-size:13px;color:var(--txm)}
-.gp-ep-meta{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:420px}
-.gp-tag{font-family:var(--fm);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--txm);border:1px solid var(--ln);border-radius:30px;padding:5px 10px;white-space:nowrap}
-.gp-tag.is-ok{color:var(--g);border-color:rgba(216,190,147,.5)}
-.gp-v-gravado,.gp-v-em_edicao{color:#e3c27a;border-color:rgba(227,194,122,.45)}
-.gp-v-pronto{color:#a8dcb0;border-color:rgba(120,200,140,.45)}
-.gp-v-publicado{color:var(--bg);background:var(--g);border-color:var(--g)}
-.gp-mais{width:34px;height:34px;border:1px solid var(--ln);border-radius:50%;position:relative}
-.gp-mais::before,.gp-mais::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:1px;background:var(--tx);transform:translate(-50%,-50%)}
-.gp-mais::after{transform:translate(-50%,-50%) rotate(90deg);transition:transform .3s}
-.gp-ep.is-aberto .gp-mais{background:var(--g);border-color:var(--g)}
-.gp-ep.is-aberto .gp-mais::before,.gp-ep.is-aberto .gp-mais::after{background:var(--bg)}
-.gp-ep.is-aberto .gp-mais::after{transform:translate(-50%,-50%)}
-.gp-det{display:grid;grid-template-columns:.8fr 1fr 1.3fr;gap:16px;padding:6px 6px 28px 80px}
-.gp-bloco{border:1px solid var(--ln);background:var(--bg2);padding:20px}
-.gp .gp-bloco h3{font-family:var(--fm);font-weight:400;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--g);margin-bottom:14px}
-.gp-nota{font-size:14px;color:var(--txm);line-height:1.6}
-.gp-dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px}
-.gp-dl dt{font-family:var(--fm);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--txd);padding-top:3px}
-.gp-dl dd{color:var(--tx);word-break:break-word}
-.gp-bloco label{display:flex;flex-direction:column;gap:6px;font-family:var(--fm);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--txd);margin-bottom:12px}
-.gp-grelha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.gp-input{width:100%;font-family:var(--fb);font-size:14px;letter-spacing:0;text-transform:none;color:var(--tx);background:rgba(0,0,0,.35);border:1px solid var(--ln);padding:10px 12px;border-radius:0}
-.gp-input:focus{outline:none;border-color:var(--g)}
-textarea.gp-input{resize:vertical;line-height:1.6}
-.gp-imp{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-.gp-imp-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.gp .gp-gerar{font-family:var(--fm);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--g);background:transparent;border:1px solid var(--g);padding:7px 12px;cursor:pointer}
-.gp .gp-gerar:disabled{opacity:.6;cursor:wait}
-.gp-imp>span{font-family:var(--fm);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--txd)}
-.gp-imp-texto{border:1px solid var(--ln);border-left:2px solid var(--g);padding:12px 14px;background:rgba(0,0,0,.25)}
-.gp-imp-texto p{font-size:14px;line-height:1.65;color:var(--txm);margin:0 0 10px}
-.gp-imp-texto p:last-child{margin:0}
-.gp-imp-vazio{font-size:13px;color:var(--txd);font-style:italic;border:1px dashed var(--ln);padding:12px 14px;margin:0}
-.gp-linha{display:flex;gap:8px;align-items:center}
-.gp-linha a{font-family:var(--fm);font-size:10px;color:var(--g);white-space:nowrap}
-.gp-sub{font-family:var(--fm);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--txd);margin:4px 0 8px}
-.gp-estados{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.gp-estado{font-family:var(--fm);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--txm);background:none;border:1px solid var(--ln);border-radius:30px;padding:7px 11px}
-.gp-estado:hover{border-color:var(--g);color:var(--g)}
-.gp-estado.is-on{background:var(--g);border-color:var(--g);color:var(--bg)}
-.gp-convites{grid-column:1/-1}
-.gp-conv-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.gp .gp-conv-cab h3{margin:0}
-.gp-conv-form{border:1px solid rgba(216,190,147,.3);padding:14px;margin-bottom:14px;background:rgba(0,0,0,.25)}
-.gp-conv-lista{list-style:none}
-.gp-conv-lista li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--lns)}
-.gp-conv-quem{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.gp-conv-quem b{font-weight:400;font-size:16px;margin-right:4px}
-.gp-tag.is-visto{color:#e3c27a;border-color:rgba(227,194,122,.45)}
-.gp-tag.is-nao{color:#e8a1a1;border-color:rgba(232,161,161,.4)}
-.gp-conv-acoes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.gp-conv-acoes button,.gp-conv-acoes a{font-family:var(--fm);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--tx);background:none;border:1px solid var(--ln);border-radius:30px;padding:8px 12px}
-.gp-conv-acoes button:hover,.gp-conv-acoes a:hover{border-color:var(--g);color:var(--g)}
-.gp-conv-acoes button:disabled{opacity:.35;cursor:not-allowed}
-.gp-conv-acoes .is-ouro{background:var(--g);border-color:var(--g);color:var(--bg)}
-.gp-conv-acoes .is-apagar{color:var(--txd)}
-.gp-ok{font-size:13px;color:#a8dcb0;margin-top:8px}
-.gp-conv-linha{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;width:100%}
-.gp-conv-marca{font-size:13px;color:var(--txm)}
-.gp-conv-quando{flex-basis:100%;font-size:12px;color:var(--txd)}
-.gp-conv-acoes .is-wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
-.gp-conv-acoes .is-wa:hover{background:#25a35b;color:#fff;border-color:#25a35b}
-.gp-grelha-3{grid-template-columns:1fr 1fr 1.4fr}
-.gp-limpar{font-family:var(--fm);font-size:9px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;background:none;border:1px solid var(--ln);color:var(--txm);border-radius:20px;padding:6px 9px}
-.gp-nota-p{font-size:12px;color:var(--txd);margin:-4px 0 12px}
-.gp-botoes .gp-cancelar{background:none;color:var(--txm);border-color:var(--ln)}
-.gp-conv-lista li{flex-direction:column;align-items:stretch}
-@media(max-width:720px){.gp-grelha-3{grid-template-columns:1fr}}
-.gp-perfil{margin-top:16px;padding-top:14px;border-top:1px solid var(--lns);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.gp-perfil a{color:var(--g)}
-.gp-ver{font-family:var(--fm);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
-.gp-modelos{list-style:none;display:flex;flex-direction:column;gap:6px}
-.gp-modelo{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--bg3);border:1px solid var(--lns);color:var(--tx);padding:10px 12px}
-.gp-modelo:hover,.gp-modelo.is-on{border-color:rgba(216,190,147,.5)}
-.gp-modelo span{font-size:14px}
-.gp-modelo small{display:block;font-family:var(--fm);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--txd);margin-top:2px}
-.gp-modelo em{font-style:normal;font-family:var(--fm);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--txd);white-space:nowrap}
-.gp-modelo.is-enviado em{color:#a8dcb0}
-.gp-envio{border:1px solid rgba(216,190,147,.3);border-top:0;padding:12px;background:rgba(0,0,0,.25)}
-.gp-assunto{font-size:13px;color:var(--txm);margin-bottom:8px}
-.gp-falta{font-size:12px;color:#e3c27a;margin-top:6px}
-.gp-botoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
-.gp-botoes button{font-family:var(--fm);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--bg);background:var(--g);border:1px solid var(--g);border-radius:30px;padding:9px 14px}
-.gp-botoes button:disabled{opacity:.35;cursor:not-allowed}
-.gp-botoes span{font-size:12px;color:#a8dcb0}
-.gp-hist{list-style:none;font-size:13px}
-.gp-hist li{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--lns);color:var(--txm)}
-.gp-hist b{font-weight:400;color:var(--tx)}
-.gp-hist button{background:none;border:0;color:var(--txd)}
-.gp-hist button:hover{color:#e8a1a1}
-@media(max-width:1000px){.gp-det{grid-template-columns:1fr 1fr;padding-left:6px}.gp-msgs{grid-column:1/-1}}
-@media(max-width:720px){
-  .gp-resumo{grid-template-columns:1fr 1fr}.gp-resumo div{border-bottom:1px solid var(--lns)}.gp-resumo div:nth-child(3){padding-left:0}
-  .gp-ep-cab{grid-template-columns:40px 1fr 30px;gap:12px}.gp-n{font-size:28px}
-  .gp-ep-meta{grid-column:2/4;grid-row:2;justify-content:flex-start}.gp-mais{grid-column:3;grid-row:1;width:30px;height:30px}
-  .gp-det{grid-template-columns:1fr}
-}
-`
