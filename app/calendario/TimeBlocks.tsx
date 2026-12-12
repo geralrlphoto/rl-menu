@@ -1336,21 +1336,20 @@ export default function TimeBlocks({
   }, [tarefas, heroBlock?.evento_id])
 
   return (
-    <section className="mt-8 rounded-[22px] p-4 sm:p-6 flex flex-col gap-5 min-w-0"
-      style={{ background: 'rgba(17,17,17,0.9)', border: '1px solid rgba(201,168,76,0.18)' }}>
+    <section className="cal-tb p-4 sm:p-6 flex flex-col gap-5 min-w-0">
 
       <div className="flex flex-wrap items-center gap-3 justify-between">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 min-w-0">
-          <h2 className="text-[15px] font-semibold tracking-[0.2em] uppercase text-[#C9A84C]">Time Blocks</h2>
+          <h2 className="text-[19px] font-semibold">Blocos do dia</h2>
           <div className="flex items-center gap-1">
             <button onClick={() => shiftDay(-1)}
-              className="w-7 h-7 flex items-center justify-center border border-white/10 rounded-lg text-white/40 hover:text-[#C9A84C] hover:border-[#C9A84C]/40 transition-all">‹</button>
+              className="w-7 h-7 flex items-center justify-center border border-white/10 rounded-lg text-white/40 hover:text-[#d8be93] hover:border-[#d8be93]/40 transition-all">‹</button>
             <button onClick={() => setDay(todayStr())}
-              className="px-3 py-1.5 text-[10px] tracking-widest uppercase border border-white/10 rounded-lg text-white/40 hover:text-[#C9A84C] hover:border-[#C9A84C]/40 transition-all">Hoje</button>
+              className="px-3 py-1.5 text-[10px] tracking-widest uppercase border border-white/10 rounded-lg text-white/40 hover:text-[#d8be93] hover:border-[#d8be93]/40 transition-all">Hoje</button>
             <button onClick={() => shiftDay(1)}
-              className="w-7 h-7 flex items-center justify-center border border-white/10 rounded-lg text-white/40 hover:text-[#C9A84C] hover:border-[#C9A84C]/40 transition-all">›</button>
+              className="w-7 h-7 flex items-center justify-center border border-white/10 rounded-lg text-white/40 hover:text-[#d8be93] hover:border-[#d8be93]/40 transition-all">›</button>
             <input type="date" value={day} onChange={e => setDay(e.target.value)}
-              className="ml-2 bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white/70 focus:outline-none focus:border-[#C9A84C]/40" />
+              className="ml-2 bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white/70 focus:outline-none focus:border-[#d8be93]/40" />
           </div>
 
           {/* Hora de arranque e fim do dia — usadas pelo Auto-criar dia */}
@@ -1359,14 +1358,14 @@ export default function TimeBlocks({
             <input type="time" value={startHour}
               onChange={e => handleStartHourChange(e.target.value)}
               title="Hora a que começas o dia (default 09:30)"
-              className="bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#C9A84C]/40" />
+              className="bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#d8be93]/40" />
           </label>
           <label className="flex items-center gap-2">
             <span className="text-[9px] tracking-[0.3em] uppercase text-white/30 whitespace-nowrap">Terminar às</span>
             <input type="time" value={endHour}
               onChange={e => handleEndHourChange(e.target.value)}
               title="Hora a que termina o encerramento do dia (default 18:30)"
-              className="bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#C9A84C]/40" />
+              className="bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#d8be93]/40" />
           </label>
         </div>
 
@@ -1376,36 +1375,16 @@ export default function TimeBlocks({
           </span>
           {!adding && (
             <>
-              <button onClick={() => setResumoOpen(true)}
-                title="Resumo do tempo gasto neste dia"
-                className="text-xs px-3 py-1.5 rounded-lg transition-colors"
-                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.65)' }}>
-                📋 Resumo do dia
+              <button onClick={() => setResumoOpen(true)} title="Resumo do tempo gasto neste dia" className="cv-chip">Resumo do dia</button>
+              <button onClick={() => setHistoricoOpen(true)} title="Ver tempo total gasto por casamento" className="cv-chip">Histórico</button>
+              <button onClick={handleAtualizar} disabled={saving} className="cv-chip disabled:opacity-50"
+                title="Recarrega do servidor, sincroniza com o calendário e preenche os espaços vazios">
+                {saving ? 'A atualizar…' : 'Atualizar'}
               </button>
-              <button onClick={() => setHistoricoOpen(true)}
-                title="Ver tempo total gasto por casamento"
-                className="text-xs px-3 py-1.5 rounded-lg transition-colors"
-                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.65)' }}>
-                📊 Histórico
-              </button>
-              <button onClick={handleAtualizar}
-                disabled={saving}
-                title="Recarrega do servidor, sincroniza com o calendário e preenche os espaços vazios"
-                className="text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                style={{ background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.30)', color: '#86EFAC' }}>
-                {saving ? 'A atualizar…' : '🔄 Atualizar'}
-              </button>
-              <button onClick={handleAutoCreateDay}
-                disabled={saving}
-                title="Cria automaticamente os blocos do dia conforme as regras"
-                className="text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                style={{ background: 'rgba(139,92,246,0.10)', border: '1px solid rgba(139,92,246,0.30)', color: '#A78BFA' }}>
-                {saving ? 'A gerar…' : '✨ Auto-criar dia'}
-              </button>
-              <button onClick={openAddBlockForm}
-                className="text-xs px-3 py-1.5 rounded-lg transition-colors"
-                style={{ background: 'rgba(201,168,76,0.10)', border: '1px solid rgba(201,168,76,0.30)', color: '#C9A84C' }}>
-                + Adicionar Bloco
+              <button onClick={openAddBlockForm} className="cv-chip">+ Adicionar bloco</button>
+              <button onClick={handleAutoCreateDay} disabled={saving} className="cal-hoje disabled:opacity-50"
+                title="Cria automaticamente os blocos do dia conforme as regras">
+                {saving ? 'A gerar…' : 'Auto-criar dia'}
               </button>
             </>
           )}
@@ -1415,7 +1394,7 @@ export default function TimeBlocks({
       <div className="text-[11px] text-white/40 tracking-wider">{fmtDateLong(day)}</div>
 
       {/* ─────────────────────────  HERO CLOCK  ───────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl"
+      {heroBlock && <div className="relative overflow-hidden rounded-2xl"
         style={{
           background: heroBlock
             ? `linear-gradient(135deg, ${heroBlock.cor}18, ${heroBlock.cor}06 50%, transparent)`
@@ -1544,20 +1523,9 @@ export default function TimeBlocks({
                 </div>
               )}
             </>
-          ) : (
-            <>
-              <div className="text-[10px] tracking-[0.4em] uppercase text-white/30">Nenhum bloco a correr</div>
-              <div className="font-mono tabular-nums tracking-tight leading-none select-none text-white/15"
-                style={{ fontSize: 'clamp(56px, 14vw, 144px)' }}>
-                --:--:--
-              </div>
-              <div className="text-[11px] tracking-wider text-white/35">
-                Carrega ▶ num bloco para começar
-              </div>
-            </>
-          )}
+          ) : null}
         </div>
-      </div>
+      </div>}
 
       {/* Add form */}
       {adding && (
@@ -1585,7 +1553,7 @@ export default function TimeBlocks({
                 onChange={e => { setNewTitle(e.target.value); setTitleEdited(true) }}
                 placeholder={preset.label}
                 autoFocus
-                className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40"
+                className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40"
                 onKeyDown={e => { if (e.key === 'Enter' && newTitle.trim() && !saving) handleCreate() }}
               />
             </div>
@@ -1661,7 +1629,7 @@ export default function TimeBlocks({
                 (presetKey === 'editar' && !newEventoId)
               }
               className="px-4 py-2 rounded-lg text-xs tracking-wider transition-colors disabled:opacity-50"
-              style={{ background: 'rgba(201,168,76,0.15)', border: '1px solid rgba(201,168,76,0.40)', color: '#C9A84C' }}>
+              style={{ background: 'rgba(216,190,147,0.15)', border: '1px solid rgba(216,190,147,0.40)', color: '#C9A84C' }}>
               {saving ? 'A guardar…' : 'Adicionar'}
             </button>
           </div>
@@ -1685,7 +1653,7 @@ export default function TimeBlocks({
         <div className="text-xs text-white/30">A carregar blocos…</div>
       ) : blocks.length === 0 && !adding ? (
         <div className="text-xs text-white/30 italic py-6 text-center">
-          Sem time blocks neste dia. Clica em <span className="text-[#C9A84C]/70">+ Adicionar Bloco</span> para começar.
+          Sem time blocks neste dia. Clica em <span className="text-[#d8be93]/70">+ Adicionar bloco</span> para começar.
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -1743,12 +1711,12 @@ export default function TimeBlocks({
                       <input type="time" step={1} value={hms(b.hora_inicio)}
                         onChange={e => handleUpdateTimes(b, e.target.value, hms(b.hora_fim))}
                         disabled={isRunning}
-                        className="bg-transparent border border-white/10 rounded px-1.5 py-0.5 text-[11px] text-white/65 focus:outline-none focus:border-[#C9A84C]/40 disabled:opacity-50" />
+                        className="bg-transparent border border-white/10 rounded px-1.5 py-0.5 text-[11px] text-white/65 focus:outline-none focus:border-[#d8be93]/40 disabled:opacity-50" />
                       <span>—</span>
                       <input type="time" step={1} value={hms(b.hora_fim)}
                         onChange={e => handleUpdateTimes(b, hms(b.hora_inicio), e.target.value)}
                         disabled={isRunning}
-                        className="bg-transparent border border-white/10 rounded px-1.5 py-0.5 text-[11px] text-white/65 focus:outline-none focus:border-[#C9A84C]/40 disabled:opacity-50" />
+                        className="bg-transparent border border-white/10 rounded px-1.5 py-0.5 text-[11px] text-white/65 focus:outline-none focus:border-[#d8be93]/40 disabled:opacity-50" />
                       <span className="ml-1">({fmtDuration(total)})</span>
                     </div>
                   </div>
@@ -1788,7 +1756,7 @@ export default function TimeBlocks({
             <div className="flex items-center gap-3">
               {!addingCategoria && (
                 <button onClick={() => setAddingCategoria(true)}
-                  className="text-[10px] tracking-widest uppercase px-2.5 py-1 rounded border border-[#C9A84C]/30 text-[#C9A84C]/70 hover:text-[#C9A84C] hover:border-[#C9A84C]/60 transition-colors">
+                  className="text-[10px] tracking-widest uppercase px-2.5 py-1 rounded border border-[#d8be93]/30 text-[#d8be93]/70 hover:text-[#d8be93] hover:border-[#d8be93]/60 transition-colors">
                   + Nova categoria
                 </button>
               )}
@@ -1804,7 +1772,7 @@ export default function TimeBlocks({
                 <input value={newCatLabel} onChange={e => setNewCatLabel(e.target.value)}
                   placeholder="ex.: Newsletter, Treino, Leitura…"
                   autoFocus
-                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40"
+                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40"
                   onKeyDown={e => { if (e.key === 'Enter' && newCatLabel.trim() && !catSaving) handleCreateCategoria() }}
                 />
               </div>
@@ -1816,13 +1784,13 @@ export default function TimeBlocks({
               <div>
                 <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Duração default (min)</label>
                 <input type="number" min={1} value={newCatDur} onChange={e => setNewCatDur(parseInt(e.target.value || '0', 10))}
-                  className="w-24 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40" />
+                  className="w-24 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40" />
               </div>
               <button onClick={() => { setAddingCategoria(false); setNewCatLabel(''); setNewCatCor('#7C3AED'); setNewCatDur(60) }}
                 className="px-3 py-2 text-xs text-white/40 hover:text-white/70">Cancelar</button>
               <button onClick={handleCreateCategoria} disabled={catSaving || !newCatLabel.trim() || newCatDur <= 0}
                 className="px-4 py-2 rounded-lg text-xs tracking-wider transition-colors disabled:opacity-50"
-                style={{ background: 'rgba(201,168,76,0.15)', border: '1px solid rgba(201,168,76,0.40)', color: '#C9A84C' }}>
+                style={{ background: 'rgba(216,190,147,0.15)', border: '1px solid rgba(216,190,147,0.40)', color: '#C9A84C' }}>
                 {catSaving ? 'A criar…' : 'Adicionar'}
               </button>
             </div>
@@ -1838,7 +1806,7 @@ export default function TimeBlocks({
                     <input value={editCatLabel} onChange={e => setEditCatLabel(e.target.value)}
                       placeholder="Nome"
                       autoFocus
-                      className="flex-1 min-w-[180px] bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40"
+                      className="flex-1 min-w-[180px] bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-[#d8be93]/40"
                       onKeyDown={e => { if (e.key === 'Enter' && !editCatSaving) saveEditCategoria(); if (e.key === 'Escape') cancelEditCategoria() }}
                     />
                     <input type="color" value={editCatCor} onChange={e => setEditCatCor(e.target.value)}
@@ -1846,13 +1814,13 @@ export default function TimeBlocks({
                     <input type="number" min={1} value={editCatDur}
                       onChange={e => setEditCatDur(parseInt(e.target.value || '0', 10))}
                       title="Duração default (min)"
-                      className="w-20 bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40" />
+                      className="w-20 bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-sm text-white focus:outline-none focus:border-[#d8be93]/40" />
                     <button onClick={cancelEditCategoria}
                       className="px-2 py-1.5 text-xs text-white/40 hover:text-white/70">Cancelar</button>
                     <button onClick={saveEditCategoria}
                       disabled={editCatSaving || !editCatLabel.trim() || editCatDur <= 0}
                       className="px-3 py-1.5 rounded-lg text-xs tracking-wider transition-colors disabled:opacity-50"
-                      style={{ background: 'rgba(201,168,76,0.15)', border: '1px solid rgba(201,168,76,0.40)', color: '#C9A84C' }}>
+                      style={{ background: 'rgba(216,190,147,0.15)', border: '1px solid rgba(216,190,147,0.40)', color: '#C9A84C' }}>
                       {editCatSaving ? 'A guardar…' : 'Guardar'}
                     </button>
                   </div>
@@ -1866,7 +1834,7 @@ export default function TimeBlocks({
                   {p.id && (
                     <button onClick={() => startEditCategoria(p)}
                       title={`Editar "${p.label}"`}
-                      className="w-5 h-5 flex items-center justify-center rounded text-white/25 hover:text-[#C9A84C] hover:bg-white/5 transition-colors text-xs opacity-0 group-hover:opacity-100">
+                      className="w-5 h-5 flex items-center justify-center rounded text-white/25 hover:text-[#d8be93] hover:bg-white/5 transition-colors text-xs opacity-0 group-hover:opacity-100">
                       ✎
                     </button>
                   )}

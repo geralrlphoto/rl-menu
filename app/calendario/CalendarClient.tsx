@@ -1,9 +1,12 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import TimeBlocks from './TimeBlocks'
+import RailCrm, { type ItemRail } from '@/app/crm/RailCrm'
+import '@/app/crm/crm-vidro.css'
+import './calendario.css'
 import DisponibilidadePreparacao, { type SlotPreparacao } from '@/app/components/DisponibilidadePreparacao'
 import { linkPublico } from '@/lib/site-url'
 import { whatsappLink } from '@/lib/crm'
@@ -81,21 +84,27 @@ const MESES = [
 ]
 const DIAS_SEMANA = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
-const TIPO_LABELS: Record<TeamEntry['tipo'], string> = {
-  confirmacao:   '✓',
-  edicao_fotos:  '🖼',
-  edicao_album:  '📘',
-  edicao_video:  '🎬',
-}
-
 type FiltroKey = 'casamento' | 'pw' | 'reuniao' | 'tarefa' | 'equipa'
 
-const FILTRO_META: { key: FiltroKey; label: string; cor: string }[] = [
-  { key: 'casamento', label: 'Casamentos',  cor: '#C9A84C' },
-  { key: 'pw',        label: 'Pré-Wedding', cor: '#D9C48F' },
-  { key: 'reuniao',   label: 'Reuniões',    cor: '#B8975A' },
-  { key: 'tarefa',    label: 'Tarefas',     cor: '#E6D3A3' },
-  { key: 'equipa',    label: 'Equipa',      cor: '#A88A4A' },
+// Uma cor por tipo, todas em tons quentes ou apagados para não fugir ao dourado da marca
+const COR: Record<FiltroKey, string> = {
+  casamento: '#d8be93', pw: '#d99a7c', reuniao: '#93b1cb', tarefa: '#e9e2d4', equipa: '#a4b78c',
+}
+const FILTRO_META: { key: FiltroKey; label: string }[] = [
+  { key: 'casamento', label: 'Casamentos' },
+  { key: 'pw',        label: 'Pré-wedding' },
+  { key: 'reuniao',   label: 'Reuniões' },
+  { key: 'tarefa',    label: 'Tarefas' },
+  { key: 'equipa',    label: 'Equipa' },
+]
+
+const RAIL_CALENDARIO: ItemRail[] = [
+  ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
+  ['/calendario', 'Calendário', 'M4 6h16v14H4zM8 3v4M16 3v4M4 11h16'],
+  ['/crm', 'CRM', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['/casamentos', 'Casamentos', 'M9 20a6 6 0 100-12 6 6 0 000 12zM15 20a6 6 0 100-12 6 6 0 000 12zM10 4h4'],
+  ['/pre-wedding', 'Pré-wedding', 'M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z'],
+  ['/tarefas', 'Tarefas', 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'],
 ]
 
 const TIPO_NOMES: Record<TeamEntry['tipo'], string> = {
@@ -110,32 +119,11 @@ function isoDe(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// Etiqueta de um item dentro da célula do dia
-function Pill({ cor, riscado, children }: { cor: string; riscado?: boolean; children: React.ReactNode }) {
-  return (
-    <div className="flex items-stretch gap-1.5 rounded-md overflow-hidden"
-      style={{ background: cor + '1A', opacity: riscado ? 0.65 : 1 }}>
-      <span className="w-[3px] flex-shrink-0" style={{ background: cor }} />
-      <span className="py-[3px] pr-1 text-[10px] leading-tight truncate"
-        style={{ color: cor, textDecoration: riscado ? 'line-through' : 'none' }}>
-        {children}
-      </span>
-    </div>
-  )
-}
-
 const TIPO_COLORS: Record<TeamEntry['tipo'], { bg: string; border: string; text: string }> = {
   confirmacao:  { bg: 'rgba(168,138,74,0.12)', border: 'rgba(168,138,74,0.28)', text: '#A88A4A' },
   edicao_fotos: { bg: 'rgba(212,169,90,0.12)', border: 'rgba(212,169,90,0.28)', text: '#D4A95A' },
   edicao_album: { bg: 'rgba(184,151,90,0.12)', border: 'rgba(184,151,90,0.28)', text: '#A78BFA' },
   edicao_video: { bg: 'rgba(230,211,163,0.12)', border: 'rgba(230,211,163,0.28)', text: '#E6D3A3' },
-}
-
-function startsOn(dateStr: string | null | undefined, year: number, month: number, day: number) {
-  if (!dateStr) return false
-  return dateStr.startsWith(
-    `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-  )
 }
 
 // ─── Link público /marcar: a mesma disponibilidade para quem não é noivo ────
@@ -148,9 +136,9 @@ function LinkMarcar() {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-white/50">
       <span>Link para quem não é noivo:</span>
-      <a href="/marcar" target="_blank" rel="noopener noreferrer" className="text-[#C9A84C] hover:underline">{url.replace(/^https?:\/\//, '')}</a>
+      <a href="/marcar" target="_blank" rel="noopener noreferrer" className="text-[#d8be93] hover:underline">{url.replace(/^https?:\/\//, '')}</a>
       <button onClick={copiar}
-        className="h-7 px-3 rounded-full border border-white/[0.14] text-white/70 hover:text-white hover:border-[#C9A84C]/50 transition-all">
+        className="h-7 px-3 rounded-full border border-white/[0.14] text-white/70 hover:text-white hover:border-[#d8be93]/50 transition-all">
         {copiado ? 'Copiado ✓' : 'Copiar'}
       </button>
     </div>
@@ -173,7 +161,7 @@ function GoogleSyncButton() {
   return (
     <div className="relative">
       <button onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#C9A84C]/40 bg-[#C9A84C]/10 text-[#C9A84C] hover:bg-[#C9A84C]/20 hover:border-[#C9A84C]/60 transition-all text-xs tracking-widest uppercase font-semibold">
+        className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#d8be93]/40 bg-[#d8be93]/10 text-[#d8be93] hover:bg-[#d8be93]/20 hover:border-[#d8be93]/60 transition-all text-xs tracking-widest uppercase font-semibold">
         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="3" y="4" width="18" height="18" rx="2"/><path strokeLinecap="round" strokeLinejoin="round" d="M16 2v4M8 2v4M3 10h18"/>
         </svg>
@@ -184,14 +172,14 @@ function GoogleSyncButton() {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 mt-2 w-[min(95vw,420px)] z-50 rounded-xl border border-white/15 bg-[#0d0d0e] shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)] p-5">
-            <p className="text-[10px] tracking-[0.35em] text-[#C9A84C]/80 uppercase font-bold mb-3">Sincronizar com Google Calendar</p>
+            <p className="text-[10px] tracking-[0.35em] text-[#d8be93]/80 uppercase font-bold mb-3">Sincronizar com Google Calendar</p>
             <p className="text-[12px] text-white/55 leading-relaxed mb-4">
               O Google atualiza o feed automaticamente (cerca de cada 4–12h). Inclui casamentos, batizados, pré-weddings, reuniões e tarefas.
             </p>
 
             {/* Botão direto */}
             <a href={googleAddUrl} target="_blank" rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-md bg-[#C9A84C] text-black font-bold text-[11px] tracking-widest uppercase hover:bg-[#C9A84C]/85 transition-all mb-3">
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-md bg-[#d8be93] text-black font-bold text-[11px] tracking-widest uppercase hover:bg-[#d8be93]/85 transition-all mb-3">
               ➕ Adicionar ao Google Calendar
             </a>
 
@@ -290,9 +278,10 @@ export default function CalendarClient({
 
   // ── Chooser modal (Tarefa / Reunião / Pré-Wedding) ─────────────────────
   const [chooserDate, setChooserDate] = useState<string | null>(null)
-  function openChooser(year: number, month: number, day: number) {
-    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-    setChooserDate(dateStr)
+  // No telemóvel as células só têm pontos: o toque mostra o dia na agenda por baixo
+  function clicarDia(iso: string) {
+    setDiaSel(iso)
+    if (!window.matchMedia('(max-width:640px)').matches) setChooserDate(iso)
   }
 
   // ── Reunião CRM modal ──────────────────────────────────────────────────
@@ -798,9 +787,8 @@ export default function CalendarClient({
     }
   }
 
-  const firstDay    = new Date(viewYear, viewMonth, 1).getDay()
+  const firstDay    = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7  // semana começa à segunda
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
-  const daysInPrev  = new Date(viewYear, viewMonth, 0).getDate()
   const totalCells  = Math.ceil((firstDay + daysInMonth) / 7) * 7
 
   function prevMonth() {
@@ -855,38 +843,37 @@ export default function CalendarClient({
   }
 
   // ── Agenda de um dia, já com os filtros aplicados ──────────────────────
-  type AgendaItem = { key: string; label: string; cor: string; hora: string | null; sel: SelectedItem }
+  type AgendaItem = { key: string; tipo: FiltroKey; label: string; curto: string; hora: string | null; feito?: boolean; sel: SelectedItem }
   function agendaDoDia(iso: string): AgendaItem[] {
     const out: AgendaItem[] = []
+    const hhmm = (h: string | null) => h ? h.slice(0, 5) : null
     if (filtros.casamento) for (const e of events) {
-      if (e.data_evento?.startsWith(iso)) out.push({ key: `ev-${e.id}`, label: e.cliente || e.referencia, cor: '#C9A84C', hora: null, sel: { kind: 'event', data: e } })
+      if (e.data_evento?.startsWith(iso)) out.push({ key: `ev-${e.id}`, tipo: 'casamento', label: e.cliente || e.referencia, curto: e.cliente || e.referencia, hora: null, sel: { kind: 'event', data: e } })
     }
     if (filtros.pw) for (const p of preWeddings) {
-      if (p.data_evento.startsWith(iso)) out.push({ key: `pw-${p.id}`, label: `Pré-wedding · ${p.nomes}`, cor: '#D9C48F', hora: p.hora ? p.hora.slice(0, 5) : null, sel: { kind: 'pw', data: p } })
+      if (p.data_evento.startsWith(iso)) out.push({ key: `pw-${p.id}`, tipo: 'pw', label: `Pré-wedding · ${p.nomes}`, curto: p.nomes, hora: hhmm(p.hora), sel: { kind: 'pw', data: p } })
     }
     if (filtros.reuniao) for (const r of reunioes) {
-      if (r.reuniao_data.startsWith(iso)) out.push({ key: `re-${r.id}`, label: `Reunião · ${r.nome}`, cor: '#B8975A', hora: r.reuniao_hora ? r.reuniao_hora.slice(0, 5) : null, sel: { kind: 'reuniao', data: r } })
+      if (r.reuniao_data.startsWith(iso)) out.push({ key: `re-${r.id}`, tipo: 'reuniao', label: `Reunião · ${r.nome}`, curto: r.nome, hora: hhmm(r.reuniao_hora), sel: { kind: 'reuniao', data: r } })
     }
     if (filtros.tarefa) for (const t of tarefas) {
-      if (t.data_prazo.startsWith(iso)) out.push({
-        key: `ta-${t.id}`, label: t.titulo,
-        cor: t.status === 'CONCLUIDA' ? '#8F7A4E' : t.status === 'PENDENTE' ? '#D4A95A' : '#E6D3A3',
-        hora: t.hora ? t.hora.slice(0, 5) : null, sel: { kind: 'tarefa', data: t },
-      })
+      if (t.data_prazo.startsWith(iso)) out.push({ key: `ta-${t.id}`, tipo: 'tarefa', label: t.titulo, curto: t.titulo, hora: hhmm(t.hora), feito: t.status === 'CONCLUIDA', sel: { kind: 'tarefa', data: t } })
     }
     if (filtros.equipa) for (const t of teamEntries) {
-      if (t.data_calendar.startsWith(iso)) out.push({
-        key: `te-${t.id}`,
-        label: `${t.freelancer_nome} · ${t.status === 'indisponivel' ? 'indisponível' : TIPO_NOMES[t.tipo]}`,
-        cor: t.status === 'indisponivel' ? '#7D6A45' : TIPO_COLORS[t.tipo].text,
-        hora: null, sel: { kind: 'team', data: t },
-      })
+      if (t.data_calendar.startsWith(iso)) {
+        const estado = t.status === 'indisponivel' ? 'indisponível' : TIPO_NOMES[t.tipo]
+        out.push({ key: `te-${t.id}`, tipo: 'equipa', label: `${t.freelancer_nome} · ${estado}`, curto: `${t.status === 'indisponivel' ? '✕ ' : ''}${t.freelancer_nome}`, hora: null, sel: { kind: 'team', data: t } })
+      }
     }
-    return out.sort((a, b) => (a.hora ?? '99:99').localeCompare(b.hora ?? '99:99'))
+    // Casamentos sempre primeiro (são o dia inteiro), o resto por hora
+    const ordem = (a: AgendaItem) => a.tipo === 'casamento' ? '00' : a.hora ?? '99:99'
+    return out.sort((a, b) => ordem(a).localeCompare(ordem(b)))
   }
 
   const hojeIso     = isoDe(today)
-  const agendaHoje  = agendaDoDia(hojeIso)
+  // Dia mostrado na coluna da direita (hoje, até se escolher outro)
+  const [diaSel, setDiaSel] = useState(hojeIso)
+  const agendaSel = agendaDoDia(diaSel)
   const proximosDias = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i + 1)
     const iso = isoDe(d)
@@ -907,7 +894,16 @@ export default function CalendarClient({
   function irParaHoje() {
     setViewYear(today.getFullYear())
     setViewMonth(today.getMonth())
+    setDiaSel(hojeIso)
   }
+
+  // No telemóvel a fita dos meses desliza: trazer o mês escolhido para o centro
+  const fitaRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const fita = fitaRef.current
+    const m = fita?.children[viewMonth] as HTMLElement | undefined
+    if (fita && m) fita.scrollLeft = m.offsetLeft - (fita.clientWidth - m.offsetWidth) / 2
+  }, [viewMonth])
 
   // ── Atalhos de teclado: setas mudam de mês, H volta a hoje ─────────────
   useEffect(() => {
@@ -925,422 +921,160 @@ export default function CalendarClient({
   })
 
   return (
-    <div className="min-h-screen bg-[#080808] overflow-x-hidden font-cond">
+    <main className="crm-v cal">
+      <div className="cv-fundo" aria-hidden />
+      <RailCrm ativo="/calendario" itens={RAIL_CALENDARIO} />
 
-      {/* ── Capa: foto local da Vercel (não passa pelo Supabase), mês em grande ── */}
-      <section className="relative overflow-hidden min-h-[420px] lg:min-h-[480px] flex flex-col bg-[#070707]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/eventos-hero-2027.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-[center_40%] grayscale opacity-35" />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(95deg, #070707 0%, rgba(7,7,7,0.82) 40%, rgba(7,7,7,0.35) 100%)' }} />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #080808 0%, transparent 45%)' }} />
-        <div className="absolute inset-0 opacity-40" style={{
-          backgroundImage: 'radial-gradient(rgba(201,168,76,0.18) 1px, transparent 1px)', backgroundSize: '22px 22px',
-          maskImage: 'radial-gradient(ellipse 55% 70% at 75% 40%, #000 20%, transparent 75%)',
-          WebkitMaskImage: 'radial-gradient(ellipse 55% 70% at 75% 40%, #000 20%, transparent 75%)',
-        }} />
-        <div className="absolute top-0 bottom-0 left-5 sm:left-8 lg:left-12 w-px bg-[#C9A84C]/40" />
-
-        <div className="relative flex-1 max-w-[1500px] w-full mx-auto pl-10 sm:pl-14 lg:pl-20 pr-5 sm:pr-8 pt-16 lg:pt-10 pb-10 flex flex-col">
-          <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-2.5 text-[12px] tracking-[0.25em] uppercase text-white/55">
-              <span className="w-2 h-2 rounded-full bg-[#C9A84C] shadow-[0_0_10px_#C9A84C]" />
-              Hoje · {today.getDate()} {MESES[today.getMonth()].slice(0, 3).toLowerCase()} {today.getFullYear()}
-            </p>
-            <Link href="/photo" className="text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ Menu principal</Link>
-          </div>
-
-          <div className="mt-auto pt-14 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_320px] gap-8 items-end">
-            <div className="min-w-0">
-              <p className="text-[13px] sm:text-[16px] font-bold tracking-[0.5em] uppercase text-[#C9A84C]">Calendário</p>
-              <div className="flex items-end gap-3 sm:gap-5 mt-2">
-                <h1 className="font-bold uppercase text-white leading-[0.88] text-[56px] sm:text-[100px] lg:text-[124px] break-words">
-                  {MESES[viewMonth]}
-                </h1>
-                <span className="mb-2 sm:mb-4 text-[22px] sm:text-[34px] font-light text-[#C9A84C]">{viewYear}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5 mt-6">
-                <button onClick={prevMonth} title="Mês anterior" aria-label="Mês anterior"
-                  className="w-11 h-11 rounded-full border border-white/15 hover:border-[#C9A84C]/60 bg-black/30 text-white/70 hover:text-[#C9A84C] text-xl transition-all">‹</button>
-                <button onClick={nextMonth} title="Mês seguinte" aria-label="Mês seguinte"
-                  className="w-11 h-11 rounded-full border border-white/15 hover:border-[#C9A84C]/60 bg-black/30 text-white/70 hover:text-[#C9A84C] text-xl transition-all">›</button>
-                <button onClick={irParaHoje}
-                  className="h-11 px-5 rounded-full border border-[#C9A84C]/60 bg-[#C9A84C]/15 hover:bg-[#C9A84C]/30 text-[14px] font-semibold tracking-[0.18em] uppercase text-white transition-all shadow-[0_0_30px_-12px_rgba(201,168,76,0.7)]">
-                  Hoje
-                </button>
-                <span className="hidden sm:inline text-[12px] text-white/30 ml-2">← → muda de mês · H volta a hoje</span>
-              </div>
+      <div className="cv-wrap">
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">{today.getDate()}</span>
+            <div>
+              <h1>Calendário</h1>
+              <p>{contagensMes.casamento} {contagensMes.casamento === 1 ? 'casamento' : 'casamentos'} · <b>{MESES[viewMonth]}</b></p>
             </div>
-
-            {/* Números do mês */}
-            <aside className="rounded-[22px] border border-[#C9A84C]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(201,168,76,0.5)]">
-              <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/85">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] shadow-[0_0_8px_#C9A84C]" />
-                Este mês
-              </p>
-              <div className="grid grid-cols-3 gap-y-3 mt-3">
-                {FILTRO_META.map(f => (
-                  <div key={f.key}>
-                    <p className="text-[22px] font-semibold leading-none text-white">{contagensMes[f.key]}</p>
-                    <p className="text-[11px] mt-1" style={{ color: f.cor }}>{f.label}</p>
-                  </div>
-                ))}
-              </div>
-            </aside>
           </div>
-        </div>
-      </section>
-
-      {/* ── Barra de comando (fica colada ao topo) ───────────────────── */}
-      <div className="sticky top-0 z-30 backdrop-blur-xl bg-[#080808]/85 border-b border-white/[0.07]">
-        <div className="max-w-[1500px] mx-auto px-4 sm:px-6 h-16 flex items-center gap-2 sm:gap-4">
-          <Link href="/secao/490653af-115b-4a9b-9d88-902c1a60f9c1"
-            title="Voltar ao menu"
-            className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg border border-white/10 text-white/40 hover:text-[#C9A84C] hover:border-[#C9A84C]/40 transition-all">
-            ‹
-          </Link>
-          <div className="leading-tight hidden sm:block">
-            <div className="text-[9px] tracking-[0.4em] text-white/25 uppercase">RL Photo.Video</div>
-            <div className="text-[15px] font-semibold tracking-[0.2em] text-[#C9A84C] uppercase">Calendário</div>
-          </div>
-
-          <div className="ml-auto flex items-center gap-2">
-            <a href="/preparacao/demo?so=reuniao" target="_blank" rel="noopener noreferrer"
-              title="Página onde os noivos marcam a reunião (cada casal recebe o link /preparacao/<id> na ficha do evento)"
-              className="h-9 px-4 flex items-center rounded-full border border-white/[0.14] bg-[#0e0e0e]/90 text-white/80 text-[14px] font-semibold hover:border-[#C9A84C]/50 hover:text-white transition-all">
-              🤝<span className="hidden sm:inline ml-1.5">Marcações</span>
-            </a>
-            <button onClick={() => { if (!dispOpen) carregarDisp(); setDispOpen(v => !v) }}
-              title="Horários disponíveis para a reunião de preparação (comuns a todos os casais)"
-              className={`h-9 px-4 flex items-center rounded-full border text-[14px] font-semibold transition-all ${dispOpen ? 'border-[#C9A84C]/60 bg-[#C9A84C]/20 text-[#C9A84C]' : 'border-white/[0.14] bg-[#0e0e0e]/90 text-white/80 hover:text-white hover:border-[#C9A84C]/50'}`}>
-              🗓<span className="hidden sm:inline ml-1.5">Disponibilidade</span>
-            </button>
-            <div className="hidden sm:flex items-center rounded-full border border-white/[0.14] overflow-hidden">
-              <button onClick={prevMonth} title="Mês anterior"
-                className="w-9 h-9 text-white/40 hover:text-[#C9A84C] hover:bg-white/[0.04] transition-all">‹</button>
-              <div className="px-2 sm:px-4 text-center min-w-[104px] sm:min-w-[140px]">
-                <div className="text-[15px] font-semibold tracking-[0.12em] uppercase text-white">{MESES[viewMonth]}</div>
-                <div className="text-[9px] tracking-[0.3em] text-[#C9A84C]/60">{viewYear}</div>
-              </div>
-              <button onClick={nextMonth} title="Mês seguinte"
-                className="w-9 h-9 text-white/40 hover:text-[#C9A84C] hover:bg-white/[0.04] transition-all">›</button>
-            </div>
-            <button onClick={irParaHoje}
-              className="hidden sm:block h-9 px-4 rounded-full border border-[#C9A84C]/50 bg-[#C9A84C]/12 text-white text-[14px] font-semibold hover:bg-[#C9A84C]/25 transition-all">
-              Hoje
-            </button>
-            <div className="hidden sm:block"><GoogleSyncButton /></div>
-          </div>
-        </div>
+          <div className="cv-sp" />
+          <a href="/preparacao/demo?so=reuniao" target="_blank" rel="noopener noreferrer" className="cv-btn"
+            title="Página onde os noivos marcam a reunião (cada casal recebe o link /preparacao/<id> na ficha do evento)">
+            Marcações
+          </a>
+          <button onClick={() => { if (!dispOpen) carregarDisp(); setDispOpen(v => !v) }} aria-expanded={dispOpen}
+            title="Horários disponíveis para a reunião de preparação (comuns a todos os casais)"
+            className={`cv-btn ${dispOpen ? 'on' : ''}`}>
+            Disponibilidade
+          </button>
+          <div className="cal-google"><GoogleSyncButton /></div>
+          <button onClick={() => setChooserDate(diaSel)} className="cv-btn ouro">
+            Nova marcação
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        </header>
 
         {dispOpen && (
-          <div className="max-w-[1500px] mx-auto px-4 sm:px-6 pb-3">
-            <div className="text-[10px] tracking-[0.3em] uppercase text-[#C9A84C]/80 mb-2">Disponibilidade · reunião de preparação</div>
-            {/* Sem caixa com scroll: a lista dos horários abre num dropdown dentro do componente */}
+          <section className="cv-panel cal-disp">
+            <div className="cal-ph"><h3>Disponibilidade<small>Horários para a reunião de preparação</small></h3></div>
             <DisponibilidadePreparacao slots={dispSlots} recarregar={carregarDisp} />
             <LinkMarcar />
-          </div>
+          </section>
         )}
 
-        {/* Fita dos meses do ano */}
-        <div className="max-w-[1500px] mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2">
-          <button onClick={() => setViewYear(y => y - 1)}
-            className="h-7 px-1.5 sm:px-2 flex-shrink-0 rounded-md text-[10px] tracking-widest text-white/25 hover:text-[#C9A84C] transition-colors">
-            ‹ {viewYear - 1}
-          </button>
-          <div className="flex-1 grid grid-cols-6 sm:grid-cols-12 gap-1">
-            {MESES.map((m, i) => (
-              <button key={i} onClick={() => setViewMonth(i)}
-                className={`h-8 rounded-full text-[12px] tracking-[0.08em] uppercase transition-all ${
-                  i === viewMonth
-                    ? 'border border-[#C9A84C]/60 bg-[#C9A84C]/18 text-[#C9A84C] font-semibold shadow-[0_0_20px_-6px_rgba(201,168,76,0.6)]'
-                    : 'border border-white/[0.08] text-white/45 hover:text-white hover:border-[#C9A84C]/35'
-                }`}>
-                {m.slice(0, 3)}
-                {monthCounts[i] > 0 && (
-                  <span className={`ml-1 text-[10px] ${i === viewMonth ? 'text-[#C9A84C]/70' : 'text-[#C9A84C]/50'}`}>
-                    {monthCounts[i]}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-          <button onClick={() => setViewYear(y => y + 1)}
-            className="h-7 px-1.5 sm:px-2 flex-shrink-0 rounded-md text-[10px] tracking-widest text-white/25 hover:text-[#C9A84C] transition-colors">
-            {viewYear + 1} ›
-          </button>
-        </div>
-      </div>
+        <div className="cal-corpo">
+          {/* ── Mês ── */}
+          <section className="cv-panel">
+            <div className="cal-cab">
+              <div className="cal-titulo"><h2>{MESES[viewMonth]}</h2><span>{viewYear}</span></div>
+              <div className="cv-sp" />
+              <button onClick={irParaHoje} className="cal-hoje" title="Voltar a hoje (tecla H)">Hoje</button>
+              <button onClick={prevMonth} className="cal-nav" title="Mês anterior (seta esquerda)" aria-label="Mês anterior">‹</button>
+              <button onClick={nextMonth} className="cal-nav" title="Mês seguinte (seta direita)" aria-label="Mês seguinte">›</button>
+            </div>
 
-      <div className="max-w-[1500px] mx-auto px-4 sm:px-6 py-5">
-
-        {/* ── Filtros (a antiga legenda, agora a servir para alguma coisa) ── */}
-        <div className="flex flex-wrap items-center gap-1.5 mb-4">
-          <span className="text-[11px] tracking-[0.2em] text-[#C9A84C]/70 uppercase mr-1">Mostrar</span>
-          {FILTRO_META.map(f => {
-            const on = filtros[f.key]
-            return (
-              <button key={f.key} onClick={() => setFiltros(prev => ({ ...prev, [f.key]: !prev[f.key] }))}
-                className="h-8 px-3.5 rounded-full text-[13px] font-medium flex items-center gap-1.5 transition-all"
-                style={on
-                  ? { background: f.cor + '22', border: `1px solid ${f.cor}55`, color: f.cor }
-                  : { background: 'transparent', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.25)' }}>
-                <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                  style={{ background: on ? f.cor : 'rgba(255,255,255,0.2)' }} />
-                {f.label}
-                <span className="opacity-50">{contagensMes[f.key]}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="flex flex-col xl:flex-row gap-5 items-start">
-
-          {/* ── Grelha do mês ──────────────────────────────────────── */}
-          <div className="flex-1 min-w-0 w-full">
-            <div className="rounded-[22px] border border-[#C9A84C]/20 overflow-hidden bg-[#0f0f0f]/90 shadow-[0_0_60px_-30px_rgba(201,168,76,0.5)]">
-              <div className="grid grid-cols-7 border-b border-white/[0.07]">
-                {DIAS_SEMANA.map((d, i) => (
-                  <div key={d}
-                    className={`py-3 text-center text-[12px] font-semibold tracking-[0.2em] uppercase ${
-                      i === 0 || i === 6 ? 'text-[#C9A84C]/70' : 'text-white/40'
-                    }`}>
-                    {d}
-                  </div>
+            <div className="cal-fita">
+              <button className="cal-ano" onClick={() => setViewYear(y => y - 1)}>‹ {viewYear - 1}</button>
+              <div className="cal-meses" ref={fitaRef}>
+                {MESES.map((m, i) => (
+                  <button key={m} onClick={() => setViewMonth(i)} className={i === viewMonth ? 'on' : ''} aria-label={`${m}, ${monthCounts[i]} marcações`}>
+                    {m.slice(0, 3)}<small>{monthCounts[i] || '·'}</small>
+                  </button>
                 ))}
               </div>
+              <button className="cal-ano" onClick={() => setViewYear(y => y + 1)}>{viewYear + 1} ›</button>
+            </div>
 
-              <div className="grid grid-cols-7">
-                {Array.from({ length: totalCells }, (_, i) => {
-                  const col = i % 7
-                  let day: number
-                  let isCurrentMonth = true
+            <div className="cal-filtros">
+              {FILTRO_META.map(f => (
+                <button key={f.key} aria-pressed={filtros[f.key]} title={filtros[f.key] ? 'Esconder' : 'Mostrar'}
+                  onClick={() => setFiltros(prev => ({ ...prev, [f.key]: !prev[f.key] }))}
+                  className={filtros[f.key] ? '' : 'off'} style={{ ['--c' as string]: COR[f.key] }}>
+                  <i />{f.label}<b>{contagensMes[f.key]}</b>
+                </button>
+              ))}
+            </div>
 
-                  if (i < firstDay) {
-                    day = daysInPrev - firstDay + i + 1
-                    isCurrentMonth = false
-                  } else if (i >= firstDay + daysInMonth) {
-                    day = i - firstDay - daysInMonth + 1
-                    isCurrentMonth = false
-                  } else {
-                    day = i - firstDay + 1
-                  }
-
-                  const dayEvents   = isCurrentMonth && filtros.casamento ? events.filter(e => startsOn(e.data_evento, viewYear, viewMonth, day)) : []
-                  const dayPws      = isCurrentMonth && filtros.pw        ? preWeddings.filter(p => startsOn(p.data_evento, viewYear, viewMonth, day)) : []
-                  const dayTeam     = isCurrentMonth && filtros.equipa    ? teamEntries.filter(t => startsOn(t.data_calendar, viewYear, viewMonth, day)) : []
-                  const dayReunioes = isCurrentMonth && filtros.reuniao   ? reunioes.filter(r => startsOn(r.reuniao_data, viewYear, viewMonth, day)) : []
-                  const dayTarefas  = isCurrentMonth && filtros.tarefa    ? tarefas.filter(t => startsOn(t.data_prazo, viewYear, viewMonth, day)) : []
-
-                  const isToday = isCurrentMonth
-                    && day === today.getDate()
-                    && viewMonth === today.getMonth()
-                    && viewYear === today.getFullYear()
-                  const isSunday  = col === 0
-                  const isWeekend = col === 0 || col === 6
-                  const isLastRow = i >= totalCells - 7
-                  const isLastCol = col === 6
-
-                  const MAX = 4
-                  const allItems = [
-                    ...dayEvents.map(e => ({ kind: 'event' as const, e })),
-                    ...dayPws.map(p => ({ kind: 'pw' as const, p })),
-                    ...dayTeam.map(t => ({ kind: 'team' as const, t })),
-                    ...dayReunioes.map(r => ({ kind: 'reuniao' as const, r })),
-                    ...dayTarefas.map(t => ({ kind: 'tarefa' as const, t })),
-                  ]
-                  const visible  = allItems.slice(0, MAX)
-                  const overflow = allItems.length - MAX
-
-                  return (
-                    <div key={i}
-                      onClick={() => { if (isCurrentMonth) openChooser(viewYear, viewMonth, day) }}
-                      className={`group relative min-h-[124px] p-2 flex flex-col cursor-pointer transition-colors
-                        ${!isLastRow ? 'border-b border-white/[0.05]' : ''}
-                        ${!isLastCol ? 'border-r border-white/[0.05]' : ''}
-                        ${isCurrentMonth
-                          ? (isWeekend ? 'bg-white/[0.022] hover:bg-white/[0.045]' : 'hover:bg-white/[0.035]')
-                          : 'bg-black/40'}
-                      `}>
-                      {isToday && (
-                        <>
-                          <span className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-[#C9A84C]/45" />
-                          <span className="absolute inset-0 pointer-events-none bg-gradient-to-b from-[#C9A84C]/[0.10] to-transparent" />
-                        </>
-                      )}
-
-                      {/* Número do dia */}
-                      <div className="relative flex items-center justify-between mb-1.5 flex-shrink-0">
-                        <div className={`w-7 h-7 flex items-center justify-center rounded-full text-[13px] tabular-nums
-                          ${isToday ? 'bg-[#C9A84C]/25 border border-[#C9A84C]/70 text-[#C9A84C] font-semibold shadow-[0_0_14px_-2px_rgba(201,168,76,0.7)]' : ''}
-                          ${!isToday && isCurrentMonth && !isSunday ? 'text-white/55' : ''}
-                          ${!isToday && isCurrentMonth && isSunday ? 'text-white/55' : ''}
-                          ${!isCurrentMonth ? 'text-white/[0.12]' : ''}
-                        `}>
-                          {day}
-                        </div>
-                        {isCurrentMonth && (
-                          <span className="text-[15px] leading-none text-transparent group-hover:text-[#C9A84C]/60 transition-colors"
-                            title="Adicionar neste dia">＋</span>
-                        )}
-                      </div>
-
-                      <div className="relative flex flex-col gap-1 overflow-hidden flex-1">
-                        {visible.map((item) => {
-                          if (item.kind === 'event') {
-                            const ev = item.e
-                            return (
-                              <button key={`ev-${ev.id}`} onClick={(e) => { e.stopPropagation(); setSelected({ kind: 'event', data: ev }) }} className="text-left w-full">
-                                <Pill cor="#C9A84C">{ev.cliente || ev.referencia}</Pill>
-                              </button>
-                            )
-                          }
-                          if (item.kind === 'pw') {
-                            const pw = item.p
-                            return (
-                              <button key={`pw-${pw.id}`} onClick={(e) => { e.stopPropagation(); setSelected({ kind: 'pw', data: pw }) }} className="text-left w-full">
-                                <Pill cor="#D9C48F">📷 {pw.nomes}</Pill>
-                              </button>
-                            )
-                          }
-                          if (item.kind === 'reuniao') {
-                            const r = item.r
-                            return (
-                              <button key={`re-${r.id}`} onClick={(e) => { e.stopPropagation(); setSelected({ kind: 'reuniao', data: r }) }} className="text-left w-full">
-                                <Pill cor="#B8975A">🤝 {r.origem && r.origem !== 'crm' ? r.nome : r.nome.split(' ')[0]}</Pill>
-                              </button>
-                            )
-                          }
-                          if (item.kind === 'tarefa') {
-                            const ta = item.t
-                            const linkedEvent = ta.evento_id ? eventsById.get(ta.evento_id) : null
-                            const cor = ta.status === 'CONCLUIDA' ? '#8F7A4E'
-                              : ta.status === 'PENDENTE' ? '#D4A95A'
-                              : linkedEvent ? '#C9A84C'
-                              : '#E6D3A3'
-                            const horaStr = ta.hora ? ta.hora.slice(0, 5) : null
-                            return (
-                              <button key={`ta-${ta.id}`} onClick={(e) => { e.stopPropagation(); setSelected({ kind: 'tarefa', data: ta }) }} className="text-left w-full">
-                                <Pill cor={cor} riscado={ta.status === 'CONCLUIDA'}>
-                                  {linkedEvent ? '🔗 ' : '📝 '}
-                                  {horaStr ? <span className="opacity-60 tabular-nums">{horaStr} </span> : null}
-                                  {ta.titulo}
-                                </Pill>
-                              </button>
-                            )
-                          }
-                          const t = item.t
-                          const tc = TIPO_COLORS[t.tipo]
-                          const isIndis = t.status === 'indisponivel'
-                          return (
-                            <button key={`te-${t.id}`} onClick={(e) => { e.stopPropagation(); setSelected({ kind: 'team', data: t }) }} className="text-left w-full">
-                              <Pill cor={isIndis ? '#7D6A45' : tc.text}>
-                                {isIndis ? '✕' : TIPO_LABELS[t.tipo]} {t.freelancer_nome.split(' ')[0]}
-                              </Pill>
-                            </button>
-                          )
-                        })}
-
-                        {overflow > 0 && (
-                          <div className="text-[9px] text-white/25 pl-1 group-hover:text-[#C9A84C]/70 transition-colors">
-                            +{overflow} mais
-                          </div>
-                        )}
-                      </div>
+            <div className="cal-sem">
+              {[1, 2, 3, 4, 5, 6, 0].map(d => <span key={d} className={d === 0 || d === 6 ? 'fds' : ''}>{DIAS_SEMANA[d]}</span>)}
+            </div>
+            <div className="cal-grelha">
+              {Array.from({ length: totalCells }, (_, i) => {
+                const d = new Date(viewYear, viewMonth, i - firstDay + 1)
+                const iso = isoDe(d)
+                const itens = agendaDoDia(iso)
+                const visiveis = itens.length > 3 ? itens.slice(0, 2) : itens
+                const classes = [
+                  'cal-dia',
+                  i % 7 > 4 && 'fds',
+                  d.getMonth() !== viewMonth && 'fora',
+                  iso === hojeIso && 'hoje',
+                  iso === diaSel && 'sel',
+                ].filter(Boolean).join(' ')
+                return (
+                  <div key={iso} className={classes} onClick={() => clicarDia(iso)}>
+                    <div className="cal-dia-h"><b>{d.getDate()}</b><span aria-hidden>+</span></div>
+                    {visiveis.map(it => (
+                      <button key={it.key} title={it.label} style={{ ['--c' as string]: COR[it.tipo] }}
+                        onClick={e => { e.stopPropagation(); setSelected(it.sel) }}
+                        className={`cal-it ${it.tipo} ${it.feito ? 'feito' : ''}`}>
+                        <i />{it.hora && <em>{it.hora}</em>}<span>{it.curto}</span>
+                      </button>
+                    ))}
+                    {itens.length > visiveis.length && (
+                      <button className="cal-mais" onClick={e => { e.stopPropagation(); setDiaSel(iso) }}>+{itens.length - visiveis.length} mais</button>
+                    )}
+                    <div className="cal-pontos" aria-hidden>
+                      {itens.slice(0, 4).map(it => <i key={it.key} style={{ ['--c' as string]: COR[it.tipo] }} />)}
                     </div>
-                  )
-                })}
-              </div>
+                  </div>
+                )
+              })}
             </div>
+            <p className="cal-nota">Clica num dia para criar tarefa, reunião ou pré-wedding.</p>
+          </section>
 
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px] text-white/25 tracking-wider">
-              <span>Clica num dia para criar tarefa, reunião ou pré-wedding.</span>
-              <span className="ml-auto text-white/[0.15]">
-                {events.length} eventos · {preWeddings.length} pré-weddings · {teamEntries.filter(t => t.status === 'confirmado').length} confirmações · {tarefas.length} tarefas
-              </span>
-            </div>
-          </div>
-
-          {/* ── Coluna lateral ─────────────────────────────────────── */}
-          <aside className="w-full xl:w-[330px] flex-shrink-0 space-y-4">
-
-            {/* Hoje */}
-            <div className="rounded-[22px] border border-[#C9A84C]/30 bg-[#111111]/90 p-5 shadow-[0_0_40px_-22px_rgba(201,168,76,0.5)]">
-              <div className="flex items-baseline justify-between mb-2">
-                <span className="text-[9px] tracking-[0.4em] text-[#C9A84C]/70 uppercase">Hoje</span>
-                <span className="text-[10px] text-white/30 tracking-wider">
-                  {today.getDate()} {MESES[today.getMonth()].slice(0, 3).toLowerCase()}
-                </span>
+          {/* ── Agenda ── */}
+          <aside className="cal-lado">
+            <section className="cv-panel">
+              <div className="cal-ph">
+                <h3>
+                  {diaSel === hojeIso ? 'Hoje' : new Date(diaSel + 'T00:00:00').toLocaleDateString('pt-PT', { weekday: 'long' })}
+                  <small>{new Date(diaSel + 'T00:00:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</small>
+                  {diaSel !== hojeIso && <button className="cal-volta" onClick={() => setDiaSel(hojeIso)}>Ver hoje</button>}
+                </h3>
+                <button className="cal-nav" onClick={() => setChooserDate(diaSel)} title="Adicionar neste dia" aria-label="Adicionar neste dia">+</button>
               </div>
-              <div className="text-lg font-light text-white tracking-wide mb-3 capitalize">
-                {new Date(hojeIso + 'T00:00:00').toLocaleDateString('pt-PT', { weekday: 'long' })}
-              </div>
-              {agendaHoje.length === 0 ? (
-                <div className="text-[11px] text-white/25 tracking-wider">Nada marcado para hoje.</div>
-              ) : (
-                <div className="space-y-1.5">
-                  {agendaHoje.map(it => (
-                    <button key={it.key} onClick={() => setSelected(it.sel)}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left transition-colors hover:bg-white/[0.06]"
-                      style={{ background: it.cor + '14' }}>
-                      <span className="w-0.5 h-7 rounded-full flex-shrink-0" style={{ background: it.cor }} />
-                      <span className="text-[10px] tabular-nums text-white/40 w-9 flex-shrink-0">{it.hora ?? '—'}</span>
-                      <span className="text-xs text-white/80 truncate">{it.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+              {agendaSel.length === 0
+                ? <p className="cal-livre">Nada marcado neste dia.</p>
+                : agendaSel.map(it => (
+                  <button key={it.key} onClick={() => setSelected(it.sel)} className={`cal-ag ${it.feito ? 'feito' : ''}`} style={{ ['--c' as string]: COR[it.tipo] }}>
+                    <i /><span>{it.label}</span>{it.hora && <em>{it.hora}</em>}
+                  </button>
+                ))}
+            </section>
 
-            {/* Próximo casamento */}
             {proximoCasamento && (
-              <div className="rounded-[22px] border border-[#C9A84C]/15 bg-[#111111]/90 p-5">
-                <div className="text-[9px] tracking-[0.4em] text-white/30 uppercase mb-2">Próximo casamento</div>
-                <div className="flex items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-sm text-[#C9A84C] truncate">
-                      {proximoCasamento.cliente || proximoCasamento.referencia}
-                    </div>
-                    <div className="text-[10px] text-white/30 tracking-wider mt-0.5">
-                      {fmtDate(proximoCasamento.data_evento!.slice(0, 10))}
-                    </div>
-                  </div>
-                  <div className="text-right flex-shrink-0">
-                    <div className="text-2xl font-light text-white leading-none tabular-nums">{diasAteCasamento}</div>
-                    <div className="text-[9px] tracking-[0.2em] text-white/30 uppercase">
-                      {diasAteCasamento === 0 ? 'hoje' : diasAteCasamento === 1 ? 'dia' : 'dias'}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <button className="cv-panel cal-prox" onClick={() => setSelected({ kind: 'event', data: proximoCasamento })}>
+                <b>{diasAteCasamento === 0 ? 'Hoje' : diasAteCasamento}{diasAteCasamento !== 0 && <small>{diasAteCasamento === 1 ? 'dia' : 'dias'}</small>}</b>
+                <span>Próximo casamento<strong>{proximoCasamento.cliente || proximoCasamento.referencia}</strong>{fmtDate(proximoCasamento.data_evento!.slice(0, 10))}</span>
+              </button>
             )}
 
-            {/* Próximos 7 dias */}
-            <div className="rounded-[22px] border border-[#C9A84C]/15 bg-[#111111]/90 p-5">
-              <div className="text-[9px] tracking-[0.4em] text-white/30 uppercase mb-3">Próximos 7 dias</div>
-              {proximosDias.length === 0 ? (
-                <div className="text-[11px] text-white/25 tracking-wider">Semana livre.</div>
-              ) : (
-                <div className="space-y-3">
-                  {proximosDias.map(dia => (
-                    <div key={dia.iso}>
-                      <div className="text-[10px] tracking-[0.2em] text-white/30 uppercase mb-1.5">
-                        {DIAS_SEMANA[new Date(dia.iso + 'T00:00:00').getDay()]} {Number(dia.iso.slice(8, 10))}
-                      </div>
+            <section className="cv-panel">
+              <div className="cal-ph"><h3>Próximos 7 dias</h3></div>
+              {proximosDias.length === 0 ? <p className="cal-livre">Semana livre.</p> : (
+                <div className="cal-sem7">
+                  {proximosDias.map(dia => [
+                    <b key={dia.iso}><small>{DIAS_SEMANA[new Date(dia.iso + 'T00:00:00').getDay()]}</small>{Number(dia.iso.slice(8, 10))}</b>,
+                    <div key={`${dia.iso}-i`}>
                       {dia.itens.map(it => (
-                        <button key={it.key} onClick={() => setSelected(it.sel)}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left hover:bg-white/[0.04] transition-colors">
-                          <span className="w-0.5 h-5 rounded-full flex-shrink-0" style={{ background: it.cor }} />
-                          <span className="text-[10px] tabular-nums text-white/35 w-9 flex-shrink-0">{it.hora ?? '—'}</span>
-                          <span className="text-[11px] text-white/70 truncate">{it.label}</span>
+                        <button key={it.key} onClick={() => setSelected(it.sel)} className={`cal-ag ${it.feito ? 'feito' : ''}`} style={{ ['--c' as string]: COR[it.tipo] }}>
+                          <i /><span>{it.label}</span>{it.hora && <em>{it.hora}</em>}
                         </button>
                       ))}
-                    </div>
-                  ))}
+                    </div>,
+                  ])}
                 </div>
               )}
-            </div>
-
-            <div className="sm:hidden"><GoogleSyncButton /></div>
+            </section>
           </aside>
         </div>
 
@@ -1353,23 +1087,23 @@ export default function CalendarClient({
       {selected && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center p-4"
           onClick={() => setSelected(null)}>
-          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(201,168,76,0.45)]"
+          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(216,190,147,0.45)]"
             style={{
               border: `1px solid ${
-                selected.kind === 'pw'      ? 'rgba(79,195,195,0.25)' :
-                selected.kind === 'reuniao' ? 'rgba(192,132,252,0.30)' :
+                selected.kind === 'pw'      ? 'rgba(217,154,124,0.25)' :
+                selected.kind === 'reuniao' ? 'rgba(147,177,203,0.30)' :
                 selected.kind === 'team'    ? (
                   selected.data.status === 'indisponivel'
                     ? 'rgba(239,68,68,0.25)'
                     : TIPO_COLORS[selected.data.tipo].border
-                ) : 'rgba(201,168,76,0.2)'
+                ) : 'rgba(216,190,147,0.2)'
               }`
             }}
             onClick={e => e.stopPropagation()}>
 
             {selected.kind === 'event' && (
               <>
-                <div className="text-[10px] tracking-[0.4em] text-[#C9A84C]/50 uppercase mb-1">{selected.data.referencia}</div>
+                <div className="text-[10px] tracking-[0.4em] text-[#d8be93]/50 uppercase mb-1">{selected.data.referencia}</div>
                 <h2 className="text-xl font-light text-white tracking-wide mb-4">{selected.data.cliente || '—'}</h2>
                 <div className="space-y-2 mb-6">
                   {selected.data.data_evento && <Row label="Data">{fmtDate(selected.data.data_evento)}</Row>}
@@ -1381,7 +1115,7 @@ export default function CalendarClient({
                 <ModalActions>
                   <Link href={`/eventos-2026/${selected.data.id}`}
                     className="flex-1 text-center py-2.5 rounded-xl text-sm tracking-wider transition-colors"
-                    style={{ background: 'rgba(201,168,76,0.10)', border: '1px solid rgba(201,168,76,0.30)', color: '#C9A84C' }}>
+                    style={{ background: 'rgba(216,190,147,0.10)', border: '1px solid rgba(216,190,147,0.30)', color: '#d8be93' }}>
                     Ver Evento
                   </Link>
                   <CloseBtn onClose={() => setSelected(null)} />
@@ -1391,7 +1125,7 @@ export default function CalendarClient({
 
             {selected.kind === 'pw' && (
               <>
-                <div className="text-[10px] tracking-[0.4em] text-[#D9C48F]/50 uppercase mb-1">PRÉ-WEDDING · {selected.data.referencia}</div>
+                <div className="text-[10px] tracking-[0.4em] text-[#d99a7c]/50 uppercase mb-1">PRÉ-WEDDING · {selected.data.referencia}</div>
                 <h2 className="text-xl font-light text-white tracking-wide mb-4">{selected.data.nomes}</h2>
                 <div className="space-y-2 mb-6">
                   <Row label="Data">{fmtDate(selected.data.data_evento)}</Row>
@@ -1401,7 +1135,7 @@ export default function CalendarClient({
                 <div className="flex gap-3">
                   <Link href="/pre-wedding"
                     className="flex-1 text-center py-2.5 rounded-xl text-sm tracking-wider transition-colors"
-                    style={{ background: 'rgba(79,195,195,0.10)', border: '1px solid rgba(79,195,195,0.30)', color: '#D9C48F' }}>
+                    style={{ background: 'rgba(217,154,124,0.10)', border: '1px solid rgba(217,154,124,0.30)', color: '#d99a7c' }}>
                     Ver Pré-Wedding
                   </Link>
                   <button onClick={() => handleDeletePreWedding(selected.data.referencia, selected.data.data_evento)}
@@ -1426,7 +1160,7 @@ export default function CalendarClient({
               const inputCls = 'bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#B8975A]/40 [color-scheme:dark]'
               if (eCrm && editingReuniao) return (
                 <>
-                  <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: 'rgba(192,132,252,0.6)' }}>
+                  <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: 'rgba(147,177,203,0.6)' }}>
                     EDITAR REUNIÃO CRM
                   </div>
                   <h2 className="text-xl font-light text-white tracking-wide mb-4">{r.nome}</h2>
@@ -1439,7 +1173,7 @@ export default function CalendarClient({
                       <button key={t} onClick={() => changeErTipo(t)}
                         className="flex-1 py-2 rounded-lg text-sm transition-colors"
                         style={erTipo === t
-                          ? { background: 'rgba(192,132,252,0.15)', border: '1px solid rgba(192,132,252,0.45)', color: '#B8975A' }
+                          ? { background: 'rgba(147,177,203,0.15)', border: '1px solid rgba(147,177,203,0.45)', color: '#B8975A' }
                           : { background: 'transparent', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.4)' }}>
                         {t}
                       </button>
@@ -1451,7 +1185,7 @@ export default function CalendarClient({
                   <div className="flex gap-3">
                     <button onClick={handleUpdateReuniao} disabled={erSaving || !erData || !erHora}
                       className="flex-1 py-2.5 rounded-xl text-sm tracking-wider transition-colors disabled:opacity-50"
-                      style={{ background: 'rgba(192,132,252,0.10)', border: '1px solid rgba(192,132,252,0.30)', color: '#B8975A' }}>
+                      style={{ background: 'rgba(147,177,203,0.10)', border: '1px solid rgba(147,177,203,0.30)', color: '#B8975A' }}>
                       {erSaving ? 'A guardar…' : 'Guardar'}
                     </button>
                     <button onClick={() => setEditingReuniao(false)}
@@ -1463,7 +1197,7 @@ export default function CalendarClient({
               )
               return (
                 <>
-                  <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: 'rgba(192,132,252,0.6)' }}>
+                  <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: 'rgba(147,177,203,0.6)' }}>
                     {r.origem === 'publica' ? 'REUNIÃO LINK PÚBLICO' : r.origem && r.origem !== 'crm' ? 'REUNIÃO NOIVOS' : 'REUNIÃO CRM'} · {r.reuniao_tipo || 'Presencial'}
                   </div>
                   <h2 className="text-xl font-light text-white tracking-wide mb-4">{r.nome}</h2>
@@ -1486,7 +1220,7 @@ export default function CalendarClient({
                     <div className="flex gap-2 mb-3">
                       <button onClick={() => startEditReuniao(r)}
                         className="flex-1 py-2.5 rounded-xl text-sm tracking-wider transition-colors"
-                        style={{ background: 'rgba(192,132,252,0.06)', border: '1px solid rgba(192,132,252,0.25)', color: '#B8975A' }}>
+                        style={{ background: 'rgba(147,177,203,0.06)', border: '1px solid rgba(147,177,203,0.25)', color: '#B8975A' }}>
                         Editar dia e hora
                       </button>
                       {reWaHref && (
@@ -1505,14 +1239,14 @@ export default function CalendarClient({
                     {r.origem === 'publica' ? null : r.origem && r.origem !== 'crm' ? (
                       <Link href={`/eventos-2026/${r.evento_id}`}
                         className="flex-1 text-center py-2.5 rounded-xl text-sm tracking-wider transition-colors"
-                        style={{ background: 'rgba(192,132,252,0.10)', border: '1px solid rgba(192,132,252,0.30)', color: '#B8975A' }}>
+                        style={{ background: 'rgba(147,177,203,0.10)', border: '1px solid rgba(147,177,203,0.30)', color: '#B8975A' }}>
                         Ver Ficha do Evento
                       </Link>
                     ) : (
                       <>
                         <Link href={`/crm/${r.id}`}
                           className="flex-1 text-center py-2.5 rounded-xl text-sm tracking-wider transition-colors"
-                          style={{ background: 'rgba(192,132,252,0.10)', border: '1px solid rgba(192,132,252,0.30)', color: '#B8975A' }}>
+                          style={{ background: 'rgba(147,177,203,0.10)', border: '1px solid rgba(147,177,203,0.30)', color: '#B8975A' }}>
                           Ver Ficha CRM
                         </Link>
                         <button onClick={() => handleDeleteReuniao(r.id, r.reuniao_data)}
@@ -1556,7 +1290,7 @@ export default function CalendarClient({
                         {ta.evento_id && eventsById.get(ta.evento_id) && (
                           <Row label="Evento">
                             <Link href={`/eventos-2026/${ta.evento_id}`}
-                              className="text-[#C9A84C] hover:underline">
+                              className="text-[#d8be93] hover:underline">
                               🔗 {eventsById.get(ta.evento_id)!.cliente || eventsById.get(ta.evento_id)!.referencia}
                             </Link>
                           </Row>
@@ -1606,25 +1340,25 @@ export default function CalendarClient({
                         value={editTitulo}
                         onChange={e => setEditTitulo(e.target.value)}
                         placeholder="Título"
-                        className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40 mb-3"
+                        className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40 mb-3"
                       />
                       <div className="flex gap-2 mb-3">
                         <input
                           type="date"
                           value={editData}
                           onChange={e => setEditData(e.target.value)}
-                          className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40 [color-scheme:dark]"
+                          className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40 [color-scheme:dark]"
                         />
                         <input
                           type="time"
                           value={editHora}
                           onChange={e => setEditHora(e.target.value)}
-                          className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40"
+                          className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40"
                         />
                         <select
                           value={editStatus}
                           onChange={e => setEditStatus(e.target.value as TarefaEvent['status'])}
-                          className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40"
+                          className="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40"
                         >
                           <option value="NOVA">Nova</option>
                           <option value="PENDENTE">Pendente</option>
@@ -1634,7 +1368,7 @@ export default function CalendarClient({
                       <select
                         value={editEventoId}
                         onChange={e => setEditEventoId(e.target.value)}
-                        className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40 mb-3"
+                        className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40 mb-3"
                       >
                         <option value="">— Sem ligação a evento —</option>
                         {nearbyEvents(ta.data_prazo).map(ev => (
@@ -1648,7 +1382,7 @@ export default function CalendarClient({
                         onChange={e => setEditDesc(e.target.value)}
                         placeholder="Notas (opcional)"
                         rows={3}
-                        className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40 mb-4 resize-none"
+                        className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40 mb-4 resize-none"
                       />
                       <div className="flex gap-3">
                         <button onClick={handleUpdateTask} disabled={editSaving || !editTitulo.trim()}
@@ -1711,9 +1445,9 @@ export default function CalendarClient({
       {addTaskDate && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center p-4"
           onClick={() => setAddTaskDate(null)}>
-          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(201,168,76,0.45)] border border-[#C9A84C]/25"
+          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(216,190,147,0.45)] border border-[#d8be93]/25"
             onClick={e => e.stopPropagation()}>
-            <div className="text-[10px] tracking-[0.4em] text-[#C9A84C]/60 uppercase mb-1">📝 NOVA TAREFA</div>
+            <div className="text-[10px] tracking-[0.4em] text-[#d8be93]/60 uppercase mb-1">📝 NOVA TAREFA</div>
             <h2 className="text-xl font-light text-white tracking-wide mb-4">{fmtDate(addTaskDate)}</h2>
 
             <input
@@ -1721,7 +1455,7 @@ export default function CalendarClient({
               onChange={e => setTaskTitulo(e.target.value)}
               placeholder="Título da tarefa"
               autoFocus
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40 mb-3"
+              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40 mb-3"
               onKeyDown={e => { if (e.key === 'Enter' && taskTitulo.trim() && !taskSaving) handleCreateTask() }}
             />
 
@@ -1732,7 +1466,7 @@ export default function CalendarClient({
                   type="time"
                   value={taskHora}
                   onChange={e => setTaskHora(e.target.value)}
-                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40"
+                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40"
                 />
               </div>
             </div>
@@ -1742,7 +1476,7 @@ export default function CalendarClient({
               <select
                 value={taskEventoId}
                 onChange={e => setTaskEventoId(e.target.value)}
-                className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40"
+                className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40"
               >
                 <option value="">— Sem ligação —</option>
                 {nearbyEvents(addTaskDate).map(ev => (
@@ -1758,14 +1492,14 @@ export default function CalendarClient({
               onChange={e => setTaskDesc(e.target.value)}
               placeholder="Notas (opcional)"
               rows={3}
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40 mb-4 resize-none"
+              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40 mb-4 resize-none"
             />
 
             <div className="flex gap-3">
               <button onClick={handleCreateTask}
                 disabled={taskSaving || !taskTitulo.trim()}
                 className="flex-1 py-2.5 rounded-xl text-sm tracking-wider transition-colors disabled:opacity-50"
-                style={{ background: 'rgba(201,168,76,0.15)', border: '1px solid rgba(201,168,76,0.40)', color: '#C9A84C' }}>
+                style={{ background: 'rgba(216,190,147,0.15)', border: '1px solid rgba(216,190,147,0.40)', color: '#d8be93' }}>
                 {taskSaving ? 'A guardar…' : 'Adicionar Tarefa'}
               </button>
               <button onClick={() => setAddTaskDate(null)}
@@ -1781,7 +1515,7 @@ export default function CalendarClient({
       {chooserDate && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-end sm:items-center justify-center p-4"
           onClick={() => setChooserDate(null)}>
-          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(201,168,76,0.45)] border border-white/15"
+          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(216,190,147,0.45)] border border-white/15"
             onClick={e => e.stopPropagation()}>
             <div className="text-[10px] tracking-[0.4em] text-white/40 uppercase mb-1">+ NOVO EVENTO</div>
             <h2 className="text-lg font-light text-white tracking-wide mb-5">{fmtDate(chooserDate)}</h2>
@@ -1801,7 +1535,7 @@ export default function CalendarClient({
               <button
                 onClick={() => openReuniao(chooserDate)}
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-colors hover:bg-white/[0.04]"
-                style={{ background: 'rgba(192,132,252,0.08)', border: '1px solid rgba(192,132,252,0.25)' }}>
+                style={{ background: 'rgba(147,177,203,0.08)', border: '1px solid rgba(147,177,203,0.25)' }}>
                 <span className="text-2xl">🤝</span>
                 <div className="flex-1">
                   <div className="text-sm text-white">Reunião CRM</div>
@@ -1812,7 +1546,7 @@ export default function CalendarClient({
               <button
                 onClick={() => openReuniaoLivre(chooserDate)}
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-colors hover:bg-white/[0.04]"
-                style={{ background: 'rgba(201,168,76,0.08)', border: '1px solid rgba(201,168,76,0.25)' }}>
+                style={{ background: 'rgba(216,190,147,0.08)', border: '1px solid rgba(216,190,147,0.25)' }}>
                 <span className="text-2xl">💻</span>
                 <div className="flex-1">
                   <div className="text-sm text-white">Reunião (fora do CRM)</div>
@@ -1823,7 +1557,7 @@ export default function CalendarClient({
               <button
                 onClick={() => openPreWedding(chooserDate)}
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-colors hover:bg-white/[0.04]"
-                style={{ background: 'rgba(79,195,195,0.08)', border: '1px solid rgba(79,195,195,0.25)' }}>
+                style={{ background: 'rgba(217,154,124,0.08)', border: '1px solid rgba(217,154,124,0.25)' }}>
                 <span className="text-2xl">📷</span>
                 <div className="flex-1">
                   <div className="text-sm text-white">Pré-Wedding</div>
@@ -1843,8 +1577,8 @@ export default function CalendarClient({
       {reuniaoOpen && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setReuniaoOpen(false)}>
-          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(201,168,76,0.45)] border max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: 'rgba(192,132,252,0.30)' }}
+          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(216,190,147,0.45)] border max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: 'rgba(147,177,203,0.30)' }}
             onClick={e => e.stopPropagation()}>
             <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: '#B8975AB0' }}>🤝 NOVA REUNIÃO CRM</div>
             <h2 className="text-lg font-light text-white tracking-wide mb-4">{fmtDate(reuniaoDate)}</h2>
@@ -1885,7 +1619,7 @@ export default function CalendarClient({
                 <button type="button"
                   onClick={() => setReuniaoLink(reuniaoTipo === 'Videochamada' ? MEET_LINK : MAPS_LINK)}
                   className="text-[9px] tracking-[0.2em] uppercase px-2 py-1 rounded-md transition-colors"
-                  style={{ background: 'rgba(192,132,252,0.10)', border: '1px solid rgba(192,132,252,0.30)', color: '#B8975A' }}>
+                  style={{ background: 'rgba(147,177,203,0.10)', border: '1px solid rgba(147,177,203,0.30)', color: '#B8975A' }}>
                   {reuniaoTipo === 'Videochamada' ? 'Usar Meet RL' : 'Usar estúdio RL'}
                 </button>
               )}
@@ -1898,7 +1632,7 @@ export default function CalendarClient({
               <button onClick={() => handleSaveReuniao(false)}
                 disabled={reuniaoSaving || !reuniaoCrmId}
                 className="flex-1 py-2.5 rounded-xl text-sm tracking-wider transition-colors disabled:opacity-50"
-                style={{ background: 'rgba(192,132,252,0.15)', border: '1px solid rgba(192,132,252,0.45)', color: '#B8975A' }}>
+                style={{ background: 'rgba(147,177,203,0.15)', border: '1px solid rgba(147,177,203,0.45)', color: '#B8975A' }}>
                 {reuniaoSaving ? 'A guardar…' : 'Agendar Reunião'}
               </button>
               <button onClick={() => setReuniaoOpen(false)}
@@ -1925,28 +1659,28 @@ export default function CalendarClient({
       {rlOpen && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setRlOpen(false)}>
-          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(201,168,76,0.45)] border max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: 'rgba(201,168,76,0.30)' }}
+          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(216,190,147,0.45)] border max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: 'rgba(216,190,147,0.30)' }}
             onClick={e => e.stopPropagation()}>
-            <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: 'rgba(201,168,76,0.70)' }}>💻 NOVA REUNIÃO</div>
+            <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: 'rgba(216,190,147,0.70)' }}>💻 NOVA REUNIÃO</div>
             <h2 className="text-lg font-light text-white tracking-wide mb-4">{fmtDate(rlDate)}</h2>
 
             <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Com quem</label>
             <input value={rlNome} onChange={e => setRlNome(e.target.value)}
               placeholder="Nome da pessoa ou empresa"
               autoFocus
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40 mb-3" />
+              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40 mb-3" />
 
             <div className="flex gap-2 mb-3">
               <div className="flex-1">
                 <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Hora</label>
                 <input type="time" value={rlHora} onChange={e => setRlHora(e.target.value)}
-                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40" />
+                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40" />
               </div>
               <div className="flex-1">
                 <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Tipo</label>
                 <select value={rlTipo} onChange={e => changeRlTipo(e.target.value as any)}
-                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#C9A84C]/40">
+                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d8be93]/40">
                   <option value="Videochamada">Videochamada</option>
                   <option value="Presencial">Presencial</option>
                 </select>
@@ -1961,31 +1695,31 @@ export default function CalendarClient({
                 <button type="button"
                   onClick={() => setRlLink(rlTipo === 'Videochamada' ? MEET_LINK : MAPS_LINK)}
                   className="text-[9px] tracking-[0.2em] uppercase px-2 py-1 rounded-md transition-colors"
-                  style={{ background: 'rgba(201,168,76,0.10)', border: '1px solid rgba(201,168,76,0.30)', color: '#C9A84C' }}>
+                  style={{ background: 'rgba(216,190,147,0.10)', border: '1px solid rgba(216,190,147,0.30)', color: '#d8be93' }}>
                   {rlTipo === 'Videochamada' ? 'Usar Meet RL' : 'Usar estúdio RL'}
                 </button>
               )}
             </div>
             <input value={rlLink} onChange={e => setRlLink(e.target.value)}
               placeholder={rlTipo === 'Videochamada' ? 'https://meet.google.com/…' : 'Morada / sala'}
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40 mb-3" />
+              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40 mb-3" />
 
             <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Número de WhatsApp (opcional)</label>
             <input value={rlTelefone} onChange={e => setRlTelefone(e.target.value)}
               placeholder="912 345 678"
               inputMode="tel"
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40 mb-3" />
+              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40 mb-3" />
 
             <textarea value={rlNota} onChange={e => setRlNota(e.target.value)}
               placeholder="Notas (opcional)"
               rows={2}
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#C9A84C]/40 mb-4 resize-none" />
+              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d8be93]/40 mb-4 resize-none" />
 
             <div className="flex gap-3">
               <button onClick={() => handleSaveReuniaoLivre(false)}
                 disabled={rlSaving || !rlNome.trim()}
                 className="flex-1 py-2.5 rounded-xl text-sm tracking-wider transition-colors disabled:opacity-50"
-                style={{ background: 'rgba(201,168,76,0.15)', border: '1px solid rgba(201,168,76,0.45)', color: '#C9A84C' }}>
+                style={{ background: 'rgba(216,190,147,0.15)', border: '1px solid rgba(216,190,147,0.45)', color: '#d8be93' }}>
                 {rlSaving ? 'A guardar…' : 'Agendar Reunião'}
               </button>
               <button onClick={() => setRlOpen(false)}
@@ -2015,10 +1749,10 @@ export default function CalendarClient({
       {pwOpen && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setPwOpen(false)}>
-          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(201,168,76,0.45)] border max-h-[90vh] overflow-y-auto"
-            style={{ borderColor: 'rgba(79,195,195,0.30)' }}
+          <div className="w-full max-w-md bg-[#111111] rounded-[24px] p-6 shadow-[0_0_80px_-24px_rgba(216,190,147,0.45)] border max-h-[90vh] overflow-y-auto"
+            style={{ borderColor: 'rgba(217,154,124,0.30)' }}
             onClick={e => e.stopPropagation()}>
-            <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: '#D9C48FB0' }}>📷 NOVO PRÉ-WEDDING</div>
+            <div className="text-[10px] tracking-[0.4em] uppercase mb-1" style={{ color: '#d99a7cB0' }}>📷 NOVO PRÉ-WEDDING</div>
             <h2 className="text-lg font-light text-white tracking-wide mb-4">{fmtDate(pwDate)}</h2>
 
             <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Casamento</label>
@@ -2028,13 +1762,13 @@ export default function CalendarClient({
               const sel = pwPortais.find(p => p.referencia === pwReferencia)
               if (sel) {
                 return (
-                  <div className="flex items-center gap-2 w-full bg-black/30 border border-[#D9C48F]/40 rounded-lg px-3 py-2 mb-3">
+                  <div className="flex items-center gap-2 w-full bg-black/30 border border-[#d99a7c]/40 rounded-lg px-3 py-2 mb-3">
                     <div className="flex-1 min-w-0">
                       <div className="text-sm text-white truncate">{nomesDe(sel) || '(sem nome)'}</div>
                       <div className="text-[11px] text-white/40">{sel.referencia}{sel.has_pw ? ` · já tem PW ${sel.pw_date}` : ''}</div>
                     </div>
                     <button type="button" onClick={() => { setPwReferencia(''); setPwBusca('') }}
-                      className="text-[11px] text-[#D9C48F] hover:underline shrink-0">Trocar</button>
+                      className="text-[11px] text-[#d99a7c] hover:underline shrink-0">Trocar</button>
                   </div>
                 )
               }
@@ -2048,7 +1782,7 @@ export default function CalendarClient({
                   <input value={pwBusca} onChange={e => setPwBusca(e.target.value)} autoFocus
                     disabled={pwLoading}
                     placeholder={pwLoading ? 'A carregar portais…' : 'Procurar por nome dos noivos ou referência'}
-                    className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#D9C48F]/40" />
+                    className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d99a7c]/40" />
                   {!pwLoading && (
                     <div className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-white/10 bg-black/30 divide-y divide-white/5">
                       {lista.length === 0 && <div className="px-3 py-2 text-xs text-white/40">Nenhum casamento encontrado</div>}
@@ -2074,14 +1808,14 @@ export default function CalendarClient({
               <div className="flex-1">
                 <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Hora</label>
                 <input type="time" value={pwHora} onChange={e => setPwHora(e.target.value)}
-                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#D9C48F]/40" />
+                  className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#d99a7c]/40" />
               </div>
             </div>
 
             <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">Local (opcional)</label>
             <input value={pwLocal} onChange={e => setPwLocal(e.target.value)}
               placeholder="ex.: Quinta da Aroeira"
-              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#D9C48F]/40 mb-3" />
+              className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-[#d99a7c]/40 mb-3" />
 
             <label className="block text-[9px] tracking-[0.3em] text-white/30 uppercase mb-1">
               Membro da Equipa <span className="opacity-50 normal-case tracking-wide">(notifica e aparece no calendário dele)</span>
@@ -2089,7 +1823,7 @@ export default function CalendarClient({
             <select value={pwFreelancerId} onChange={e => setPwFreelancerId(e.target.value)}
               disabled={pwLoading || pwFreelancers.length === 0}
               className={`w-full bg-black/30 border rounded-lg px-3 py-2 text-sm text-white focus:outline-none mb-2 disabled:opacity-50 transition-colors ${
-                pwIndispMatch ? 'border-red-500/55 focus:border-red-500/70' : 'border-white/10 focus:border-[#D9C48F]/40'
+                pwIndispMatch ? 'border-red-500/55 focus:border-red-500/70' : 'border-white/10 focus:border-[#d99a7c]/40'
               }`}>
               <option value="">— Sem atribuição —</option>
               {pwFreelancers.map(f => {
@@ -2136,7 +1870,7 @@ export default function CalendarClient({
               <button onClick={handleSavePreWedding}
                 disabled={pwSaving || !pwReferencia}
                 className="flex-1 py-2.5 rounded-xl text-sm tracking-wider transition-colors disabled:opacity-50"
-                style={{ background: 'rgba(79,195,195,0.15)', border: '1px solid rgba(79,195,195,0.45)', color: '#D9C48F' }}>
+                style={{ background: 'rgba(217,154,124,0.15)', border: '1px solid rgba(217,154,124,0.45)', color: '#d99a7c' }}>
                 {pwSaving ? 'A guardar…' : 'Marcar Pré-Wedding'}
               </button>
               <button onClick={() => setPwOpen(false)}
@@ -2151,7 +1885,7 @@ export default function CalendarClient({
           </div>
         </div>
       )}
-    </div>
+    </main>
   )
 }
 
