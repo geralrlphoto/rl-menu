@@ -15,6 +15,7 @@ import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import '../crm/crm-vidro.css'
 import './account-manager.css'
 import { Agenda, Editores, Leads, Objetivos, Prazos, SERIES, atrasado, plural, quando } from './Graficos'
+import Melhoramentos from './Melhoramentos'
 import { NOME_DECISAO, dataLonga, horaPT, sugestoes, topicosDe, type Dados, type Decisao, type Item, type Ordem, type Proj, type Resposta } from './logica'
 
 // Conversa fixada ACCOUNT MANAGER na app Claude do computador
@@ -351,6 +352,8 @@ export default function AccountManagerClient() {
             </section>
             <Conversa dados={d} ordens={ordens} enviar={enviarOrdem} />
           </div>
+
+          <Melhoramentos recarregar={aCarregar} />
 
           <section className="cv-panel am-bloco">
             <div className="cv-ph"><h2>Prazos por fase</h2><p className="am-leg">{SERIES.map(([k, n]) => <span key={k} className={k}>{n}</span>)}</p></div>

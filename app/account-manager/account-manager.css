@@ -80,6 +80,23 @@
 .am .am-areas{columns:2;column-gap:14px}
 .am .am-areas>section{break-inside:avoid;margin-bottom:14px}
 
+/* melhoramentos */
+.am .am-mel{padding:22px}
+.am .am-mel>.cv-ph{margin-bottom:6px}
+.am .am-mel>.cv-ph h2{font-size:24px}
+.am .am-melhorias{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}
+.am .am-melhoria{display:flex;flex-direction:column;padding:16px;border-radius:16px;background:var(--tile);border:1px solid var(--linha);font-size:13px;line-height:1.6;color:var(--tx2)}
+.am .am-mel-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.am .am-melhoria small{font-size:12px}
+.am .am-melhoria h3{margin:11px 0 6px;font-size:15.5px;line-height:1.35;color:var(--tx)}
+.am .am-melhoria .am-como{margin:8px 0 0;color:rgba(243,237,226,.85)}
+.am .am-como b{font-weight:600;color:var(--ouro)}
+.am .am-melhoria .am-resposta{margin:12px 0 0;color:var(--tx)}
+.am .am-resposta small{display:block;margin-top:4px}
+.am .am-mel-pe{margin-top:auto;padding-top:14px}
+.am .am-mel-pe .am-botoes{margin-top:9px}
+.am .am-mel .am-analise .am-melhorias{margin-top:12px}
+
 /* gráficos */
 .am .am-bloco{margin-bottom:14px}
 .am .am-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--tx2)}
