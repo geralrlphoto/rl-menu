@@ -50,6 +50,28 @@ type Opcao = { data: string; hora: string }
 const diaHora = (o: Opcao) =>
   `${new Date(o.data + 'T12:00:00Z').toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })} às ${o.hora}`
 
+// O menu monta dois sinos e o foco dispara a cada troca de janela: todos partilham
+// o mesmo pedido e o resultado serve durante 2 min.
+const NOTIFS_TTL_MS = 2 * 60_000
+let notifsCache: { at: number; lista: Notif[] } | null = null
+let notifsEmCurso: Promise<Notif[] | null> | null = null
+
+function carregarNotifs(fresh: boolean): Promise<Notif[] | null> {
+  if (!fresh && notifsCache && Date.now() - notifsCache.at < NOTIFS_TTL_MS) return Promise.resolve(notifsCache.lista)
+  if (!fresh && notifsEmCurso) return notifsEmCurso
+  const pedido = fetch(`/api/admin-notifications${fresh ? '?fresh=1' : ''}`, { cache: 'no-store' })
+    .then(async res => {
+      if (!res.ok) return null
+      const lista: Notif[] = (await res.json()).notifications ?? []
+      notifsCache = { at: Date.now(), lista }
+      return lista
+    })
+    .catch(() => null)
+    .finally(() => { if (notifsEmCurso === pedido) notifsEmCurso = null })
+  notifsEmCurso = pedido
+  return pedido
+}
+
 const LS_KEY = 'admin_notif_last_seen'
 const LS_DISMISSED = 'admin_notif_dismissed'
 
@@ -176,12 +198,8 @@ export function AdminNotificationsBell({ compact = false, topo = false }: { comp
   async function fetchNotifs(fresh = false) {
     // Não faz poll quando o separador está em segundo plano — poupa egress.
     if (typeof document !== 'undefined' && document.hidden) return
-    try {
-      const res = await fetch(`/api/admin-notifications${fresh ? '?fresh=1' : ''}`, { cache: 'no-store' })
-      if (!res.ok) return
-      const data = await res.json()
-      if (!cancelledRef.current) setNotifs(data.notifications ?? [])
-    } catch {}
+    const lista = await carregarNotifs(fresh)
+    if (lista && !cancelledRef.current) setNotifs(lista)
   }
 
   async function responderPedido(n: Notif, acao: { confirmarPedido: number; opcao: Opcao } | { marcarOpcao: Opcao } | { descartarPedido: true; modelo: number }) {

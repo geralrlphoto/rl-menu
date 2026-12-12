@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { revalidateTag, unstable_cache } from 'next/cache'
 import { createClient } from '@supabase/supabase-js'
 import { eventoPreparacao } from '@/lib/preparacao'
 import { faseFoto } from '@/lib/fotografiaFluxo'
@@ -153,24 +154,47 @@ type Notif = {
   }
 }
 
-// Cache em memória (por instância serverless) — colapsa múltiplos separadores
-// admin a bater na mesma instância dentro da janela. O sino faz poll a cada
-// 5 min, por isso 45s de TTL mantém os dados praticamente ao vivo mas evita
-// recomputar/reler a BD em rajadas de pedidos simultâneos.
-const NOTIF_TTL_MS = 45_000
-let notifCache: { at: number; payload: any } | null = null
+// Cada cálculo faz mais de 30 consultas à BD, por isso o resultado é partilhado
+// por todas as instâncias e separadores durante 5 min (unstable_cache). A 2026-12-12
+// o sino, sem esta partilha, deixou a base de dados sem resposta.
+// A chave muda a cada janela de 5 min: nunca serve dados antigos depois de uma pausa.
+const JANELA_MS = 5 * 60_000
+const TAG = 'admin-notifications'
+const emCurso = new Map<string, Promise<{ notifications: Notif[] }>>()
+
+function lerNotificacoes() {
+  const janela = String(Math.floor(Date.now() / JANELA_MS))
+  // Pedidos simultâneos na mesma instância esperam pelo mesmo cálculo
+  let p = emCurso.get(janela)
+  if (!p) {
+    p = unstable_cache(calcularNotificacoes, [TAG, janela], { revalidate: 600, tags: [TAG] })()
+      .finally(() => emCurso.delete(janela))
+    emCurso.set(janela, p)
+  }
+  return p
+}
 
 export async function GET(req: Request) {
-  // ?fresh=1 salta a cache (ex.: logo depois de responder a um pedido de reunião)
-  const fresh = new URL(req.url).searchParams.get('fresh') === '1'
-  if (!fresh && notifCache && Date.now() - notifCache.at < NOTIF_TTL_MS) {
-    return NextResponse.json(notifCache.payload)
+  try {
+    // ?fresh=1 salta a cache (ex.: logo depois de responder a um pedido de reunião)
+    if (new URL(req.url).searchParams.get('fresh') === '1') {
+      const payload = await calcularNotificacoes()
+      revalidateTag(TAG, { expire: 0 })
+      return NextResponse.json(payload)
+    }
+    return NextResponse.json(await lerNotificacoes())
+  } catch (err: any) {
+    // 503 e não lista vazia: o sino mantém o que já mostrava e a falha não fica em cache
+    console.warn('[admin-notifications] falhou:', err?.message ?? err)
+    return NextResponse.json({ notifications: [], error: 'Notificações indisponíveis' }, { status: 503 })
   }
+}
+
+async function calcularNotificacoes(): Promise<{ notifications: Notif[] }> {
   const supabase = db()
 
   // Buscar casamentos com qualquer url_*_enviado_em preenchido (com tolerância a colunas ausentes)
   // Trazemos também o nome do freelancer via join manual
-  try {
     // Inclui também as colunas de status + timestamps de alteração
     //   Se alguma coluna não existir, faz fallback ao select sem essas colunas
     let casamentos: any[] | null = null
@@ -192,10 +216,7 @@ export async function GET(req: Request) {
     casamentos = res.data
     error = res.error
 
-    if (error) {
-      // Provavelmente colunas ainda não foram criadas — devolve array vazio
-      return NextResponse.json({ notifications: [] })
-    }
+    if (error) throw new Error(`freelancer_casamentos: ${error.message}`)
 
     // Buscar nomes dos freelancers num único query
     const freelancerIds = Array.from(new Set((casamentos ?? []).map((c: any) => c.freelancer_id).filter(Boolean)))
@@ -237,15 +258,12 @@ export async function GET(req: Request) {
     //    chamada), o que — com o poll do sino — era a maior fonte de egress do
     //    PostgREST. Lemos uma vez e reutilizamos em todos os blocos.
     let portaisAll: any[] = []
-    try {
-      const { data: portaisData } = await supabase
-        .from('portais')
-        .select('referencia, settings')
-        .limit(500)
-      portaisAll = (portaisData ?? []) as any[]
-    } catch (err) {
-      console.warn('[admin-notifications] leitura única de portais falhou:', err)
-    }
+    const { data: portaisData, error: portaisErro } = await supabase
+      .from('portais')
+      .select('referencia, settings')
+      .limit(500)
+    if (portaisErro) throw new Error(`portais: ${portaisErro.message}`)
+    portaisAll = (portaisData ?? []) as any[]
 
     for (const c of (casamentos ?? []) as any[]) {
       const extras = buildExtras(c)
@@ -1413,10 +1431,5 @@ export async function GET(req: Request) {
     // Ordenar por sent_at DESC
     notifications.sort((a, b) => (b.sent_at || '').localeCompare(a.sent_at || ''))
 
-    const payload = { notifications: notifications.slice(0, 50) }
-    notifCache = { at: Date.now(), payload }
-    return NextResponse.json(payload)
-  } catch (err: any) {
-    return NextResponse.json({ notifications: [], error: err.message }, { status: 200 })
-  }
+    return { notifications: notifications.slice(0, 50) }
 }
