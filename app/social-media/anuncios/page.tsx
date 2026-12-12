@@ -1,6 +1,11 @@
-import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
 import AnunciosClient, { type Anuncio } from './AnunciosClient'
+import RailCrm from '../../crm/RailCrm'
+import { RAIL_COM } from '../menu'
+import '../../crm/crm-vidro.css'
+import '../../secao/[id]/menu-vidro.css'
+import '../../financas-gerais/[ano]/fin-rl.css'
+import './anuncios.css'
 
 /* ============================================================
    /social-media/anuncios — anúncios pagos do Instagram/Facebook.
@@ -16,21 +21,13 @@ export default async function AnunciosPage() {
   const { data } = await supabase.from('social_anuncios').select('*')
     .order('fim', { ascending: false, nullsFirst: true })
 
-  return (
-    <main className="min-h-screen overflow-x-clip font-cond bg-[#070707] text-white">
-      <section className="relative border-b border-white/[0.07]">
-        <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-14 w-px bg-[#C9A84C]/45" />
-        <div className="relative pl-11 sm:pl-16 lg:pl-24 pr-5 sm:pr-16 pt-14 pb-10">
-          <Link href="/social-media" className="text-[14px] text-white/45 hover:text-[#C9A84C] transition-colors">‹ Comunicação</Link>
-          <p className="mt-10 text-[13px] sm:text-[16px] font-bold tracking-[0.55em] uppercase text-[#C9A84C]">Comunicação</p>
-          <h1 className="font-bold uppercase leading-[0.9] text-[52px] sm:text-[90px] mt-1">Anúncios</h1>
-          <p className="font-light text-white/50 text-[15px] sm:text-[17px] leading-relaxed mt-4 max-w-2xl">
-            Tudo o que se pagou no Instagram e no Facebook, quanto custou e o que trouxe. Serve para decidir o próximo anúncio pelos números e não pelo palpite.
-          </p>
-        </div>
-      </section>
+  const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' })
 
-      <AnunciosClient inicial={(data ?? []) as Anuncio[]} />
+  return (
+    <main className="crm-v ft fn fin-rl an-p">
+      <div className="fn-fundo" aria-hidden><span style={{ backgroundImage: 'url(https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1800&q=70&auto=format&fit=crop)' }} /></div>
+      <RailCrm ativo="/social-media/anuncios" itens={RAIL_COM} />
+      <div className="cv-wrap"><AnunciosClient inicial={(data ?? []) as Anuncio[]} hoje={hoje} /></div>
     </main>
   )
 }

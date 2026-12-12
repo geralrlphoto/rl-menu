@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Arcos, Barras } from '../../financas-gerais/[ano]/Graficos'
 
 export type Anuncio = {
   id: string
@@ -24,18 +25,18 @@ export type Anuncio = {
 }
 
 /* O "resultado" de cada anúncio depende do objetivo escolhido na Meta. */
-const OBJETIVOS: Record<string, { label: string; resultado: string }> = {
-  mensagens: { label: 'Mensagens', resultado: 'conversas' },
-  perfil:    { label: 'Visitas ao perfil', resultado: 'visitas ao perfil' },
-  site:      { label: 'Visitas ao site', resultado: 'visitas ao site' },
-  mistura:   { label: 'Mistura de ações', resultado: 'resultados' },
+const OBJETIVOS: Record<string, { label: string; resultado: string; um: string }> = {
+  mensagens: { label: 'Mensagens', resultado: 'conversas', um: 'conversa' },
+  perfil:    { label: 'Visitas ao perfil', resultado: 'visitas ao perfil', um: 'visita ao perfil' },
+  site:      { label: 'Visitas ao site', resultado: 'visitas ao site', um: 'visita ao site' },
+  mistura:   { label: 'Mistura de ações', resultado: 'resultados', um: 'resultado' },
 }
 
 const ESTADOS: Record<string, { label: string; cor: string }> = {
-  revisao:   { label: 'Em revisão', cor: '#f0b429' },
-  ativo:     { label: 'Ativo', cor: '#3ca374' },
-  suspenso:  { label: 'Suspenso', cor: '#e08a4c' },
-  concluido: { label: 'Concluído', cor: 'rgba(255,255,255,.4)' },
+  revisao:   { label: 'Em revisão', cor: '#e0bd6a' },
+  ativo:     { label: 'Ativo', cor: '#a6cfa0' },
+  suspenso:  { label: 'Suspenso', cor: '#e3a090' },
+  concluido: { label: 'Concluído', cor: 'rgba(243,237,226,.62)' },
 }
 
 const eur = (n: number) => n.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
@@ -47,7 +48,9 @@ function data(d: string | null) {
   return `${dia} ${MESES[m - 1]} ${a}`
 }
 function custoPor(a: { gasto: number; resultados: number }) {
-  return a.resultados > 0 ? eur(a.gasto / a.resultados) : null
+  if (a.resultados <= 0) return null
+  const c = a.gasto / a.resultados
+  return c > 0 && c < 0.005 ? 'menos de 0,01 €' : eur(c)
 }
 
 const VAZIO = {
@@ -65,7 +68,10 @@ function paraForm(a: Anuncio): Form {
   }
 }
 
-export default function AnunciosClient({ inicial }: { inicial: Anuncio[] }) {
+// Ainda marcado como ativo, mas a data de fim já passou
+const terminou = (a: Anuncio, hoje: string) => (a.estado === 'ativo' || a.estado === 'revisao') && !!a.fim && a.fim < hoje
+
+export default function AnunciosClient({ inicial, hoje }: { inicial: Anuncio[]; hoje: string }) {
   const [anuncios, setAnuncios] = useState(inicial)
   const [aEditar, setAEditar] = useState<string | 'novo' | null>(null)
   const [form, setForm] = useState<Form>(VAZIO)
@@ -75,7 +81,7 @@ export default function AnunciosClient({ inicial }: { inicial: Anuncio[] }) {
   const totais = useMemo(() => {
     const gasto = anuncios.reduce((s, a) => s + Number(a.gasto || 0), 0)
     const visualizacoes = anuncios.reduce((s, a) => s + (a.visualizacoes || 0), 0)
-    const ativos = anuncios.filter(a => a.estado === 'ativo' || a.estado === 'revisao').length
+    const ativos = anuncios.filter(a => (a.estado === 'ativo' || a.estado === 'revisao') && !terminou(a, hoje)).length
     const porObjetivo = Object.keys(OBJETIVOS).map(k => {
       const lista = anuncios.filter(a => a.objetivo === k)
       return {
@@ -86,7 +92,11 @@ export default function AnunciosClient({ inicial }: { inicial: Anuncio[] }) {
       }
     }).filter(o => o.n > 0)
     return { gasto, visualizacoes, ativos, porObjetivo }
-  }, [anuncios])
+  }, [anuncios, hoje])
+
+  // os últimos 8, do mais antigo para o mais recente
+  const ultimos = [...anuncios].filter(a => a.inicio || a.fim).sort((a, b) => (a.inicio ?? a.fim)!.localeCompare((b.inicio ?? b.fim)!)).slice(-8)
+  const dia = (a: Anuncio) => (a.inicio ?? a.fim)!.split('-').reverse().join('/').replace('/20', '/')
 
   function abrir(a: Anuncio | 'novo') {
     setErro('')
@@ -119,118 +129,117 @@ export default function AnunciosClient({ inicial }: { inicial: Anuncio[] }) {
     setForm(f => ({ ...f, [k]: e.target.value }))
 
   return (
-    <div className="max-w-[1200px] mx-auto px-5 sm:px-10 lg:px-14 pt-10 pb-24">
+    <>
+      <header className="cv-top">
+        <div className="cv-brand">
+          <span className="cv-logo">↗</span>
+          <div>
+            <h1>Anúncios</h1>
+            <p>Instagram · <b>Facebook</b></p>
+          </div>
+        </div>
+        <div className="cv-sp" />
+        <button type="button" className="cv-btn ouro" onClick={() => aEditar === 'novo' ? setAEditar(null) : abrir('novo')}>{aEditar === 'novo' ? 'Fechar' : 'Novo anúncio'}</button>
+      </header>
 
-      {/* ── Resumo ───────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {aEditar === 'novo' && (
+        <section className="cv-panel an-bloco">
+          <h2 className="cv-h2">Novo anúncio</h2>
+          <Formulario form={form} set={set} guardar={guardar} cancelar={() => setAEditar(null)} aGuardar={aGuardar} erro={erro} />
+        </section>
+      )}
+
+      <section className="cv-panel an-bloco cv-tiles">
         {[
           { l: 'Total investido', v: eur(totais.gasto) },
           { l: 'Visualizações pagas', v: num(totais.visualizacoes) },
           { l: 'Anúncios', v: String(anuncios.length) },
           { l: 'A correr agora', v: String(totais.ativos), destaque: totais.ativos > 0 },
         ].map(c => (
-          <div key={c.l} className="rounded-[16px] border border-white/[0.09] bg-white/[0.02] px-5 py-4">
-            <p className="text-[10.5px] tracking-[0.22em] uppercase text-white/40">{c.l}</p>
-            <p className={`font-semibold text-[28px] mt-1 ${c.destaque ? 'text-[#3ca374]' : 'text-white'}`}>{c.v}</p>
-          </div>
+          <div key={c.l} className="cv-tile"><p className="cv-tl">{c.l}</p><p className={`cv-tv ${c.destaque ? 'ouro' : ''}`}>{c.v}</p></div>
         ))}
-      </div>
+      </section>
 
-      {/* ── Por objetivo: o que cada tipo de anúncio trouxe ─── */}
-      <p className="mt-12 text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Por objetivo</p>
-      <h2 className="font-semibold text-[26px] leading-tight mt-1 mb-5">O que cada tipo de anúncio trouxe</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {totais.porObjetivo.map(o => {
-          const zero = o.resultados === 0 && o.gasto > 0
-          return (
-            <div key={o.k} className={`rounded-[16px] border px-5 py-4 ${zero ? 'border-[#e05a4c]/40 bg-[#e05a4c]/[0.05]' : 'border-white/[0.09] bg-white/[0.02]'}`}>
-              <p className="font-semibold text-[17px]">{OBJETIVOS[o.k].label}</p>
-              <p className="text-[12.5px] text-white/45 mt-0.5">{o.n} {o.n === 1 ? 'anúncio' : 'anúncios'} · {eur(o.gasto)}</p>
-              <p className="mt-3 text-[22px] font-semibold">{num(o.resultados)} <span className="text-[13px] font-normal text-white/50">{OBJETIVOS[o.k].resultado}</span></p>
-              <p className={`text-[12.5px] mt-1 ${zero ? 'text-[#e88a7e]' : 'text-[#d8be93]'}`}>
-                {o.resultados > 0 ? `${eur(o.gasto / o.resultados)} por resultado` : o.gasto > 0 ? 'Gastou e não trouxe resultados' : 'Ainda sem dados'}
-              </p>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* ── Lista ────────────────────────────────────────────── */}
-      <div className="mt-12 flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Registo</p>
-          <h2 className="font-semibold text-[26px] leading-tight mt-1">Todos os anúncios</h2>
+      {ultimos.length > 0 && (
+        <div className="fg-topo">
+          <section className="cv-panel">
+            <div className="cv-ph fg-ph"><div><h2>Gasto em cada anúncio</h2><p>Pela data de início. Clica numa barra para veres o anúncio.</p></div></div>
+            <Barras nome="Gasto em cada anúncio" dados={ultimos.map(a => ({
+              l: dia(a), v: Number(a.gasto) || 0,
+              dica: [['Gasto', eur(Number(a.gasto) || 0)], ['Visualizações', num(a.visualizacoes)], ['Resultados', num(a.resultados)]],
+            }))} onClick={i => document.getElementById(`an-${ultimos[i].id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
+          </section>
+          <section className="cv-panel">
+            <div className="cv-ph fg-ph"><div><h2>Onde foi o dinheiro</h2><p>Gasto por objetivo</p></div></div>
+            <div className="an-centro"><Arcos partes={totais.porObjetivo.map(o => ({ l: OBJETIVOS[o.k].label, v: o.gasto }))} /></div>
+          </section>
         </div>
-        <button onClick={() => abrir('novo')}
-          className="rounded-full border border-[#d8be93]/50 px-5 py-2.5 text-[12px] tracking-[0.18em] uppercase text-[#d8be93] hover:bg-[#d8be93] hover:text-[#0b0b0b] transition-colors">
-          + Novo anúncio
-        </button>
-      </div>
+      )}
 
-      {aEditar === 'novo' && <Formulario form={form} set={set} guardar={guardar} cancelar={() => setAEditar(null)} aGuardar={aGuardar} erro={erro} />}
+      {totais.porObjetivo.length > 0 && (
+        <section className="cv-panel an-bloco">
+          <h2 className="cv-h2">O que cada tipo de anúncio trouxe</h2>
+          <div className="an-obj">
+            {totais.porObjetivo.map(o => {
+              const zero = o.resultados === 0 && o.gasto > 0
+              return (
+                <div key={o.k} className={`cv-tile ${zero ? 'zero' : ''}`}>
+                  <p className="cv-tl">{OBJETIVOS[o.k].label} · {o.n} {o.n === 1 ? 'anúncio' : 'anúncios'}</p>
+                  <p className="cv-tv">{num(o.resultados)} <small>{o.resultados === 1 ? OBJETIVOS[o.k].um : OBJETIVOS[o.k].resultado}</small></p>
+                  <p className={`an-custo ${zero ? 'neg' : ''}`}>{o.resultados > 0 ? `${custoPor(o)} por ${OBJETIVOS[o.k].um}` : zero ? 'Gastou e não trouxe resultados' : 'Ainda sem dados'}</p>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
-      <div className="mt-5 flex flex-col gap-3">
-        {anuncios.length === 0 && <p className="text-white/40 text-[14px]">Ainda não há anúncios registados.</p>}
+      <h2 className="cv-h2 an-titulo">Todos os anúncios</h2>
+      {anuncios.length === 0 && <p className="cv-panel cv-vazio">Ainda não há anúncios registados.</p>}
+      <div className="an-lista">
         {anuncios.map(a => {
           const est = ESTADOS[a.estado] ?? ESTADOS.concluido
-          const obj = OBJETIVOS[a.objetivo] ?? { label: a.objetivo, resultado: 'resultados' }
-          const periodo = [data(a.inicio), data(a.fim)].filter(Boolean).join(' → ')
+          const obj = OBJETIVOS[a.objetivo] ?? OBJETIVOS.mistura
+          const periodo = [data(a.inicio), data(a.fim)].filter(Boolean).join(' a ')
+          const gasto = Number(a.gasto) || 0, total = Number(a.orcamento_total) || 0
+          const editar = aEditar === a.id
           return (
-            <div key={a.id} className="rounded-[16px] border border-white/[0.09] bg-[#0e0e0e]/70 px-5 py-4">
-              <div className="flex items-start justify-between gap-4 flex-wrap">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.16em] uppercase" style={{ color: est.cor, border: `1px solid ${est.cor}` }}>{est.label}</span>
-                    <span className="text-[11px] tracking-[0.16em] uppercase text-white/40">{obj.label}{a.formato ? ` · ${a.formato}` : ''}</span>
-                  </div>
-                  <p className="font-semibold text-[19px] mt-1.5">
-                    {a.publicacao_url
-                      ? <a href={a.publicacao_url} target="_blank" rel="noreferrer" className="hover:text-[#d8be93]">{a.nome} ↗</a>
-                      : a.nome}
-                  </p>
-                  <p className="text-[12.5px] text-white/45 mt-0.5">
-                    {[periodo, a.publico, a.orcamento_diario ? `${eur(Number(a.orcamento_diario))}/dia` : null].filter(Boolean).join(' · ')}
-                  </p>
+            <article key={a.id} id={`an-${a.id}`} className={`cv-panel an-item ${editar ? 'aberto' : ''}`}>
+              <div className="an-cab">
+                <div>
+                  <p className="an-est"><span style={{ color: est.cor }}><i />{est.label}</span>{obj.label}{a.formato ? ` · ${a.formato}` : ''}</p>
+                  <h3>{a.publicacao_url ? <a href={a.publicacao_url} target="_blank" rel="noreferrer">{a.nome} ↗</a> : a.nome}</h3>
+                  <p className="an-sub">{[periodo, a.publico, a.orcamento_diario ? `${eur(Number(a.orcamento_diario))} por dia` : null].filter(Boolean).join(' · ')}</p>
                 </div>
-                <button onClick={() => aEditar === a.id ? setAEditar(null) : abrir(a)}
-                  className="text-[11px] tracking-[0.18em] uppercase text-white/45 hover:text-[#d8be93]">
-                  {aEditar === a.id ? 'Fechar' : 'Atualizar números'}
-                </button>
+                <button type="button" className={`cv-chip ${editar ? 'on' : ''}`} onClick={() => editar ? setAEditar(null) : abrir(a)}>{editar ? 'Fechar' : 'Atualizar números'}</button>
               </div>
+              {terminou(a, hoje) && <p className="an-aviso">A data de fim já passou. Confirma os números finais e muda o estado para Concluído.</p>}
 
-              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <Numero l="Gasto" v={`${eur(Number(a.gasto))}${a.orcamento_total ? ` de ${eur(Number(a.orcamento_total))}` : ''}`} />
-                <Numero l="Visualizações" v={num(a.visualizacoes)} />
-                <Numero l={obj.resultado} v={num(a.resultados)} alerta={a.resultados === 0 && Number(a.gasto) > 0} />
-                <Numero l="Custo por resultado" v={custoPor({ gasto: Number(a.gasto), resultados: a.resultados }) ?? '—'} />
+              <div className="an-nums">
+                <div className="cv-tile">
+                  <p className="cv-tl">Gasto</p><p className="cv-tv">{eur(gasto)}{total > 0 && <small> de {eur(total)}</small>}</p>
+                  {total > 0 && <div className="cv-bar"><i style={{ width: `${Math.min(100, gasto / total * 100)}%` }} /></div>}
+                </div>
+                <div className="cv-tile"><p className="cv-tl">Visualizações</p><p className="cv-tv">{num(a.visualizacoes)}</p></div>
+                <div className="cv-tile"><p className="cv-tl an-mai">{obj.resultado}</p><p className={`cv-tv ${a.resultados === 0 && gasto > 0 ? 'neg' : ''}`}>{num(a.resultados)}</p></div>
+                <div className="cv-tile"><p className="cv-tl">Custo por {obj.um}</p><p className="cv-tv">{custoPor({ gasto, resultados: a.resultados }) ?? <small>Sem resultados</small>}</p></div>
               </div>
-              {a.notas && <p className="mt-3 text-[13px] text-white/55 leading-relaxed">{a.notas}</p>}
+              {a.notas && <p className="an-notas">{a.notas}</p>}
 
-              {aEditar === a.id && (
-                <Formulario form={form} set={set} guardar={guardar} cancelar={() => setAEditar(null)} aGuardar={aGuardar} erro={erro} apagar={() => apagar(a.id)} />
-              )}
-            </div>
+              {editar && <Formulario form={form} set={set} guardar={guardar} cancelar={() => setAEditar(null)} aGuardar={aGuardar} erro={erro} apagar={() => apagar(a.id)} />}
+            </article>
           )
         })}
       </div>
 
-      <p className="mt-10 text-[12.5px] text-white/35 leading-relaxed max-w-2xl">
-        Os números copiam-se das Ferramentas para anúncios do Instagram (Painel profissional › Ferramentas para anúncios › Ver estatísticas). O "resultado" de cada anúncio depende do objetivo: conversas, visitas ao perfil ou visitas ao site.
+      <p className="an-rodape">
+        Os números copiam-se das Ferramentas para anúncios do Instagram (Painel profissional › Ferramentas para anúncios › Ver estatísticas).
       </p>
-    </div>
+    </>
   )
 }
 
-function Numero({ l, v, alerta }: { l: string; v: string; alerta?: boolean }) {
-  return (
-    <div>
-      <p className="text-[10px] tracking-[0.2em] uppercase text-white/35">{l}</p>
-      <p className={`text-[17px] font-semibold mt-0.5 ${alerta ? 'text-[#e88a7e]' : 'text-white/90'}`}>{v}</p>
-    </div>
-  )
-}
-
-const CAMPO = 'w-full rounded-[10px] border border-white/[0.12] bg-black/40 px-3 py-2 text-[14px] text-white outline-none focus:border-[#d8be93]/60'
+const CAMPO = 'an-campo'
 
 function Formulario({ form, set, guardar, cancelar, aGuardar, erro, apagar }: {
   form: Form
@@ -238,20 +247,20 @@ function Formulario({ form, set, guardar, cancelar, aGuardar, erro, apagar }: {
   guardar: () => void; cancelar: () => void; aGuardar: boolean; erro: string; apagar?: () => void
 }) {
   const r = (l: string, el: React.ReactNode, largo = false) => (
-    <label className={largo ? 'sm:col-span-2 lg:col-span-4' : ''}>
-      <span className="block text-[10px] tracking-[0.2em] uppercase text-white/40 mb-1">{l}</span>{el}
+    <label className={largo ? 'largo' : ''}>
+      <span>{l}</span>{el}
     </label>
   )
   return (
-    <div className="mt-4 rounded-[14px] border border-[#d8be93]/25 bg-[#d8be93]/[0.03] p-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="an-form">
+      <div className="an-campos">
         {r('Nome', <input className={CAMPO} value={form.nome} onChange={set('nome')} placeholder="Ex.: Reel do casal X" />, true)}
         {r('Objetivo', <select className={CAMPO} value={form.objetivo} onChange={set('objetivo')}>
           {Object.entries(OBJETIVOS).map(([k, o]) => <option key={k} value={k}>{o.label}</option>)}</select>)}
         {r('Estado', <select className={CAMPO} value={form.estado} onChange={set('estado')}>
           {Object.entries(ESTADOS).map(([k, e]) => <option key={k} value={k}>{e.label}</option>)}</select>)}
         {r('Formato', <select className={CAMPO} value={form.formato} onChange={set('formato')}>
-          <option value="">—</option><option value="reel">Reel</option><option value="carrossel">Carrossel</option><option value="foto">Foto</option></select>)}
+          <option value="">Sem formato</option><option value="reel">Reel</option><option value="carrossel">Carrossel</option><option value="foto">Foto</option></select>)}
         {r('Link da publicação', <input className={CAMPO} value={form.publicacao_url} onChange={set('publicacao_url')} placeholder="https://www.instagram.com/p/..." />)}
         {r('Início', <input type="date" className={CAMPO} value={form.inicio} onChange={set('inicio')} />)}
         {r('Fim', <input type="date" className={CAMPO} value={form.fim} onChange={set('fim')} />)}
@@ -264,14 +273,11 @@ function Formulario({ form, set, guardar, cancelar, aGuardar, erro, apagar }: {
         {r('Público', <input className={CAMPO} value={form.publico} onChange={set('publico')} />, true)}
         {r('Notas', <textarea rows={2} className={CAMPO} value={form.notas} onChange={set('notas')} />, true)}
       </div>
-      {erro && <p className="mt-3 text-[13px] text-[#e88a7e]">{erro}</p>}
-      <div className="mt-4 flex items-center gap-3 flex-wrap">
-        <button onClick={guardar} disabled={aGuardar}
-          className="rounded-full bg-[#d8be93] px-5 py-2 text-[12px] font-semibold tracking-[0.16em] uppercase text-[#0b0b0b] disabled:opacity-50">
-          {aGuardar ? 'A guardar…' : 'Guardar'}
-        </button>
-        <button onClick={cancelar} className="text-[12px] tracking-[0.16em] uppercase text-white/45 hover:text-white">Cancelar</button>
-        {apagar && <button onClick={apagar} className="ml-auto text-[11px] tracking-[0.16em] uppercase text-[#e88a7e]/70 hover:text-[#e88a7e]">Apagar do registo</button>}
+      {erro && <p className="an-erro" role="alert">{erro}</p>}
+      <div className="an-botoes">
+        <button type="button" onClick={guardar} disabled={aGuardar} className="cv-btn ouro">{aGuardar ? 'A guardar…' : 'Guardar'}</button>
+        <button type="button" onClick={cancelar} className="cv-btn">Cancelar</button>
+        {apagar && <button type="button" onClick={apagar} className="an-apagar">Apagar do registo</button>}
       </div>
     </div>
   )
