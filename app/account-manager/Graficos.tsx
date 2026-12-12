@@ -13,17 +13,39 @@ export const SERIES = [['atraso', 'Atrasado'], ['semana', 'Até 7 dias'], ['depo
 const euros = (n: number) => `${Math.round(n).toLocaleString('pt-PT', { useGrouping: true })} €`
 const mesCurto = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00Z').toLocaleDateString('pt-PT', { month: 'short' }).replace('.', '')
 
+/* Arco de circunferência em graus (0 = direita, sentido dos ponteiros) */
+const arco = (cx: number, cy: number, r: number, de: number, ate: number) => {
+  const p = (g: number) => `${(cx + r * Math.cos(g * Math.PI / 180)).toFixed(2)} ${(cy + r * Math.sin(g * Math.PI / 180)).toFixed(2)}`
+  return `M${p(de)}A${r} ${r} 0 ${ate - de > 180 ? 1 : 0} 1 ${p(ate)}`
+}
+
 export function Prazos({ titulo, projetos, href }: { titulo: string; projetos: Proj[]; href: string }) {
-  const fases = [...new Set(projetos.map(p => p.fase))].map(fase => {
-    const p = projetos.filter(x => x.fase === fase)
+  const contar = (p: Proj[]) => {
     const atraso = p.filter(atrasado).length
     const semana = p.filter(x => x.dias !== null && x.dias >= 0 && x.dias <= 7).length
-    return { fase, n: p.length, atraso, semana, depois: p.length - atraso - semana }
-  }).sort((a, b) => b.n - a.n)
+    return { n: p.length, atraso, semana, depois: p.length - atraso - semana }
+  }
+  const fases = [...new Set(projetos.map(p => p.fase))].map(fase => ({ fase, ...contar(projetos.filter(x => x.fase === fase)) })).sort((a, b) => b.n - a.n)
   const max = Math.max(1, ...fases.map(f => f.n))
+  const total = contar(projetos)
   return (
     <div className="am-prazos">
-      <Link href={href}><b>{titulo}</b><span>{projetos.length} em aberto</span></Link>
+      <Link href={href}><b>{titulo}</b><span>Abrir</span></Link>
+      <div className="am-aneis">
+        <svg viewBox="0 0 160 160" role="img" aria-label={`${titulo}: ${total.n} em aberto, ${SERIES.map(([k, n]) => `${total[k]} ${n.toLowerCase()}`).join(', ')}`}>
+          {SERIES.map(([k], i) => {
+            const r = 72 - i * 17
+            return (
+              <g key={k} className={k}>
+                <path className="am-fundo" d={arco(80, 80, r, 135, 405)} />
+                {total[k] > 0 && <path className="am-valor" d={arco(80, 80, r, 135, 135 + Math.max(1, total[k] / total.n * 270))} />}
+              </g>
+            )
+          })}
+          <text x="80" y="90" className="am-centro">{total.n}</text>
+        </svg>
+        <dl>{SERIES.map(([k, n]) => <div key={k} className={k}><dt>{n}</dt><dd>{total[k]}</dd></div>)}</dl>
+      </div>
       {fases.map(f => {
         const texto = `${f.fase}: ${plural(f.atraso, 'atrasado', 'atrasados')}, ${f.semana} até 7 dias, ${f.depois} mais tarde ou sem prazo`
         return (
@@ -41,7 +63,9 @@ export function Prazos({ titulo, projetos, href }: { titulo: string; projetos: P
 
 export function Leads({ d }: { d: Dados }) {
   const m = d.graficos.meses, dias = d.graficos.dias14
-  const max = Math.max(1, ...m.map(x => x.entradas))
+  const passo = Math.max(1, Math.ceil(Math.max(1, ...m.map(x => x.entradas)) / 4))
+  const topo = passo * 4
+  const maxDia = Math.max(1, ...dias.map(x => x.n))
   const soma = (v: number[]) => v.reduce((s, n) => s + n, 0)
   const total = soma(m.map(x => x.entradas)), fechadas = soma(m.map(x => x.fechadas))
   return (
@@ -49,25 +73,31 @@ export function Leads({ d }: { d: Dados }) {
       <div className="cv-ph"><h2>Leads, 6 meses</h2><Link href="/crm/stats" className="am-ver">Estatísticas</Link></div>
       <p className="am-leg"><span className="fechou">Fecharam</span><span className="entrou">Não fecharam ou em aberto</span></p>
       <div className="am-meses">
+        <div className="am-eixo" aria-hidden="true">{[4, 3, 2, 1, 0].map(n => <span key={n}>{n * passo}</span>)}</div>
         {m.map(x => {
           const nome = mesCurto(`${x.mes}-15`)
           const texto = `${nome}: entraram ${x.entradas}, fecharam ${x.fechadas}`
           return (
-            <div key={x.mes} data-tip={texto} tabIndex={0} role="img" aria-label={texto}>
-              <b>{x.entradas}</b>
-              <div style={{ height: `${x.entradas / max * 130}px` }}>
-                {x.entradas > x.fechadas && <i style={{ flexGrow: x.entradas - x.fechadas }} />}
-                {x.fechadas > 0 && <i className="f" style={{ flexGrow: x.fechadas }} />}
+            <div key={x.mes} className="am-mes" data-tip={texto} tabIndex={0} role="img" aria-label={texto}>
+              <div className="am-tubo">
+                <div style={{ height: `${x.entradas / topo * 100}%` }}>
+                  <b>{x.entradas}</b>
+                  {x.entradas > x.fechadas && <i style={{ flexGrow: x.entradas - x.fechadas }} />}
+                  {x.fechadas > 0 && <i className="f" style={{ flexGrow: x.fechadas }} />}
+                </div>
               </div>
               <span>{nome}</span>
             </div>
           )
         })}
       </div>
-      <p className="am-pe">
-        Fecharam <b>{fechadas} de {total}</b>{total > 0 && ` (${Math.round(fechadas / total * 100)}%)`}.
-        {' '}Nos últimos 7 dias entraram <b>{soma(dias.slice(-7).map(x => x.n))}</b>, nos 7 anteriores {soma(dias.slice(0, 7).map(x => x.n))}.
-      </p>
+      <p className="am-pe">Fecharam <b>{fechadas} de {total}</b>{total > 0 && ` (${Math.round(fechadas / total * 100)}%)`}.</p>
+      <div className="am-14">
+        <p><span>Entradas por dia, 14 dias</span><small>Últimos 7 dias <b>{soma(dias.slice(-7).map(x => x.n))}</b>, 7 anteriores <b>{soma(dias.slice(0, 7).map(x => x.n))}</b></small></p>
+        <div className="am-pinos" role="img" aria-label={`Leads por dia nos últimos 14 dias: ${dias.map(x => x.n).join(', ')}`}>
+          {dias.map((x, i) => <i key={i} className={x.n ? 'tem' : ''} style={{ height: `${12 + x.n / maxDia * 88}%` }}>{x.n > 0 && <b>{x.n}</b>}</i>)}
+        </div>
+      </div>
     </section>
   )
 }
@@ -78,27 +108,36 @@ export function Objetivos({ d }: { d: Dados }) {
   return (
     <section className="cv-panel">
       <div className="cv-ph"><h2>Objetivos de {ano}</h2></div>
-      {d.objetivos.map(o => {
-        const pct = o.atual === null || !o.target ? null : Math.round(o.atual / o.target * 100)
-        const dinheiro = /fatura/i.test(o.id)
-        const f = (n: number) => dinheiro ? euros(n) : String(Math.round(n))
-        return (
-          <div key={o.id} className="am-obj">
-            <p><span>{o.label}</span><b>{pct === null ? 'Sem dados' : `${pct}%`}</b></p>
-            <div className="am-trilho" role="img" aria-label={`${o.label}: ${pct === null ? 'sem dados' : `${pct}% do objetivo`}. Já passou ${passou}% do ano.`}>
-              <i style={{ width: `${Math.min(100, pct ?? 0)}%` }} /><u style={{ left: `${passou}%` }} />
+      <div className="am-objs">
+        {d.objetivos.map(o => {
+          const pct = o.atual === null || !o.target ? null : Math.round(o.atual / o.target * 100)
+          const cheio = Math.min(100, Math.max(0, pct ?? 0))
+          const dinheiro = /fatura/i.test(o.id)
+          const f = (n: number) => dinheiro ? euros(n) : String(Math.round(n))
+          return (
+            <div key={o.id} className="am-obj">
+              <p><span>{o.label}</span>{pct !== null && <em className={pct >= passou ? 'bom' : ''}>{pct >= 100 ? 'Cumprido' : pct >= passou ? 'No ritmo' : 'Abaixo do ritmo'}</em>}</p>
+              <svg viewBox="0 0 200 116" role="img" aria-label={`${o.label}: ${pct === null ? 'sem dados' : `${pct}% do objetivo`}. Já passou ${passou}% do ano.`}>
+                {Array.from({ length: 41 }, (_, i) => (
+                  <path key={i} className={`am-tique${pct !== null && i * 2.5 <= cheio ? ' on' : ''}`} d="M4 104h6" transform={`rotate(${i * 4.5} 100 104)`} />
+                ))}
+                <path className="am-fundo" d={arco(100, 104, 76, 180, 360)} />
+                {cheio > 0 && <path className="am-valor" d={arco(100, 104, 76, 180, 180 + cheio * 1.8)} />}
+                <path className="am-ano" d="M13 104h22" transform={`rotate(${passou * 1.8} 100 104)`} />
+                <text x="100" y="98" className="am-centro">{pct === null ? 'Sem dados' : `${pct}%`}</text>
+              </svg>
+              {o.atual !== null && <small><b>{f(o.atual)}</b> de {f(o.target)}</small>}
             </div>
-            {o.atual !== null && <small>{f(o.atual)} de {f(o.target)}{dinheiro && ', pela soma dos valores dos eventos do ano'}</small>}
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
       {d.objetivos.length
-        ? <p className="am-pe">O traço claro marca quanto do ano já passou ({passou}%).</p>
+        ? <p className="am-pe">O traço claro marca quanto do ano já passou ({passou}%). A faturação soma os valores dos eventos do ano.</p>
         : <p className="am-vazio">Sem objetivos para este ano.</p>}
       <div className="am-feitos">
-        <div><b>{d.departamentos.fotografia.entregues.length}</b><span>entregas de fotografia em 30 dias</span></div>
-        <div><b>{d.departamentos.video.entregues.length}</b><span>filmes entregues em 30 dias</span></div>
-        <div><b>{d.leads.fechadas.length}</b><span>leads fechadas em 30 dias</span></div>
+        <div><span>Entregas de fotografia</span><b>{d.departamentos.fotografia.entregues.length}</b><small>em 30 dias</small></div>
+        <div><span>Filmes entregues</span><b>{d.departamentos.video.entregues.length}</b><small>em 30 dias</small></div>
+        <div><span>Leads fechadas</span><b>{d.leads.fechadas.length}</b><small>em 30 dias</small></div>
       </div>
     </section>
   )

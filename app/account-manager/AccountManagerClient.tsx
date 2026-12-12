@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import '../crm/crm-vidro.css'
 import './account-manager.css'
-import { Agenda, Editores, Leads, Objetivos, Prazos, SERIES, atrasado, plural, quando } from './Graficos'
+import { Agenda, Editores, Leads, Objetivos, Prazos, atrasado, plural, quando } from './Graficos'
 import FecharDia, { PEDIDO_FECHO } from './FecharDia'
 import Melhoramentos from './Melhoramentos'
 import { NOME_DECISAO, dataLonga, horaPT, sugestoes, topicosDe, type Dados, type Decisao, type Item, type Ordem, type Proj, type Resposta } from './logica'
@@ -367,7 +367,7 @@ export default function AccountManagerClient() {
           <Melhoramentos recarregar={aCarregar} />
 
           <section className="cv-panel am-bloco">
-            <div className="cv-ph"><h2>Prazos por fase</h2><p className="am-leg">{SERIES.map(([k, n]) => <span key={k} className={k}>{n}</span>)}</p></div>
+            <div className="cv-ph"><h2>Prazos por fase</h2><span className="cv-sub">trabalhos em aberto</span></div>
             <div className="am-dois">
               <Prazos titulo="Fotografia" projetos={d.departamentos.fotografia.aFazer} href="/edicao-fotografia" />
               <Prazos titulo="Vídeo" projetos={d.departamentos.video.aFazer} href="/edicao-video" />
