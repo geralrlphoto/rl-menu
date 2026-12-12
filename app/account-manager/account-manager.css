@@ -11,6 +11,12 @@
 .am .am-ver:hover{text-decoration:underline}
 .am .cv-btn:disabled{opacity:.55;cursor:default}
 
+/* atualizar, com a hora por baixo */
+.am .cv-top{margin-bottom:34px}
+.am .am-atualizar{position:relative}
+.am .am-atualizar small{position:absolute;top:calc(100% + 7px);right:0;font-size:12px;white-space:nowrap}
+@media (max-width:640px){.am .am-atualizar small{right:auto;left:2px}}
+
 /* fechar o dia */
 .am .am-fechar.falta{color:#fff;background:#b93430;border-color:#e0685f;animation:am-pisca 1.3s ease-in-out infinite}
 .am .am-fechar.falta:is(:hover,:focus-visible,:disabled){animation:none}
@@ -168,7 +174,6 @@
 .am .am-evento em{font-style:normal;font-size:13px;font-weight:600;color:var(--ouro);white-space:nowrap}
 .am .am-rotina li{display:flex;gap:14px;padding:6px 0;font-size:13.5px;color:rgba(243,237,226,.85)}
 .am .am-rotina span{width:44px;flex-shrink:0;color:var(--ouro);font-variant-numeric:tabular-nums}
-.am .am-hora{margin:18px 4px 0;font-size:12.5px;color:var(--tx2)}
 .am .am-aviso{position:fixed;z-index:40;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:13px 20px;border-radius:16px;font-size:13.5px;font-weight:500;color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);box-shadow:0 14px 40px -10px rgba(0,0,0,.8)}
 
 @media (max-width:1250px){

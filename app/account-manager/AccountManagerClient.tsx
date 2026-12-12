@@ -335,7 +335,10 @@ export default function AccountManagerClient() {
             <div><h1>Account Manager</h1><p>{d ? <b>{dataLonga(d.hoje)}</b> : 'Ponto de situação'}</p></div>
           </div>
           <div className="cv-sp" />
-          <button type="button" onClick={atualizar} disabled={aCarregar} className="cv-btn">{aCarregar ? 'A atualizar…' : 'Atualizar'}</button>
+          <div className="am-atualizar">
+            <button type="button" onClick={atualizar} disabled={aCarregar} className="cv-btn">{aCarregar ? 'A atualizar…' : 'Atualizar'}</button>
+            {d && <small role="status">Atualizado a {horaPT(d.atualizado)}</small>}
+          </div>
           <FecharDia ultimo={fecho} fechar={fecharDia} />
           <a href={CONVERSA} className="cv-btn ouro am-abrir" title="Abre na app Claude deste computador">Abrir a conversa</a>
         </header>
@@ -390,7 +393,6 @@ export default function AccountManagerClient() {
               ))}
             </div>
           </section>
-          <p className="am-hora">Números calculados a {horaPT(d.atualizado)}.</p>
         </>}
       </div>
       {aviso && <p className="am-aviso" role="status">{aviso}</p>}
