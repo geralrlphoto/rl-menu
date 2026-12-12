@@ -9,11 +9,6 @@
 
 import { useEffect, useState } from 'react'
 
-const LI: React.CSSProperties = {
-  display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
-  padding: '8px 12px', border: '1px solid rgba(200,168,102,0.18)', borderRadius: 4,
-}
-
 type Tema = {
   id: string
   tema: string
@@ -70,73 +65,45 @@ export default function TemasFila({ themes }: Props) {
 
   const pendentes = temas.filter(t => t.status === 'pendente')
   const escritos = temas.filter(t => t.status === 'escrito').slice(0, 5)
-  const label = (k: string | null) => (k ? themes.find(t => t.key === k)?.label ?? k : null)
+  const nome = (t: string) => t.charAt(0) + t.slice(1).toLowerCase()
+  const label = (k: string | null) => (k ? nome(themes.find(t => t.key === k)?.label ?? k) : null)
 
   return (
-    <section className="ai-photos-box" style={{ marginBottom: 28 }}>
-      <p className="ai-photos-title">
-        <span className="ai-photos-tag">Temas</span>
-        Temas para escrever
-      </p>
-      <p className="ai-photos-hint">
-        Escolhe os temas e o Claude escreve os artigos. Cada um aparece aqui em baixo como rascunho, já com o código pronto para o site.
-        Para escrever agora, diz <strong>“blog”</strong> no chat do Claude.
-      </p>
+    <section className="cv-panel bl-temas">
+      <div>
+        <h2 className="cv-h2">Temas para escrever</h2>
+        <p className="bl-nota">Escolhe os temas e o Claude escreve os artigos, que aparecem em baixo como rascunho, já com o código para o site. Para escrever agora, diz <b>«blog»</b> no chat do Claude.</p>
+        <form onSubmit={adicionar}>
+          <div className="cv-chips">
+            {themes.map(t => (
+              <button key={t.key} type="button" aria-pressed={categoria === t.key} className={`cv-chip ${categoria === t.key ? 'on' : ''}`}
+                onClick={() => setCategoria(c => (c === t.key ? null : t.key))}>{nome(t.label)}</button>
+            ))}
+          </div>
+          <div className="bl-junta">
+            <input className="bl-campo" aria-label="Tema" value={texto} onChange={e => setTexto(e.target.value)} maxLength={300}
+              placeholder="Escreve um tema, ou escolhe só a categoria" />
+            <button type="submit" className="cv-btn ouro" disabled={busy}>{busy ? 'A guardar…' : 'Adicionar'}</button>
+          </div>
+          {erro && <p className="bl-erro" role="alert">{erro}</p>}
+        </form>
+      </div>
 
-      <form onSubmit={adicionar}>
-        <div className="ai-step-actions" style={{ flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-          {themes.map(t => (
-            <button
-              key={t.key}
-              type="button"
-              className={categoria === t.key ? 'ai-btn-primary' : 'ai-btn-ghost'}
-              onClick={() => setCategoria(c => (c === t.key ? null : t.key))}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div style={{ marginTop: 10, display: 'flex', gap: 8, alignItems: 'stretch' }}>
-          <input
-            className="ai-photo-input"
-            style={{ flex: 1, minWidth: 0 }}
-            value={texto}
-            onChange={e => setTexto(e.target.value)}
-            placeholder="Ex.: porque é que o first look acalma os noivos (ou deixa vazio e escolhe só a categoria)"
-            maxLength={300}
-          />
-          <button type="submit" className="ai-btn-primary" disabled={busy} style={{ flex: '0 0 auto', width: 'auto' }}>
-            {busy ? 'A guardar…' : '+ Adicionar'}
-          </button>
-        </div>
-        {erro && <p className="ai-photos-hint" style={{ color: '#e08a7a', marginTop: 8 }}>{erro}</p>}
-      </form>
-
-      {(pendentes.length > 0 || escritos.length > 0) && (
-        <ul style={{ listStyle: 'none', padding: 0, margin: '16px 0 0', display: 'grid', gap: 6 }}>
-          {pendentes.map(t => (
-            <li key={t.id} style={LI}>
-              <span className="ai-photos-hint" style={{ margin: 0 }}>
-                <span className="ai-photo-cover-tag" style={{ marginRight: 8 }}>Por escrever</span>
-                {label(t.categoria) && <strong style={{ marginRight: 6 }}>{label(t.categoria)} ·</strong>}
-                {t.tema}
-              </span>
-              <button type="button" className="ai-btn-ghost" onClick={() => remover(t.id)} aria-label="Remover tema">✕</button>
-            </li>
-          ))}
-          {escritos.map(t => (
-            <li key={t.id} style={LI}>
-              <span className="ai-photos-hint" style={{ margin: 0 }}>
-                <span style={{ opacity: 0.55 }}>✓ Escrito · {t.tema}</span>
-                {t.artigo?.title && <> → <strong style={{ color: '#d8be93' }}>{t.artigo.title}</strong></>}
-              </span>
-              {t.article_id && (
-                <a href={`#artigo-${t.article_id}`} className="ai-btn-ghost" style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>Abrir artigo ↓</a>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul>
+        {pendentes.map(t => (
+          <li key={t.id}>
+            <span><small className="por">Por escrever{label(t.categoria) && ` · ${label(t.categoria)}`}</small>{t.tema}</span>
+            <button type="button" className="bl-x" onClick={() => remover(t.id)} aria-label="Remover tema">✕</button>
+          </li>
+        ))}
+        {escritos.map(t => (
+          <li key={t.id}>
+            <span><small>Escrito · {t.tema}</small>{t.artigo?.title}</span>
+            {t.article_id && <a href={`#artigo-${t.article_id}`}>Abrir</a>}
+          </li>
+        ))}
+        {temas.length === 0 && <li className="cv-vazio">Sem temas na fila.</li>}
+      </ul>
     </section>
   )
 }

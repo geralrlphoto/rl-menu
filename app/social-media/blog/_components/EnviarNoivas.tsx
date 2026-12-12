@@ -59,11 +59,8 @@ export default function EnviarNoivas({ id, title, subtitle, body, onClose, onEnv
   const proximo = sit ? Math.min(sit.faltam, livresHoje) : 0
 
   return (
-    <div className="ai-photos-box" style={{ marginTop: 14 }}>
-      <p className="ai-photos-title">
-        <span className="ai-photos-tag">Noivas</span>
-        Card para enviar às noivas
-      </p>
+    <div className="ai-photos-box">
+      <h3 className="ai-photos-title">Card para enviar às noivas</h3>
       <p className="ai-photos-hint">
         É isto que as noivas com email no contrato recebem. O botão leva ao artigo no site.
         {sit && <><br />Enviado a <strong>{sit.enviados}</strong> de <strong>{sit.total}</strong> noivas · faltam <strong>{sit.faltam}</strong>.
@@ -74,16 +71,17 @@ export default function EnviarNoivas({ id, title, subtitle, body, onClose, onEnv
         title="Card do email"
         srcDoc={html}
         sandbox=""
-        style={{ width: '100%', height: 720, marginTop: 10, border: '1px solid rgba(200,168,102,0.25)', borderRadius: 4, background: '#0b0b0b' }}
+        className="bl-moldura"
+        style={{ height: 720 }}
       />
       <div className="ai-step-actions" style={{ marginTop: 12, flexWrap: 'wrap' }}>
-        <button type="button" className="ai-btn-ghost" disabled={busy} onClick={() => enviar(true)}>✉ Enviar teste para mim</button>
+        <button type="button" className="cv-btn" disabled={busy} onClick={() => enviar(true)}>Enviar teste para mim</button>
         {sit && sit.faltam > 0 && (
-          <button type="button" className="ai-btn-primary" disabled={busy || !proximo} onClick={() => enviar(false)}>
-            {proximo ? `✉ Enviar a ${proximo} noivas hoje` : 'Próximo lote amanhã'}
+          <button type="button" className="cv-btn ouro" disabled={busy || !proximo} onClick={() => enviar(false)}>
+            {proximo ? `Enviar a ${proximo} noivas hoje` : 'Próximo lote amanhã'}
           </button>
         )}
-        <button type="button" className="ai-btn-ghost" onClick={onClose}>Fechar</button>
+        <button type="button" className="cv-btn" onClick={onClose}>Fechar</button>
       </div>
       {estado && <p className="ai-photos-hint" style={{ marginTop: 10 }}>{estado}</p>}
     </div>

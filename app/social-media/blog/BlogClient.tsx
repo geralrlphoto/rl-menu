@@ -15,6 +15,7 @@
    7. Parseia → guarda como rascunho na DB
    ============================================================ */
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { DEFAULT_SYSTEM_PROMPT, TOPICS_USER_PROMPT, ARTICLE_USER_PROMPT_TEMPLATE } from './_data/system-prompt'
 import { DEFAULT_VIDEO_SYSTEM_PROMPT } from './_data/video-prompt'
@@ -92,10 +93,19 @@ const THEMES: Array<{ key: string; label: string; desc: string }> = [
   },
 ]
 
+const CATEGORIAS: Record<string, string> = {
+  logistica: 'Logística', preparacao: 'Preparação', video: 'Vídeo', inspiracao: 'Inspiração',
+  'pre-wedding': 'Pré-wedding', 'pos-casamento': 'Pós-casamento',
+}
+const nomeTema = (t: string) => t.charAt(0) + t.slice(1).toLowerCase()
+const nomeCategoria = (c: string) => CATEGORIAS[c] ?? nomeTema(c.charAt(0).toUpperCase() + c.slice(1).replace(/-/g, ' '))
+
 export default function BlogClient() {
   const [articles, setArticles] = useState<Article[]>([])
   const [showAgent, setShowAgent] = useState(false)
   const [setupHint, setSetupHint] = useState<string | null>(null)
+  const [carregado, setCarregado] = useState(false)
+  const [filtro, setFiltro] = useState<Article['status'] | null>(null)
 
   async function loadArticles() {
     try {
@@ -104,56 +114,58 @@ export default function BlogClient() {
       setArticles(Array.isArray(d?.articles) ? d.articles : [])
       if (d?.setup) setSetupHint(d.setup)
     } catch {/* ignore */}
+    setCarregado(true)
   }
 
   useEffect(() => { loadArticles() }, [])
 
+  // "Abrir artigo" na caixa de temas: mostra todos, para o artigo estar sempre na lista
+  useEffect(() => {
+    const mostrar = () => { if (window.location.hash.startsWith('#artigo-')) setFiltro(null) }
+    window.addEventListener('hashchange', mostrar)
+    return () => window.removeEventListener('hashchange', mostrar)
+  }, [])
+
+  const rascunhos = articles.filter(a => a.status === 'draft').length
+  const lista = articles.filter(a => !filtro || a.status === filtro)
+
   return (
     <>
-      {/* Botão flutuante do agente */}
-      <button
-        type="button"
-        className="ai-fab"
-        onClick={() => setShowAgent(true)}
-        title="Pedir conteúdo ao Claude (grátis)"
-        aria-label="Abrir agente IA"
-      >
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 22a8 8 0 0 1 16 0" />
-        </svg>
-        <span className="ai-fab-pulse" aria-hidden="true" />
-      </button>
+      <header className="cv-top">
+        <div className="cv-brand">
+          <span className="cv-logo">✎</span>
+          <div>
+            <h1>Blog</h1>
+            <p>Artigo · Instagram · <b>Facebook</b></p>
+          </div>
+        </div>
+        <div className="cv-sp" />
+        <Link href="/social-media/blog/subscritores" className="cv-btn">Subscritores</Link>
+        <button type="button" className="cv-btn ouro" onClick={() => setShowAgent(true)}>Pedir ao Claude</button>
+      </header>
 
       {/* Fila de temas: o Rui escolhe, o Claude escreve */}
       <TemasFila themes={THEMES} />
 
-      {/* Lista de artigos guardados OU empty state */}
-      {articles.length > 0 ? (
-        <section className="blg-list">
-          {articles.map((a, i) => (
-            <SavedArticleCard key={a.id} article={a} idx={i + 1} onChange={loadArticles} />
-          ))}
+      <div className="bl-cab">
+        <h2 className="cv-h2">Artigos</h2>
+        {articles.length > 0 && (
+          <div className="cv-chips" role="group" aria-label="Filtrar artigos">
+            {([[null, 'Todos', articles.length], ['draft', 'Rascunhos', rascunhos], ['used', 'Utilizados', articles.length - rascunhos]] as const).map(([k, t, n]) =>
+              <button key={t} type="button" aria-pressed={filtro === k} className={`cv-chip ${filtro === k ? 'on' : ''}`} onClick={() => setFiltro(k)}>{t} <b>{n}</b></button>)}
+          </div>
+        )}
+      </div>
+
+      {lista.length > 0 ? (
+        <section className="bl-lista">
+          {lista.map(a => <SavedArticleCard key={a.id} article={a} onChange={loadArticles} />)}
         </section>
       ) : (
-        <section className="blg-empty">
-          <div className="blg-empty-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-              <line x1="9" y1="9" x2="16" y2="9" />
-              <line x1="9" y1="13" x2="16" y2="13" />
-            </svg>
-          </div>
-          <p className="blg-empty-tag">Sem artigos ainda</p>
-          <p className="blg-empty-text">
-            Clica no <strong>boneco dourado</strong> no canto inferior direito.
-            O sistema gera-te um prompt para pedires ao Claude no chat
-            &mdash; copias, colas, ele responde, tu colas a resposta de volta
-            e guarda-se aqui. Tudo de graça.
-          </p>
-          {setupHint && <p className="blg-empty-text" style={{ opacity: 0.6 }}>{setupHint}</p>}
-        </section>
+        <p className="cv-panel cv-vazio">
+          {!carregado ? 'A carregar…' : articles.length > 0 ? 'Não há artigos neste filtro.' : 'Ainda não há artigos. Escolhe um tema em cima ou carrega em "Pedir ao Claude".'}
+          {setupHint && <><br />{setupHint}</>}
+        </p>
       )}
 
       {/* Modal */}
@@ -270,7 +282,7 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
     )
     if (repeated.length) {
       setTopicsErr(
-        `⚠ ${repeated.length} ${repeated.length === 1 ? 'tema repete' : 'temas repetem'} o histórico. ` +
+        `${repeated.length} ${repeated.length === 1 ? 'tema repete' : 'temas repetem'} o histórico. ` +
         `Tens duas opções: continuar mesmo assim (escolhes um dos outros) ou voltar atrás e pedir novamente ao Claude.`,
       )
     }
@@ -308,7 +320,7 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
           (r.status === 404 ? 'Endpoint não encontrado' : `Falha (${r.status})`)
         setSaveErr(
           /relation .* does not exist|blog_articles/i.test(String(msg))
-            ? 'A tabela blog_articles ainda não existe no Supabase. Vai ao SQL Editor e corre o script (na página inicial, debaixo do empty state).'
+            ? 'A tabela blog_articles ainda não existe no Supabase. Vai ao SQL Editor e corre o script (na página inicial, debaixo da lista de artigos).'
             : `Erro ao guardar: ${msg}`,
         )
         setSaving(false)
@@ -357,11 +369,11 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
 
   return (
     <div className="ai-backdrop" onClick={onClose}>
-      <div className="ai-modal" onClick={e => e.stopPropagation()}>
+      <div className="ai-modal" role="dialog" aria-modal="true" aria-label="Pedir ao Claude" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="ai-header">
           <div>
-            <p className="ai-eyebrow">Agente · Conteúdo Blog (grátis)</p>
+            <p className="ai-eyebrow">Sem custos, pelo chat do Claude</p>
             <h2 className="ai-title">Pedir ao Claude</h2>
           </div>
           <button type="button" className="ai-close" onClick={onClose} aria-label="Fechar">
@@ -374,18 +386,18 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
         {/* Como funciona (sempre visível no topo) */}
         <div className="ai-section">
           <button type="button" onClick={() => setShowHowItWorks(s => !s)} className="ai-row-btn">
-            <span className="ai-row-label">💡 Como funciona (modo grátis)</span>
-            <span className="ai-row-meta">{showHowItWorks ? '▾ Esconder' : '▸ Ver'}</span>
+            <span className="ai-row-label">Como funciona</span>
+            <span className="ai-row-meta">{showHowItWorks ? 'Esconder' : 'Ver'}</span>
           </button>
           {showHowItWorks && (
             <div className="ai-howto">
-              <p><strong>1.</strong> Click em <em>"Gerar prompt para 3 ideias"</em> &mdash; aparece um texto pronto a copiar.</p>
+              <p><strong>1.</strong> Carrega em <em>"Gerar prompt para 3 ideias"</em>. Aparece um texto pronto a copiar.</p>
               <p><strong>2.</strong> Cola esse texto na nossa conversa de chat com o Claude.</p>
               <p><strong>3.</strong> O Claude responde com 3 ideias em JSON.</p>
-              <p><strong>4.</strong> Copia a resposta dele e cola no campo abaixo. Click "Processar".</p>
+              <p><strong>4.</strong> Copia a resposta dele e cola no campo abaixo. Carrega em "Processar".</p>
               <p><strong>5.</strong> Aparecem 3 cartões. Escolhes um.</p>
-              <p><strong>6.</strong> Repetes o mesmo para o artigo completo. Click "Guardar" → entra na lista.</p>
-              <p className="ai-howto-note">💰 Zero custos. O Claude do chat é o mesmo que escreve.</p>
+              <p><strong>6.</strong> Repetes o mesmo para o artigo completo. Carrega em "Guardar" e entra na lista.</p>
+              <p className="ai-howto-note">Não tem custos. O Claude do chat é o mesmo que escreve.</p>
             </div>
           )}
         </div>
@@ -393,15 +405,15 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
         {/* Prompt do sistema editável */}
         <div className="ai-section">
           <button type="button" onClick={() => setShowPrompt(p => !p)} className="ai-row-btn">
-            <span className="ai-row-label">Prompt do sistema (regras do agente)</span>
-            <span className="ai-row-meta">{showPrompt ? '▾ Esconder' : '▸ Ver / Editar'}</span>
+            <span className="ai-row-label">Regras de escrita (prompt do sistema)</span>
+            <span className="ai-row-meta">{showPrompt ? 'Esconder' : 'Ver e editar'}</span>
           </button>
           {showPrompt && (
             <div className="ai-prompt-edit">
               <textarea value={systemPrompt} onChange={e => setSystemPrompt(e.target.value)} rows={14} className="ai-textarea" />
               <div className="ai-prompt-actions">
-                <button type="button" className="ai-btn-ghost" onClick={resetPrompt}>↻ Reset</button>
-                <button type="button" className="ai-btn-ghost" onClick={savePromptLocally}>✓ Guardar localmente</button>
+                <button type="button" className="cv-btn" onClick={resetPrompt}>Repor o original</button>
+                <button type="button" className="cv-btn" onClick={savePromptLocally}>Guardar neste computador</button>
               </div>
             </div>
           )}
@@ -411,7 +423,7 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
         {step === 'idle' && (
           <div className="ai-section">
             <p className="ai-section-label" style={{ marginBottom: 12 }}>
-              Tema (opcional — afina as 3 ideias)
+              Tema (opcional, afina as 3 ideias)
             </p>
             <div className="ai-themes-row">
               {THEMES.map((t) => {
@@ -420,11 +432,11 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
                   <button
                     key={t.key}
                     type="button"
-                    className={`ai-theme-pill ${on ? 'is-on' : ''}`}
+                    className={`cv-chip ${on ? 'on' : ''}`}
                     onClick={() => setSelectedTheme(on ? null : t.key)}
                     title={t.desc}
                   >
-                    {t.label}
+                    {nomeTema(t.label)}
                   </button>
                 )
               })}
@@ -432,15 +444,15 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
             {selectedTheme && (
               <p className="ai-photos-hint" style={{ marginTop: 8 }}>
                 {usingVideoPrompt ? (
-                  <>🎬 Tema VÍDEO seleccionado — vai usar o <strong>prompt dedicado de vídeo</strong> (regras específicas RL Photo Video).</>
+                  <>Tema Vídeo selecionado: vai usar o <strong>prompt dedicado de vídeo</strong> (regras específicas RL Photo Video).</>
                 ) : (
-                  <>As 3 ideias vão focar-se exclusivamente em <strong>{themeObj?.label}</strong>.</>
+                  <>As 3 ideias vão focar-se exclusivamente em <strong>{themeObj && nomeTema(themeObj.label)}</strong>.</>
                 )}
               </p>
             )}
             {usedTitles.length > 0 && (
               <p className="ai-photos-hint" style={{ marginTop: 8 }}>
-                📚 <strong>{usedTitles.length}</strong> {usedTitles.length === 1 ? 'tema' : 'temas'} no histórico — o prompt instrui o Claude a não os repetir nem reformular.
+                <strong>{usedTitles.length}</strong> {usedTitles.length === 1 ? 'tema' : 'temas'} no histórico. O prompt pede ao Claude para não os repetir nem reformular.
               </p>
             )}
 
@@ -450,17 +462,17 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
               <button
                 type="button"
                 onClick={() => setShowVideoPromptUI(s => !s)}
-                className={`ai-row-btn ${usingVideoPrompt ? 'ai-row-btn--video-active' : ''}`}
+                className="ai-row-btn"
               >
                 <span className="ai-row-label">
-                  📹 Prompt Vídeo {usingVideoPrompt && <span style={{ color: 'var(--gold, #c8a866)', marginLeft: 6 }}>· ACTIVO</span>}
+                  Prompt de vídeo {usingVideoPrompt && <span className="ai-ativo">· ativo</span>}
                 </span>
-                <span className="ai-row-meta">{showVideoPromptUI ? '▾ Esconder' : '▸ Ver / Editar'}</span>
+                <span className="ai-row-meta">{showVideoPromptUI ? 'Esconder' : 'Ver e editar'}</span>
               </button>
               {showVideoPromptUI && (
                 <div className="ai-prompt-edit">
                   <p className="ai-photos-hint" style={{ marginBottom: 8 }}>
-                    Este prompt é usado quando a pill <strong>VÍDEO</strong> está seleccionada.
+                    Este prompt é usado quando o tema <strong>Vídeo</strong> está selecionado.
                     Editas, guardas localmente, e o agente passa a usar a tua versão.
                   </p>
                   <textarea
@@ -470,8 +482,8 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
                     className="ai-textarea"
                   />
                   <div className="ai-prompt-actions">
-                    <button type="button" className="ai-btn-ghost" onClick={resetVideoPrompt}>↻ Reset ao default</button>
-                    <button type="button" className="ai-btn-ghost" onClick={saveVideoPromptLocally}>✓ Guardar localmente</button>
+                    <button type="button" className="cv-btn" onClick={resetVideoPrompt}>Repor o original</button>
+                    <button type="button" className="cv-btn" onClick={saveVideoPromptLocally}>Guardar neste computador</button>
                   </div>
                 </div>
               )}
@@ -480,10 +492,10 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
             <button
               type="button"
               onClick={() => setStep('topics-ask')}
-              className="ai-btn-primary"
+              className="cv-btn ouro"
               style={{ marginTop: 14 }}
             >
-              ✨ Gerar prompt para 3 ideias
+              Gerar prompt para 3 ideias
             </button>
           </div>
         )}
@@ -494,8 +506,8 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
             <p className="ai-section-label">Passo 1 · Copia este prompt e cola no chat</p>
             <textarea readOnly className="ai-textarea ai-prompt-show" value={topicsFullPrompt} rows={8} onFocus={e => e.currentTarget.select()} />
             <div className="ai-step-actions">
-              <button type="button" className="ai-btn-ghost" onClick={() => copy(topicsFullPrompt)}>📋 Copiar prompt</button>
-              <button type="button" className="ai-btn-primary" onClick={() => setStep('topics-paste')}>Já pedi → Próximo</button>
+              <button type="button" className="cv-btn" onClick={() => copy(topicsFullPrompt)}>Copiar prompt</button>
+              <button type="button" className="cv-btn ouro" onClick={() => setStep('topics-paste')}>Já pedi → Próximo</button>
             </div>
           </div>
         )}
@@ -511,10 +523,10 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
               onChange={e => setTopicsPaste(e.target.value)}
               placeholder={`{\n  "topics": [\n    { "title": "...", "angle": "...", "category": "fotografia", "readingMin": 4 },\n    ...\n  ]\n}`}
             />
-            {topicsErr && <div className="ai-error">⚠ {topicsErr}</div>}
+            {topicsErr && <div className="ai-error">{topicsErr}</div>}
             <div className="ai-step-actions">
-              <button type="button" className="ai-btn-ghost" onClick={() => setStep('topics-ask')}>‹ Voltar</button>
-              <button type="button" className="ai-btn-primary" onClick={parseTopics} disabled={!topicsPaste.trim()}>Processar →</button>
+              <button type="button" className="cv-btn" onClick={() => setStep('topics-ask')}>‹ Voltar</button>
+              <button type="button" className="cv-btn ouro" onClick={parseTopics} disabled={!topicsPaste.trim()}>Processar →</button>
             </div>
           </div>
         )}
@@ -528,7 +540,7 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
                 <button key={i} type="button" onClick={() => { setChosen(t); setStep('article-ask') }} className="ai-topic">
                   <span className="ai-topic-num">{String(i + 1).padStart(2, '0')}</span>
                   <span className="ai-topic-body">
-                    <span className="ai-topic-meta">{t.category} · {t.readingMin} min</span>
+                    <span className="ai-topic-meta">{nomeCategoria(t.category)} · {t.readingMin} min</span>
                     <span className="ai-topic-title">{t.title}</span>
                     <span className="ai-topic-angle">{t.angle}</span>
                   </span>
@@ -537,10 +549,10 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
               ))}
             </div>
             <div className="ai-step-actions">
-              <button type="button" className="ai-btn-ghost" onClick={() => setStep('topics-paste')}>‹ Voltar a colar</button>
+              <button type="button" className="cv-btn" onClick={() => setStep('topics-paste')}>‹ Voltar a colar</button>
               <button
                 type="button"
-                className="ai-btn-primary"
+                className="cv-btn ouro"
                 onClick={() => {
                   setTopics([])
                   setTopicsPaste('')
@@ -548,9 +560,9 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
                   setStep('topics-ask')
                 }}
               >
-                ✨ Outros 3 Temas
+                Outros 3 temas
               </button>
-              <button type="button" className="ai-btn-ghost" onClick={startOver}>↻ Recomeçar</button>
+              <button type="button" className="cv-btn" onClick={startOver}>Recomeçar</button>
             </div>
           </div>
         )}
@@ -560,15 +572,15 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
           <div className="ai-section">
             <p className="ai-section-label">Passo 4 · Tema escolhido</p>
             <div className="ai-chosen">
-              <p className="ai-chosen-meta">{chosen.category} · {chosen.readingMin} min</p>
+              <p className="ai-chosen-meta">{nomeCategoria(chosen.category)} · {chosen.readingMin} min</p>
               <p className="ai-chosen-title">{chosen.title}</p>
             </div>
             <p className="ai-section-label" style={{ marginTop: 18 }}>Copia este prompt e cola no chat</p>
             <textarea readOnly className="ai-textarea ai-prompt-show" value={articleFullPrompt} rows={8} onFocus={e => e.currentTarget.select()} />
             <div className="ai-step-actions">
-              <button type="button" className="ai-btn-ghost" onClick={() => setStep('topics-list')}>‹ Outra escolha</button>
-              <button type="button" className="ai-btn-ghost" onClick={() => copy(articleFullPrompt)}>📋 Copiar prompt</button>
-              <button type="button" className="ai-btn-primary" onClick={() => setStep('article-paste')}>Já pedi → Próximo</button>
+              <button type="button" className="cv-btn" onClick={() => setStep('topics-list')}>‹ Outra escolha</button>
+              <button type="button" className="cv-btn" onClick={() => copy(articleFullPrompt)}>Copiar prompt</button>
+              <button type="button" className="cv-btn ouro" onClick={() => setStep('article-paste')}>Já pedi → Próximo</button>
             </div>
           </div>
         )}
@@ -584,10 +596,10 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
               onChange={e => setArticlePaste(e.target.value)}
               placeholder='{ "title": "...", "body": "...", "seoKeywords": "...", "instagramFeed": { "caption": "...", "hashtags": "..." }, ... }'
             />
-            {articleErr && <div className="ai-error">⚠ {articleErr}</div>}
+            {articleErr && <div className="ai-error">{articleErr}</div>}
             <div className="ai-step-actions">
-              <button type="button" className="ai-btn-ghost" onClick={() => setStep('article-ask')}>‹ Voltar</button>
-              <button type="button" className="ai-btn-primary" onClick={parseArticle} disabled={!articlePaste.trim()}>Processar →</button>
+              <button type="button" className="cv-btn" onClick={() => setStep('article-ask')}>‹ Voltar</button>
+              <button type="button" className="cv-btn ouro" onClick={parseArticle} disabled={!articlePaste.trim()}>Processar →</button>
             </div>
           </div>
         )}
@@ -596,21 +608,21 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
         {step === 'article-view' && article && (
           <div className="ai-section ai-article">
             <div className="ai-tabs">
-              <button type="button" onClick={() => setView('article')} className={`ai-tab ${view === 'article' ? 'is-on' : ''}`}>Artigo</button>
-              <button type="button" onClick={() => setView('instagram')} className={`ai-tab ${view === 'instagram' ? 'is-on' : ''}`}>Instagram</button>
-              <button type="button" onClick={() => setView('facebook')} className={`ai-tab ${view === 'facebook' ? 'is-on' : ''}`}>Facebook</button>
+              <button type="button" onClick={() => setView('article')} className={`cv-chip ${view === 'article' ? 'on' : ''}`}>Artigo</button>
+              <button type="button" onClick={() => setView('instagram')} className={`cv-chip ${view === 'instagram' ? 'on' : ''}`}>Instagram</button>
+              <button type="button" onClick={() => setView('facebook')} className={`cv-chip ${view === 'facebook' ? 'on' : ''}`}>Facebook</button>
             </div>
 
             {view === 'article' && (
               <div className="ai-article-view">
-                <p className="ai-article-meta">{chosen?.category} · {chosen?.readingMin} min</p>
+                <p className="ai-article-meta">{chosen && nomeCategoria(chosen.category)} · {chosen?.readingMin} min</p>
                 <h3 className="ai-article-title">{article.title}</h3>
                 {article.subtitle && <p className="ai-article-subtitle">{article.subtitle}</p>}
                 <div className="ai-article-body">
                   <BodyRenderer body={article.body} />
                 </div>
                 <p className="ai-article-seo"><strong>SEO:</strong> {article.seoKeywords}</p>
-                <button type="button" className="ai-btn-ghost" onClick={() => copy(article.body)}>Copiar texto do artigo</button>
+                <button type="button" className="cv-btn" onClick={() => copy(article.body)}>Copiar texto do artigo</button>
 
                 <CodigoSite
                   title={article.title}
@@ -626,10 +638,10 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
               <div className="ai-social-view">
                 <p className="ai-social-label">Caption do Feed</p>
                 <pre className="ai-social-text">{article.instagramFeed?.caption}</pre>
-                <button type="button" className="ai-btn-ghost" onClick={() => copy(article.instagramFeed?.caption ?? '')}>Copiar caption</button>
+                <button type="button" className="cv-btn" onClick={() => copy(article.instagramFeed?.caption ?? '')}>Copiar caption</button>
                 <p className="ai-social-label">Hashtags</p>
                 <pre className="ai-social-text">{article.instagramFeed?.hashtags}</pre>
-                <button type="button" className="ai-btn-ghost" onClick={() => copy(article.instagramFeed?.hashtags ?? '')}>Copiar hashtags</button>
+                <button type="button" className="cv-btn" onClick={() => copy(article.instagramFeed?.hashtags ?? '')}>Copiar hashtags</button>
                 <p className="ai-social-label">Stories ({article.instagramStories?.length ?? 0})</p>
                 <ol className="ai-stories">
                   {(article.instagramStories ?? []).map((s, i) => (
@@ -643,27 +655,27 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
               <div className="ai-social-view">
                 <p className="ai-social-label">Post Facebook</p>
                 <pre className="ai-social-text">{article.facebookPost}</pre>
-                <button type="button" className="ai-btn-ghost" onClick={() => copy(article.facebookPost ?? '')}>Copiar post</button>
+                <button type="button" className="cv-btn" onClick={() => copy(article.facebookPost ?? '')}>Copiar post</button>
               </div>
             )}
 
             <div className="ai-foot ai-foot-3">
-              <button type="button" className="ai-btn-ghost" onClick={copyAll}>Copiar tudo</button>
+              <button type="button" className="cv-btn" onClick={copyAll}>Copiar tudo</button>
               <button
                 type="button"
                 onClick={() => saveArticle(false)}
                 disabled={saving || !!savedAs}
-                className="ai-btn-ghost"
+                className="cv-btn"
               >
-                {savedAs === 'draft' ? '✓ Em Rascunho' : saving && !savedAs ? 'A guardar…' : '✓ Guardar como Rascunho'}
+                {savedAs === 'draft' ? '✓ Em rascunho' : saving && !savedAs ? 'A guardar…' : 'Guardar como rascunho'}
               </button>
               <button
                 type="button"
                 onClick={() => saveArticle(true)}
                 disabled={saving || !!savedAs}
-                className="ai-btn-primary ai-btn-used"
+                className="cv-btn ouro"
               >
-                {savedAs === 'used' ? '★ Tema no Histórico' : saving && !savedAs ? 'A guardar…' : '★ Tema Usado'}
+                {savedAs === 'used' ? '✓ Tema no histórico' : saving && !savedAs ? 'A guardar…' : 'Guardar como usado'}
               </button>
             </div>
             {savedAs && (
@@ -673,7 +685,7 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
                     ? '✓ Este tema entrou no histórico. O Claude não o vai sugerir novamente.'
                     : '✓ Guardado como rascunho. Já consta no histórico para não ser repetido.'}
                 </p>
-                <button type="button" className="ai-btn-ghost" onClick={startOver}>↻ Gerar outro</button>
+                <button type="button" className="cv-btn" onClick={startOver}>Gerar outro</button>
               </div>
             )}
           </div>
@@ -686,17 +698,21 @@ function AgentModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
 /* ============================================================
    Card de artigo guardado (mantido igual ao anterior)
    ============================================================ */
-function SavedArticleCard({ article, idx, onChange }: { article: Article; idx: number; onChange: () => void }) {
+function SavedArticleCard({ article, onChange }: { article: Article; onChange: () => void }) {
   const [open, setOpen] = useState(false)
+  const [visto, setVisto] = useState(false)   // o conteúdo só se monta à primeira abertura e depois fica
+  const [copiado, setCopiado] = useState('')
   const [busy, setBusy] = useState(false)
   const [noivas, setNoivas] = useState(false)
 
-  // "Abrir artigo ↓" na caixa de temas: #artigo-<id> abre e mostra este artigo
+  useEffect(() => { if (open) setVisto(true) }, [open])
+
+  // "Abrir artigo" na caixa de temas: #artigo-<id> abre e mostra este artigo
   useEffect(() => {
     function verHash() {
       if (window.location.hash === `#artigo-${article.id}`) {
         setOpen(true)
-        setTimeout(() => document.getElementById(`artigo-${article.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+        setTimeout(() => document.getElementById(`artigo-${article.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300)
       }
     }
     verHash()
@@ -725,55 +741,38 @@ function SavedArticleCard({ article, idx, onChange }: { article: Article; idx: n
     } catch {/* */}
     setBusy(false)
   }
-  function copyText(t: string) { navigator.clipboard?.writeText(t).catch(() => {}) }
+  function copyText(nome: string, t: string) {
+    navigator.clipboard?.writeText(t).then(() => { setCopiado(nome); setTimeout(() => setCopiado(''), 1800) }).catch(() => {})
+  }
+  const copias = [
+    ['Título', article.title], ['Texto', article.body],
+    ['Instagram', article.instagram_feed?.caption], ['Facebook', article.facebook_post],
+  ].filter((x): x is [string, string] => !!x[1])
 
   const isUsed = article.status === 'used'
 
   return (
-    <article id={`artigo-${article.id}`} className={`blg-card ${isUsed ? 'is-used' : ''}`} style={{ scrollMarginTop: 80 }}>
-      <button type="button" className="blg-head" onClick={() => setOpen(o => !o)}>
-        <span className="blg-num">{String(idx).padStart(2, '0')}</span>
-        <div className="blg-head-body">
-          <p className="blg-meta">
-            <span className={`blg-status blg-status--${article.status}`}>
-              {isUsed ? '✓ Utilizado' : '○ Rascunho'}
-            </span>
-            <span className="blg-dot">·</span>
-            {article.category && <span className="blg-cat">{article.category.replace(/-/g, ' ')}</span>}
-            {article.reading_min && <><span className="blg-dot">·</span><span className="blg-read">{article.reading_min} min</span></>}
-          </p>
-          <h2 className="blg-title">{article.title}</h2>
-          {article.subtitle && <p className="blg-subtitle">{article.subtitle}</p>}
-        </div>
-        <span className={`blg-chev ${open ? 'is-open' : ''}`}>›</span>
+    <article id={`artigo-${article.id}`} className={`cv-panel bl-art ${isUsed ? 'usado' : ''} ${open ? 'aberto' : ''}`}>
+      <button type="button" className="bl-linha" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+        <span className="bl-tit">
+          <small>{[article.category && nomeCategoria(article.category), article.reading_min && `${article.reading_min} min de leitura`].filter(Boolean).join(' · ')}</small>
+          <b>{article.title}</b>
+          {article.subtitle && <span>{article.subtitle}</span>}
+        </span>
+        <span className={`bl-est ${isUsed ? 'ok' : ''}`}>{isUsed ? 'Utilizado' : 'Rascunho'}</span>
+        <i aria-hidden>→</i>
       </button>
 
-      <div className={`blg-panel ${open ? 'is-open' : ''}`}>
-        <div className="blg-panel-in">
-          <div className="blg-actions">
-            <button type="button" className="blg-btn" onClick={(e) => { e.stopPropagation(); copyText(article.title) }}>Copiar título</button>
-            <button type="button" className="blg-btn" onClick={(e) => { e.stopPropagation(); copyText(article.body) }}>Copiar texto</button>
-            {article.instagram_feed?.caption && (
-              <button type="button" className="blg-btn" onClick={(e) => { e.stopPropagation(); copyText(article.instagram_feed!.caption!) }}>Copiar Instagram</button>
-            )}
-            {article.facebook_post && (
-              <button type="button" className="blg-btn" onClick={(e) => { e.stopPropagation(); copyText(article.facebook_post!) }}>Copiar Facebook</button>
-            )}
-            <button type="button" className="blg-btn blg-btn--primary" onClick={(e) => { e.stopPropagation(); setNoivas(n => !n) }}>
-              ✉ Enviar às noivas
-            </button>
-            {!isUsed ? (
-              <button type="button" className="blg-btn blg-btn--primary" disabled={busy} onClick={(e) => { e.stopPropagation(); setStatus('used') }}>
-                ✓ Marcar como Utilizado
-              </button>
-            ) : (
-              <button type="button" className="blg-btn" disabled={busy} onClick={(e) => { e.stopPropagation(); setStatus('draft') }}>
-                ↻ Voltar a Rascunho
-              </button>
-            )}
-            <button type="button" className="blg-btn blg-btn--danger" disabled={busy} onClick={(e) => { e.stopPropagation(); remove() }}>
-              ✕ Eliminar
-            </button>
+      {(open || visto) && (
+        <div className="bl-dentro" hidden={!open}>
+          <div className="bl-acoes">
+            <button type="button" className="cv-btn ouro" onClick={() => setNoivas(n => !n)}>Enviar às noivas</button>
+            <button type="button" className="cv-btn" disabled={busy} onClick={() => setStatus(isUsed ? 'draft' : 'used')}>{isUsed ? 'Voltar a rascunho' : 'Marcar como utilizado'}</button>
+            <button type="button" className="bl-apagar" disabled={busy} onClick={remove}>Eliminar</button>
+          </div>
+          <div className="cv-chips bl-copias">
+            <span>Copiar</span>
+            {copias.map(([n, t]) => <button key={n} type="button" className={`cv-chip ${copiado === n ? 'on' : ''}`} onClick={() => copyText(n, t)}>{copiado === n ? 'Copiado ✓' : n}</button>)}
           </div>
 
           {noivas && (
@@ -788,37 +787,22 @@ function SavedArticleCard({ article, idx, onChange }: { article: Article; idx: n
             readingMin={article.reading_min}
           />
 
-          <div className="blg-body">
-            <BodyRenderer body={article.body} />
-          </div>
-
-          {(article.instagram_feed?.caption || article.facebook_post) && (
-            <div className="blg-social">
+          <div className="bl-cols">
+            <div className="bl-texto"><BodyRenderer body={article.body} /></div>
+            <aside>
               {article.instagram_feed?.caption && (
-                <div>
-                  <p className="blg-social-label">Instagram (Feed)</p>
-                  <pre className="blg-social-text">{article.instagram_feed.caption}</pre>
-                  {article.instagram_feed.hashtags && (
-                    <p className="blg-social-hashtags">{article.instagram_feed.hashtags}</p>
-                  )}
+                <div className="cv-tile">
+                  <h4>Instagram</h4>
+                  <pre>{article.instagram_feed.caption}</pre>
+                  {article.instagram_feed.hashtags && <p className="bl-tags">{article.instagram_feed.hashtags}</p>}
                 </div>
               )}
-              {article.facebook_post && (
-                <div>
-                  <p className="blg-social-label">Facebook</p>
-                  <pre className="blg-social-text">{article.facebook_post}</pre>
-                </div>
-              )}
-            </div>
-          )}
-
-          {article.seo_keywords && (
-            <div className="blg-foot">
-              <p className="blg-keywords"><span>SEO ·</span> {article.seo_keywords}</p>
-            </div>
-          )}
+              {article.facebook_post && <div className="cv-tile"><h4>Facebook</h4><pre>{article.facebook_post}</pre></div>}
+              {article.seo_keywords && <div className="cv-tile"><h4>Palavras-chave (SEO)</h4><pre>{article.seo_keywords}</pre></div>}
+            </aside>
+          </div>
         </div>
-      </div>
+      )}
     </article>
   )
 }
@@ -877,7 +861,7 @@ function BodyRenderer({ body }: { body: string }) {
                   <circle cx="12" cy="13" r="4" />
                 </svg>
               </span>
-              <span className="blg-photo-meta">{photo.kind}</span>
+              <span className="blg-photo-meta">{nomeTema(photo.kind.toUpperCase()).replace(/-/g, ' ')}</span>
               <span className="blg-photo-desc">{photo.desc}</span>
             </div>
           )

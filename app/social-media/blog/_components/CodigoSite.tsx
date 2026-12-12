@@ -63,30 +63,27 @@ export default function CodigoSite({ title, subtitle, body, category, readingMin
 
   return (
     <div className="ai-photos-box">
-      <p className="ai-photos-title">
-        <span className="ai-photos-tag">Site</span>
-        Código pronto para o blog
-      </p>
+      <h3 className="ai-photos-title">Código pronto para o site</h3>
       <p className="ai-photos-hint">
         É só copiar e colar num elemento de código na Hostinger. Post n.º <strong>{num}</strong>, com fotos do site já escolhidas.
       </p>
 
       <div className="ai-step-actions" style={{ marginTop: 12, flexWrap: 'wrap' }}>
-        <button type="button" className="ai-btn-primary" onClick={copiar}>
-          {copiado ? '✓ Código copiado' : '📋 Copiar código'}
+        <button type="button" className="cv-btn ouro" onClick={copiar}>
+          {copiado ? '✓ Código copiado' : 'Copiar código'}
         </button>
-        <button type="button" className="ai-btn-ghost" onClick={() => setPreview(p => !p)}>
-          {preview ? '▾ Esconder' : '👁 Ver como fica'}
+        <button type="button" className="cv-btn" onClick={() => setPreview(p => !p)}>
+          {preview ? 'Esconder' : 'Ver como fica'}
         </button>
-        <button type="button" className="ai-btn-ghost" onClick={() => setTrocar(t => !t)}>
-          {trocar ? '▾ Fechar fotos' : '🖼 Trocar fotos'}
+        <button type="button" className="cv-btn" onClick={() => setTrocar(t => !t)}>
+          {trocar ? 'Fechar fotos' : 'Trocar fotos'}
         </button>
       </div>
 
       {trocar && (
         <>
           <p className="ai-photos-hint" style={{ marginTop: 14 }}>
-            Cola links da Hostinger (<strong>assets.zyrosite.com</strong>) e marca a <strong>CAPA</strong> com ★.
+            Cola links da Hostinger (<strong>assets.zyrosite.com</strong>) e marca a <strong>capa</strong> com ★.
             As restantes entram no artigo pela ordem. Linhas vazias não entram.
           </p>
           <div className="ai-photos-grid">
@@ -98,14 +95,14 @@ export default function CodigoSite({ title, subtitle, body, category, readingMin
                     type="button"
                     className={`ai-photo-star ${isCover ? 'is-on' : ''}`}
                     onClick={() => setCoverIndex(i)}
-                    title={isCover ? 'Esta é a CAPA' : 'Marcar como CAPA'}
+                    title={isCover ? 'Esta é a capa' : 'Marcar como capa'}
                     aria-label={isCover ? 'Foto de capa' : 'Marcar como capa'}
                   >
                     {isCover ? '★' : '☆'}
                   </button>
                   <span className="ai-photo-num">
                     {String(i + 1).padStart(2, '0')}
-                    {isCover && <span className="ai-photo-cover-tag">CAPA</span>}
+                    {isCover && <span className="ai-photo-cover-tag">Capa</span>}
                   </span>
                   <input
                     type="url"
@@ -121,7 +118,7 @@ export default function CodigoSite({ title, subtitle, body, category, readingMin
           </div>
           <div className="ai-step-actions" style={{ marginTop: 12, alignItems: 'center', flexWrap: 'wrap' }}>
             {urls.length < MAX_FOTOS && (
-              <button type="button" className="ai-btn-ghost" onClick={() => setUrls(prev => [...prev, ''])}>+ Foto</button>
+              <button type="button" className="cv-btn" onClick={() => setUrls(prev => [...prev, ''])}>+ Foto</button>
             )}
             <label className="ai-photos-hint" style={{ margin: 0, display: 'inline-flex', gap: 8, alignItems: 'center' }}>
               N.º do post
@@ -131,7 +128,7 @@ export default function CodigoSite({ title, subtitle, body, category, readingMin
                 value={num}
                 onChange={e => setNum(Math.max(1, Number(e.target.value) || 1))}
                 className="ai-photo-input"
-                style={{ width: 72 }}
+                style={{ width: 84 }}
               />
             </label>
           </div>
@@ -143,7 +140,8 @@ export default function CodigoSite({ title, subtitle, body, category, readingMin
           title="Pré-visualização do post"
           srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#0b0a08}</style></head><body>${html}</body></html>`}
           sandbox="allow-scripts"
-          style={{ width: '100%', height: 640, marginTop: 14, border: '1px solid rgba(200,168,102,0.25)', borderRadius: 4, background: '#0b0a08' }}
+          className="bl-moldura"
+          style={{ height: 640 }}
         />
       )}
     </div>

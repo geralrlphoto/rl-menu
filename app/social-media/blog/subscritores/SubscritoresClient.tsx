@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 
 type Subscriber = {
@@ -181,70 +182,44 @@ export default function SubscritoresClient() {
 
   return (
     <>
-      {/* KPIs */}
-      <section className="sub-stats">
-        <div className="sub-stat">
-          <span className="sub-stat-label">Total</span>
-          <span className="sub-stat-value">{stats.total}</span>
-        </div>
-        <div className="sub-stat is-active">
-          <span className="sub-stat-label">Activos</span>
-          <span className="sub-stat-value">{stats.active}</span>
-        </div>
-        <div className="sub-stat is-off">
-          <span className="sub-stat-label">Cancelados</span>
-          <span className="sub-stat-value">{stats.unsubscribed}</span>
-        </div>
-      </section>
-
-      {/* Form adicionar */}
-      <section className="sub-add">
-        <form onSubmit={addSub} className="sub-add-form">
-          <label className="sub-add-label">Adicionar subscritor manualmente</label>
-          <div className="sub-add-row">
-            <input
-              type="email"
-              required
-              placeholder="email@exemplo.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              className="sub-add-input"
-            />
-            <button type="submit" disabled={adding || !email.trim()} className="sub-add-btn">
-              {adding ? 'A adicionar…' : '+ Adicionar'}
-            </button>
+      <header className="cv-top">
+        <div className="cv-brand">
+          <span className="cv-logo">✉</span>
+          <div>
+            <h1>Subscritores</h1>
+            <p><b>Blog</b></p>
           </div>
-          {addErr && <p className="sub-add-err">⚠ {addErr}</p>}
-        </form>
-      </section>
+        </div>
+        <div className="cv-sp" />
+        <Link href="/social-media/blog" className="cv-btn">Voltar ao blog</Link>
+      </header>
 
-      {/* Toolbar */}
-      <section className="sub-toolbar">
-        <div className="sub-filters">
+      <div className="sub-topo">
+        <section className="cv-panel sub-nums">
+          {([['Total', stats.total], ['Ativos', stats.active], ['Cancelados', stats.unsubscribed]] as const).map(([l, v]) =>
+            <div key={l} className="cv-tile"><p className="cv-tl">{l}</p><p className="cv-tv">{v}</p></div>)}
+        </section>
+        <section className="cv-panel">
+          <h2 className="cv-h2">Adicionar subscritor</h2>
+          <form onSubmit={addSub} className="bl-junta">
+            <input type="email" required aria-label="Email" placeholder="email@exemplo.com" value={email} onChange={e => setEmail(e.target.value)} className="bl-campo" />
+            <button type="submit" disabled={adding || !email.trim()} className="cv-btn ouro">{adding ? 'A adicionar…' : 'Adicionar'}</button>
+          </form>
+          {addErr && <p className="bl-erro" role="alert">{addErr}</p>}
+        </section>
+      </div>
+
+      <section className="cv-filtros sub-barra">
+        <div className="cv-chips">
           {(['all', 'active', 'unsubscribed'] as const).map(f => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setFilter(f)}
-              className={`sub-filter ${filter === f ? 'is-on' : ''}`}
-            >
-              {f === 'all' ? 'Todos' : f === 'active' ? 'Activos' : 'Cancelados'}
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={`cv-chip ${filter === f ? 'on' : ''}`}>
+              {f === 'all' ? 'Todos' : f === 'active' ? 'Ativos' : 'Cancelados'}
             </button>
           ))}
         </div>
-        <input
-          type="search"
-          placeholder="Procurar email…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="sub-search"
-        />
-        <label className={`sub-export sub-import ${importing ? 'is-loading' : ''}`}>
-          {importing
-            ? importProgress
-              ? `A importar ${importProgress.done}/${importProgress.total}…`
-              : 'A preparar…'
-            : '⬆ Importar CSV'}
+        <input type="search" aria-label="Procurar email" placeholder="Procurar email…" value={search} onChange={e => setSearch(e.target.value)} className="bl-campo" />
+        <label className={`cv-btn ${importing ? 'a-importar' : ''}`}>
+          {importing ? importProgress ? `A importar ${importProgress.done}/${importProgress.total}…` : 'A preparar…' : 'Importar CSV'}
           <input
             type="file"
             accept=".csv,.txt,text/csv,text/plain"
@@ -257,33 +232,24 @@ export default function SubscritoresClient() {
             style={{ display: 'none' }}
           />
         </label>
-        <button
-          type="button"
-          onClick={exportCsv}
-          disabled={!filteredSubs.length}
-          className="sub-export"
-        >
-          ⬇ Exportar CSV
-        </button>
+        <button type="button" onClick={exportCsv} disabled={!filteredSubs.length} className="cv-btn">Exportar CSV</button>
       </section>
-      {importMsg && (
-        <p className="sub-import-msg">{importMsg}</p>
-      )}
+      {importMsg && <p className="bl-nota sub-msg" role="status">{importMsg}</p>}
 
       {/* Tabela */}
-      <section className="sub-list">
+      <section className="cv-panel sub-list">
         {setupHint && (
           <div className="sub-setup">
-            <strong>⚠ Setup DB:</strong> {setupHint.slice(0, 300)}
+            <strong>Falta preparar a base de dados:</strong> {setupHint.slice(0, 300)}
           </div>
         )}
 
         {loading ? (
-          <p className="sub-empty">A carregar…</p>
+          <p className="cv-vazio">A carregar…</p>
         ) : filteredSubs.length === 0 ? (
-          <p className="sub-empty">
+          <p className="cv-vazio">
             {subs.length === 0
-              ? 'Sem subscritores ainda. Adiciona o primeiro no form acima ou importa um CSV/TXT com emails.'
+              ? 'Sem subscritores ainda. Adiciona o primeiro no formulário acima ou importa um CSV/TXT com emails.'
               : 'Nenhum subscritor corresponde aos filtros.'}
           </p>
         ) : (
@@ -296,7 +262,7 @@ export default function SubscritoresClient() {
                 <th>Origem</th>
                 <th>Subscrito em</th>
                 <th>Cancelado em</th>
-                <th>Acções</th>
+                <th><span className="sr-only">Ações</span></th>
               </tr>
             </thead>
             <tbody>
@@ -305,16 +271,16 @@ export default function SubscritoresClient() {
                   <td className="sub-num">{String(i + 1).padStart(3, '0')}</td>
                   <td className="sub-email">{s.email}</td>
                   <td>
-                    <span className={`sub-badge sub-badge--${s.status}`}>
-                      {s.status === 'active' ? '✓ Activo' : '✕ Cancelado'}
+                    <span className={`bl-est ${s.status === 'active' ? 'ok' : 'nao'}`}>
+                      {s.status === 'active' ? 'Ativo' : 'Cancelado'}
                     </span>
                   </td>
-                  <td className="sub-src">{s.source ?? '—'}</td>
+                  <td className="sub-src">{s.source ?? ''}</td>
                   <td className="sub-date">{formatDate(s.created_at)}</td>
-                  <td className="sub-date">{s.unsubscribed_at ? formatDate(s.unsubscribed_at) : '—'}</td>
+                  <td className="sub-date">{s.unsubscribed_at ? formatDate(s.unsubscribed_at) : ''}</td>
                   <td className="sub-actions">
                     <button type="button" onClick={() => toggleStatus(s)} className="sub-act">
-                      {s.status === 'active' ? 'Cancelar' : 'Reactivar'}
+                      {s.status === 'active' ? 'Cancelar' : 'Reativar'}
                     </button>
                     <button type="button" onClick={() => removeSub(s)} className="sub-act sub-act--danger">
                       Eliminar
@@ -327,24 +293,10 @@ export default function SubscritoresClient() {
         )}
       </section>
 
-      {/* Como funciona */}
-      <section className="sub-help">
-        <h3 className="sub-help-title">Como funciona</h3>
-        <p className="sub-help-text">
-          Este é só o teu <strong>arquivo</strong> de subscritores — não é um sistema de envio automático.
-          Podes adicionar 1 a 1 no formulário acima ou <strong>importar uma lista</strong> em CSV/TXT.
-        </p>
-        <p className="sub-help-text">
-          O importador detecta automaticamente emails em qualquer formato:
-          1 por linha, separados por vírgula, ponto-e-vírgula ou tab.
-          Emails duplicados são ignorados (a tabela tem unique constraint).
-          Cada novo email guarda a <strong>data e hora exacta</strong> da importação.
-        </p>
-        <p className="sub-help-text">
-          Quando quiseres enviar uma newsletter, exportas o CSV e usas a tua ferramenta
-          preferida (Mailchimp, MailerLite, Resend, etc.).
-        </p>
-      </section>
+      <p className="bl-nota sub-msg">
+        Esta página guarda a lista, não envia emails. Para enviar uma newsletter, exporta o CSV e usa a tua ferramenta de envio.
+        Ao importar, os emails podem vir um por linha ou separados por vírgulas, e os repetidos são ignorados.
+      </p>
     </>
   )
 }
