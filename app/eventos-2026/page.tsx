@@ -8,9 +8,10 @@ import { useSearchParams } from 'next/navigation'
 import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import { VideosDrawer } from './VideosDrawer'
 import {
-  MESES, MESES_FULL, TIPOS_EVENTO, NovoEvento, Referencias, TicketEvolucao,
+  MESES, MESES_FULL, TIPOS_EVENTO, NovoEvento, Referencias,
   daysUntil, eur, legivel, nomeTipo, ticketMedio, valorEvento, valorFoto, valorVideo, type Evento,
 } from './Pecas'
+import Graficos, { type Fase } from './Graficos'
 import '../crm/crm-vidro.css'
 import '../photo/photo-vidro.css' // gaveta dos vídeos (.gv)
 import './eventos-vidro.css'
@@ -65,7 +66,7 @@ function groupByMonth(events: Evento[]) {
 }
 
 // Estado das entregas: entregue, a meio ou por começar
-const fase = (v: string | null) => v === 'Entregue' || v === 'S/SERVIÇO' ? 'feito' : !v || v === 'Aguardar' ? '' : 'meio'
+const fase = (v: string | null): Fase => v === 'Entregue' || v === 'S/SERVIÇO' ? 'feito' : !v || v === 'Aguardar' ? '' : 'meio'
 
 function Eventos2026Inner() {
   const [events, setEvents] = useState<Evento[]>([])
@@ -75,7 +76,6 @@ function Eventos2026Inner() {
   const [tipoFilter, setTipoFilter] = useState('Todos')
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [showNovoEvento, setShowNovoEvento] = useState(false)
-  const [showTicketEvolucao, setShowTicketEvolucao] = useState(false)
   // Meses recolhidos (clicar no cabeçalho do mês)
   const [recolhidos, setRecolhidos] = useState<Set<string>>(new Set())
   // Set de referencias com portal ativo (existe row em `portais`)
@@ -150,7 +150,7 @@ function Eventos2026Inner() {
   const q = norm(search.trim())
   const filtered = events.filter(e =>
     (!e.data_evento || e.data_evento.startsWith(String(anoFiltro))) &&
-    (!q || [e.cliente, e.local, e.referencia].some(c => norm(c ?? '').includes(q))) &&
+    (!q || [e.cliente, e.local, e.referencia, ...(e.fotografo ?? []), ...(e.videografo ?? [])].some(c => norm(c ?? '').includes(q))) &&
     (tipoFilter === 'Todos' || e.tipo_evento?.includes(tipoFilter)))
 
   const grouped = groupByMonth(filtered)
@@ -180,6 +180,21 @@ function Eventos2026Inner() {
     setRecolhidos(prev => { const n = new Set(prev); n.delete(k); return n })
     document.getElementById(`mes-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+  // Filtro vindo dos gráficos (pessoa ou local): mostra a lista já filtrada
+  const procurarNaLista = (texto: string) => {
+    setSearch(texto); setTipoFilter('Todos')
+    document.querySelector('.ev-filtros')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const doPortal = (feito: (ref: string) => boolean) => (e: Evento): Fase => e.referencia && feito(e.referencia.toUpperCase()) ? 'feito' : ''
+  const doEvento = (k: 'fotos_edicao_estado' | 'video_estado' | 'album_estado') => (e: Evento) => e[k] === 'S/SERVIÇO' ? null : fase(e[k])
+  const entregas = [
+    { nome: 'Backup', fase: doPortal(r => backupsFeitos.has(r)) },
+    { nome: 'Galeria online', fase: doPortal(r => !!acoesFoto.get(r)?.galerias) },
+    { nome: 'Fotos para seleção', fase: doPortal(r => !!acoesFoto.get(r)?.selecao) },
+    { nome: 'Fotos editadas', fase: doEvento('fotos_edicao_estado') },
+    { nome: 'Vídeo', fase: doEvento('video_estado') },
+    { nome: 'Álbum', fase: doEvento('album_estado') },
+  ]
   const pronto = !loading && !error
   const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
@@ -219,12 +234,9 @@ function Eventos2026Inner() {
               <div><span>Ticket médio</span><b>{eur(ticketAno)}</b><small>{plural(eventosComValor, 'evento', 'eventos')} com valor</small></div>
               <div><span>Fotografia</span><b>{eur(totalFoto)}</b></div>
               <div><span>Vídeo</span><b>{eur(totalVideo)}</b></div>
-              <button type="button" aria-expanded={showTicketEvolucao} onClick={() => setShowTicketEvolucao(v => !v)}>{showTicketEvolucao ? 'Fechar a evolução do ticket médio' : 'Ver a evolução do ticket médio'}</button>
             </aside>
           )}
         </div>
-
-        {showTicketEvolucao && pronto && <TicketEvolucao events={events} anoFiltro={anoFiltro} ticketAno={ticketAno} />}
 
         {/* ── Próximos eventos ── */}
         {pronto && upcoming.length > 0 && (
@@ -246,12 +258,16 @@ function Eventos2026Inner() {
           </section>
         )}
 
+        {pronto && events.length > 0 && (
+          <Graficos key={anoFiltro} events={events} ano={anoFiltro} entregas={entregas} onMes={irParaMes} onProcurar={procurarNaLista} />
+        )}
+
         {/* ── Filtros (ficam presos no topo ao descer) ── */}
         <div className="cv-filtros ev-filtros">
           <label className="ev-procura">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             <input type="search" value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setSearch('') }}
-              placeholder="Cliente, local ou referência" aria-label="Procurar evento" />
+              placeholder="Cliente, local, equipa ou ref." aria-label="Procurar evento" />
           </label>
           <div className="cv-chips">
             {['Todos', ...TIPOS_EVENTO].map(t => {

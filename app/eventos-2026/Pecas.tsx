@@ -1,7 +1,7 @@
 'use client'
 
 // Peças da página dos eventos: tipos e contas, formulário "Novo evento",
-// lista de referências e evolução do ticket médio.
+// e lista de referências.
 import { useEffect, useState } from 'react'
 
 export type Evento = {
@@ -322,60 +322,5 @@ export function Referencias({ events, anoFiltro }: { events: Evento[]; anoFiltro
         </>
       )}
     </div>
-  )
-}
-
-// ─── Evolução do ticket médio (vídeo), por mês do evento ────────────────────
-export function TicketEvolucao({ events, anoFiltro, ticketAno }: { events: Evento[]; anoFiltro: number; ticketAno: number }) {
-  const [ticketAnterior, setTicketAnterior] = useState<number | null>(null)
-
-  // Ano anterior só é pedido quando o painel abre
-  useEffect(() => {
-    fetch(`/api/eventos-supabase?ano=${anoFiltro - 1}`)
-      .then(r => r.json())
-      .then(d => setTicketAnterior(ticketMedio(d.events ?? [])))
-      .catch(() => setTicketAnterior(0))
-  }, [anoFiltro])
-
-  let acumSoma = 0, acumN = 0
-  const meses = MESES.map((m, i) => {
-    const doMes = events.filter(e => e.data_evento && new Date(e.data_evento + 'T00:00:00').getMonth() === i && valorEvento(e) > 0)
-    doMes.forEach(e => { acumSoma += valorEvento(e); acumN++ })
-    return {
-      mes: m,
-      n: doMes.length,
-      ticket: ticketMedio(doMes),
-      acumulado: acumN ? Math.round(acumSoma / acumN) : 0,
-    }
-  })
-  const max = Math.max(...meses.map(m => m.ticket), 1)
-  const delta = ticketAnterior ? Math.round(((ticketAno - ticketAnterior) / ticketAnterior) * 100) : null
-
-  return (
-    <section className="cv-panel ev-ticket">
-      <header>
-        <div>
-          <h2 className="cv-h2">Evolução do ticket médio</h2>
-          <p>Valor médio do vídeo em cada mês. A linha tracejada é a média acumulada no ano.</p>
-        </div>
-        <dl>
-          <div><dt>{anoFiltro - 1}</dt><dd>{ticketAnterior === null ? '…' : ticketAnterior ? eur(ticketAnterior) : 'Sem dados'}</dd></div>
-          <div><dt>{anoFiltro}</dt><dd className="ouro">{eur(ticketAno)}</dd></div>
-          {delta !== null && <div><dt>Diferença</dt><dd>{delta >= 0 ? '+' : ''}{delta}%</dd></div>}
-        </dl>
-      </header>
-      <div className="ev-barras">
-        {meses.map(m => (
-          <div key={m.mes} title={m.ticket > 0 ? `${m.mes}: ${eur(m.ticket)} em ${m.n} ${m.n === 1 ? 'evento' : 'eventos'}. Média acumulada: ${eur(m.acumulado)}` : `${m.mes}: sem valores`}>
-            <span>
-              {m.acumulado > 0 && <u style={{ bottom: `${(m.acumulado / max) * 84}%` }} />}
-              {m.ticket > 0 && <em style={{ bottom: `${(m.ticket / max) * 84}%` }}>{m.ticket}</em>}
-              <i style={{ height: m.ticket > 0 ? `${(m.ticket / max) * 84}%` : '2px' }} className={m.ticket > 0 ? '' : 'zero'} />
-            </span>
-            <small>{m.mes}</small>
-          </div>
-        ))}
-      </div>
-    </section>
   )
 }
