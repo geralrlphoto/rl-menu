@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import MagazineViewer from './MagazineViewer'
 import EnvioAutoToggle from '@/app/components/EnvioAutoToggle'
 import MenuGrid, { type MenuItem } from './MenuGrid'
@@ -205,6 +205,9 @@ export default async function SecaoPage({ params }: Props) {
   ])
 
   if (!section) notFound()
+  // As /secao são públicas no middleware (o portal da reunião dos noivos liga a uma delas);
+  // os menus internos exigem a sessão de admin
+  if (!isAdmin && [ID_GERAL, ID_FINANCAS].includes(section.id)) redirect('/login')
 
   /* ── Recolher botões extra (fixos) ─────────────────────────── */
   const extraButtons: { href: string; label: string; internal: boolean }[] = []
