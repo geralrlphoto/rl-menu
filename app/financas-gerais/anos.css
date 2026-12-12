@@ -1,0 +1,18 @@
+/* Escolha do ano nas Finanças Gerais: só o que muda em relação ao Menu Finanças (menu-vidro.css) */
+.fa .fn-grelha{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fa .fn-cartao{height:clamp(250px,38vh,420px)}
+.fa .fn-cartao:not(:first-child) .fn-foto{filter:grayscale(1) sepia(.4) brightness(1.7)} /* fotos muito escuras de origem */
+.fa .fn-texto b{font-size:44px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fa .fn-texto small{margin-top:8px}
+.fa .fn-cartao.on{border-color:rgba(216,190,147,.6);box-shadow:0 0 44px -14px rgba(216,190,147,.55)}
+.fa .fn-cartao.on small{color:var(--ouro)}
+.fa .fn-cartao.on i{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent}
+@media (max-width:1100px){
+  .fa .fn-grelha{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fa .fn-cartao{height:260px}
+}
+@media (max-width:640px){
+  .fa .fn-grelha{grid-template-columns:minmax(0,1fr)}
+  .fa .fn-cartao{height:150px}
+  .fa .fn-texto b{font-size:36px}
+}
