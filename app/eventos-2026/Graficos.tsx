@@ -5,26 +5,15 @@
 // clicar numa pessoa ou num local filtra a lista.
 import { useEffect, useState } from 'react'
 import { MESES, MESES_FULL, eur, legivel, ticketMedio, valorEvento, valorFoto, valorVideo, type Evento } from './Pecas'
+import { chaveLocal, nomeLocal, norm } from './locais'
+import MapaLocais from './MapaLocais'
 
 export type Fase = 'feito' | 'meio' | ''
 type Vista = 'valor' | 'eventos' | 'ticket'
 
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const milhares = (n: number) => n >= 1000 ? `${(n / 1000).toLocaleString('pt-PT', { maximumFractionDigits: 1 })}k` : String(n)
 const mesDe = (e: Evento) => Number((e.data_evento ?? '').slice(5, 7)) - 1
 const nEventos = (n: number) => `${n} ${n === 1 ? 'evento' : 'eventos'}`
-
-// "QTA DAVID", "Quinta do David II" e "Quinta do David 1" são o mesmo sítio. Quando há
-// igreja e quinta, conta a quinta. Devolve a parte do nome que também serve para procurar.
-function chaveLocal(local: string): string {
-  const s = norm(local).replace(/\bqta\b/g, 'quinta')
-  const sitio = s.match(/(quinta|herdade|lagus)[^,+(–-]*/)?.[0] ?? s.split(/[,+(–-]/)[0]
-  return sitio.trim()
-    .replace(/^(quinta|herdade)\s+/, '')
-    .replace(/^(d[aeou]s?)\s+/, '')
-    .replace(/\s+(resort|palmela|i{1,3}|\d)$/, '')
-    .trim()
-}
 
 export default function Graficos({ events, ano, entregas, onMes, onProcurar }: {
   events: Evento[]; ano: number
@@ -98,8 +87,7 @@ export default function Graficos({ events, ano, entregas, onMes, onProcurar }: {
     const k = chaveLocal(e.local ?? '')
     if (!k) return
     const s = sitios.get(k) ?? { nomes: new Map<string, number>(), n: 0 }
-    // no nome fica só o sítio, sem a igreja que vem antes
-    const nome = legivel((e.local.match(/(quinta|qta|herdade)\b.*/i)?.[0] ?? e.local).split(/[,+(–-]/)[0])
+    const nome = nomeLocal(e.local)
     s.n++; s.nomes.set(nome, (s.nomes.get(nome) ?? 0) + 1); sitios.set(k, s)
   })
   const locais = Array.from(sitios, ([chave, s]) => ({
@@ -224,6 +212,8 @@ export default function Graficos({ events, ano, entregas, onMes, onProcurar }: {
             ))}
           </ul>
         </article>
+
+        <MapaLocais events={events} ano={ano} />
       </div>
     </section>
   )
