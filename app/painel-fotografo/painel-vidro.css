@@ -1,0 +1,106 @@
+/* Painel do fotógrafo: usa o design do Departamento de Fotografia (.crm-v .ft em crm-vidro.css); aqui só o que é próprio */
+
+/* o layout força Roboto Condensed em .painel-novo *; nesta página manda a letra do departamento */
+.painel-novo .pf,.painel-novo .pf *{font-family:'RL Montserrat',system-ui,sans-serif!important}
+/* a barra lateral passa a fila no topo em ecrãs pequenos, o hamburger não faz falta */
+body:has(.pf) .painel-hamburger{display:none}
+/* o botão do menu do admin fica no canto superior direito: deixar-lhe lugar */
+body:has(.gm-botao) .pf .cv-top{padding-right:34px}
+@media (max-width:1100px){
+  body:has(.gm-botao) .pf .cv-top{padding-right:0}
+  body:has(.gm-botao) .pf .cv-rail{right:66px}
+}
+
+.pf .cv-user>img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.pf .pf-sinos{display:flex;gap:8px}
+.painel-novo .pf .pf-sinos button{border-radius:14px!important;border:1px solid var(--linha)!important;background:rgba(17,14,10,.62)!important}
+.painel-novo .pf .pf-sinos button:hover{border-color:rgba(216,190,147,.45)!important}
+
+.pf .pf-ola{display:flex;align-items:center;gap:24px}
+.pf .pf-ola img{width:124px;height:124px;flex-shrink:0;border-radius:50%;object-fit:cover;border:2px solid var(--ouro);box-shadow:0 0 0 6px rgba(216,190,147,.14),0 18px 44px -14px rgba(0,0,0,.8)}
+.pf .pf-ola h2{min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){.pf .pf-ola{gap:18px}.pf .pf-ola img{width:88px;height:88px}}
+.pf .pf-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.pf .ft-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pf .ft-kpi small{display:block;margin-top:8px;font-size:11px;color:var(--tx3)}
+.pf .ft-kpi b{white-space:nowrap}
+
+.pf .pf-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.pf .pf-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.pf .cv-ph>a{margin-left:auto;font-size:12px;color:var(--ouro);white-space:nowrap}
+.pf .cv-ph>a:hover{color:var(--ouro-c)}
+.pf .pf-lista{display:flex;flex-direction:column;gap:8px}
+.pf .pf-novo{padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:600;color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);white-space:nowrap}
+
+/* linha de casamento / atraso */
+.pf .pf-linha{display:flex;align-items:center;gap:12px;padding:9px 12px 9px 9px;border-radius:18px;background:var(--tile);border:1px solid var(--linha);transition:.2s}
+.pf .pf-linha:hover{border-color:rgba(216,190,147,.45);background:rgba(216,190,147,.07)}
+.pf .pf-linha.nova{border-color:rgba(216,190,147,.6)}
+.pf .pf-linha>img{width:62px;height:48px;flex-shrink:0;border-radius:12px;object-fit:cover}
+.pf .pf-linha>span{min-width:0}
+.pf .pf-linha>.pf-nome{flex:1}
+.pf .pf-nome b{display:block;font-size:13.5px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf .pf-linha small{display:block;margin-top:2px;font-size:11px;color:var(--tx2)}
+.pf .pf-dir{text-align:right;flex-shrink:0}
+.pf .pf-dir b{font-size:12.5px;font-weight:600;color:var(--ouro);font-variant-numeric:tabular-nums}
+.pf .pf-atrasos{margin-bottom:14px;border-color:rgba(227,160,144,.35)}
+.pf .pf-atrasos .pf-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.pf .pf-atrasos .pf-dir b{font-size:20px;color:#e3a090}
+
+/* calendário */
+.pf .pf-mes{display:flex;align-items:center;gap:8px;margin-left:auto}
+.pf .pf-mes span{font-size:13px;color:var(--tx2);margin-right:4px}
+.pf .pf-mes button{margin:0;cursor:pointer;font-size:16px}
+.pf .pf-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pf .pf-dias>small{padding:4px 0 8px;text-align:center;font-size:11px;color:var(--tx3)}
+.pf .pf-dia{height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px;font-size:12.5px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.pf .pf-dia.com{background:var(--tile);color:var(--tx)}
+.pf .pf-dia.fora{opacity:.3}
+.pf .pf-dia.hoje{color:#1a140c;font-weight:700;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+.pf .pf-dia>span{display:flex;gap:3px;height:5px}
+.pf .pf-dia i,.pf .pf-leg i{width:5px;height:5px;border-radius:50%}
+.pf .pf-dia.hoje i{background:#1a140c!important}
+.pf .pf-leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;padding-top:13px;border-top:1px solid var(--linha);font-size:11.5px;color:var(--tx2)}
+.pf .pf-leg span{display:flex;align-items:center;gap:7px}
+
+/* tarefas e compromissos */
+.pf .pf-tarefa{display:block;padding:12px 14px;border-radius:16px;background:var(--tile);border:1px solid var(--linha);transition:.2s}
+.pf .pf-tarefa:hover{border-color:rgba(216,190,147,.45)}
+.pf .pf-tarefa>span{display:flex;align-items:center;gap:10px;font-size:13px}
+.pf .pf-tarefa>span>b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf .pf-tarefa em{font-style:normal;font-size:12px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.pf .pf-tarefa.feita b{color:var(--tx3);text-decoration:line-through}
+.pf .pf-tarefa.feita .cv-bar i{background:#9db58b}
+.pf .pf-comp{display:flex;align-items:center;gap:14px;padding:11px 2px;border-bottom:1px solid var(--linha)}
+.pf .pf-comp:last-child{border-bottom:0}
+.pf .pf-comp>em{width:42px;flex-shrink:0;font-style:normal;font-size:13px;color:var(--ouro);font-variant-numeric:tabular-nums}
+.pf .pf-comp>small{flex-shrink:0;font-size:11px;font-weight:600;color:#e3a090}
+.pf .pf-vazio{font-size:12.5px;color:var(--tx2);padding:6px 0}
+.pf .pf-vazio a{color:var(--ouro)}
+
+/* finalizados */
+.pf .pf-fins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pf .pf-fim{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;border:1px solid var(--linha);transition:border-color .2s}
+.pf .pf-fim:hover{border-color:rgba(216,190,147,.5)}
+.pf .pf-fim img{width:100%;height:100%;object-fit:cover}
+.pf .pf-fim .pf-nome{position:absolute;inset:auto 0 0;padding:34px 13px 12px;background:linear-gradient(0deg,rgba(8,6,4,.92),transparent)}
+.pf .pf-fim small{display:block;margin-top:2px;font-size:11px;color:var(--tx2)}
+
+/* recebimentos */
+.pf .pf-total{font-size:30px;font-weight:600;line-height:1;color:var(--ouro);font-variant-numeric:tabular-nums}
+.pf .pf-graf{display:block;width:100%;height:auto;margin-top:14px}
+.pf .pf-eixo{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--tx3)}
+
+.pf .pf-pe{display:flex;justify-content:space-between;gap:16px;margin-top:26px;font-size:12px;color:var(--tx3)}
+.pf .pf-pe a:hover{color:var(--ouro)}
+
+@media (max-width:1350px){
+  .pf .pf-tres{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf .pf-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+@media (max-width:860px){
+  .pf .pf-tres,.pf .pf-col:last-child{grid-template-columns:minmax(0,1fr)}
+  .pf .ft-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf .ft-kpi b{font-size:25px}
+  .pf .pf-atrasos .pf-lista{grid-template-columns:minmax(0,1fr)}
+}
