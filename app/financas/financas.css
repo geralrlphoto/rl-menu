@@ -1,0 +1,104 @@
+/* Pagamentos dos noivos: base do CRM em vidro (crm-vidro.css); aqui só o que é próprio */
+.pg .pg-fundo{position:fixed;inset:0;z-index:0;pointer-events:none;background:#0b0a08}
+.pg .pg-fundo::before{content:"";position:absolute;inset:0;filter:grayscale(1) sepia(.45) brightness(.7);
+  background:url('https://images.unsplash.com/photo-1562249004-1f7289c19c49?w=1800&q=70&auto=format&fit=crop') center 82%/cover no-repeat}
+.pg .pg-fundo::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(90deg,rgba(8,6,4,.9),rgba(8,6,4,.5) 50%,rgba(8,6,4,.35)),
+  linear-gradient(180deg,rgba(8,6,4,.6),rgba(8,6,4,.15) 30%,rgba(8,6,4,.88) 80%)}
+.pg .cv-btn{cursor:pointer;justify-content:center;white-space:nowrap}
+.pg .cv-btn:disabled{opacity:.45;cursor:default}
+.pg button:focus-visible,.pg a:focus-visible,.pg select:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+
+.pg .pg-abre{display:flex;align-items:center;justify-content:space-between;gap:40px;padding:clamp(26px,5vh,56px) 0 clamp(24px,4.5vh,48px)}
+.pg .ft-hero{padding:0 0 0 4px;max-width:620px}
+.pg .ft-hero p{color:rgba(243,237,226,.8)}
+.pg .pg-resumo{flex:0 0 440px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;padding:20px 24px}
+.pg .pg-resumo>p{grid-column:1/-1;font-size:13px;color:var(--tx2)}
+.pg .pg-resumo span,.pg .pg-resumo small{display:block;font-size:12.5px;color:var(--tx2)}
+.pg .pg-resumo b{display:block;margin:6px 0 5px;font-size:28px;font-weight:600;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pg .pg-resumo .ouro{color:var(--ouro)}
+
+.pg .pg-filtros{gap:10px 12px;padding:12px 14px;margin-bottom:26px}
+.pg .pg-procura{display:flex;align-items:center;gap:10px;flex:1 1 240px;max-width:380px;height:40px;padding:0 14px;border-radius:13px;color:var(--tx2);background:rgba(0,0,0,.3);border:1px solid var(--linha);cursor:text}
+.pg .pg-procura:focus-within{border-color:rgba(216,190,147,.55)}
+.pg .pg-procura input{flex:1;min-width:0;font:inherit;font-size:13.5px;color:var(--tx);background:none;border:0;outline:0;color-scheme:dark}
+.pg .pg-procura input::placeholder{color:var(--tx2)}
+.pg .cv-sel{height:40px;border-radius:13px;font-size:13px}
+.pg .pg-limpar{font:inherit;font-size:13px;color:var(--ouro);background:none;border:0;cursor:pointer;padding:8px 4px}
+.pg .pg-meses{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.pg .pg-meses::-webkit-scrollbar{display:none}
+.pg .pg-meses .cv-chip{flex-shrink:0}
+
+.pg .pg-seccao{margin-bottom:34px;scroll-margin-top:90px}
+.pg .pg-seccao>.cv-h2{margin:0 4px 12px}
+.pg .pg-seccao>.cv-h2 small{margin-left:5px;font-size:14px;font-weight:500;color:var(--ouro)}
+.pg .pg-seccao .cv-vazio{font-size:13.5px;color:var(--tx2)}
+.pg .pg-mais{display:flex;margin:14px auto 0}
+
+/* uma linha por pagamento */
+.pg .pg-lista{padding:4px 8px 4px 20px;border-radius:22px;background:rgba(15,12,9,.82);list-style:none}
+.pg .pg-linha{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px 128px 138px 98px 250px;align-items:center;gap:0 12px;min-height:74px;padding:10px 0;border-top:1px solid var(--linha)}
+.pg .pg-linha:first-child{border-top:0}
+.pg .pg-linha>div{min-width:0}
+.pg .pg-linha small{display:block;padding-left:7px;font-size:11px;color:var(--tx2)}
+.pg .pg-campo{display:block;max-width:100%;padding:4px 7px;border-radius:8px;border:1px solid transparent;font:inherit;font-size:13px;line-height:1.35;text-align:left;color:var(--tx);background:none;cursor:text;transition:.15s;overflow:hidden;text-overflow:ellipsis}
+.pg .pg-campo:hover{background:rgba(255,255,255,.06);border-color:var(--linha)}
+.pg .vazio{color:var(--tx2)!important;font-weight:400!important}
+.pg .a-guardar{opacity:.45}
+.pg .pg-input{width:100%;padding:4px 6px;border-radius:8px;font:inherit;font-size:13px;color:var(--tx);background:#100d09;border:1px solid rgba(216,190,147,.6);outline:0;color-scheme:dark}
+.pg .pg-nome{font-size:14.5px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pg .pg-ref{display:flex;align-items:center;gap:4px}
+.pg .pg-ref .pg-campo{font-size:12px;color:var(--tx2);white-space:nowrap}
+.pg .pg-ficha{flex-shrink:0;padding:4px 7px;border-radius:8px;font:inherit;font-size:12px;color:var(--ouro);background:none;border:0;cursor:pointer}
+.pg .pg-ficha:hover{background:rgba(216,190,147,.12)}
+.pg .pg-escolha{width:100%;height:28px;padding:0 20px 0 7px;border-radius:8px;border:1px solid transparent;font:inherit;font-size:13px;color:var(--tx);cursor:pointer;outline:0;color-scheme:dark;appearance:none;text-overflow:ellipsis;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 24 24' fill='none' stroke='%23d8be93' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 6px center no-repeat}
+.pg .pg-escolha:hover{background-color:rgba(255,255,255,.06);border-color:var(--linha)}
+.pg .pg-escolha option{background:#17130e;color:#f3ede2}
+.pg .pg-valor{margin-left:auto;font-size:15.5px;font-weight:600;color:var(--ouro);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pg .pg-fim{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+.pg .pg-comp{font-size:12.5px;color:var(--tx);text-decoration:underline;text-decoration-color:rgba(216,190,147,.5);text-underline-offset:4px;margin-right:4px}
+.pg .pg-comp:hover{color:var(--ouro)}
+.pg .pg-ok,.pg .pg-pergunta{font-size:12px;color:var(--tx2);margin-right:4px}
+.pg .pg-bt{height:34px;padding:0 13px;border-radius:11px;font:inherit;font-size:12.5px;font-weight:500;color:var(--tx);background:var(--tile);border:1px solid var(--linha);cursor:pointer;transition:.2s}
+.pg .pg-bt:hover{border-color:rgba(216,190,147,.45)}
+.pg .pg-bt:disabled{opacity:.5;cursor:default}
+.pg .pg-bt.ouro{font-weight:600;color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent}
+.pg .pg-bt.mau{color:#ffd9d0;background:rgba(170,62,44,.45);border-color:rgba(227,160,144,.4)}
+.pg .pg-lixo{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;color:var(--tx2);background:none;border:0;cursor:pointer;transition:.2s}
+.pg .pg-lixo:hover{color:#eda493;background:rgba(227,160,144,.1)}
+.pg .pg-aviso{position:fixed;z-index:60;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);padding:13px 18px;border-radius:15px;font-size:13.5px;color:#ffe3db;background:#3a1d16;border:1px solid rgba(227,160,144,.4);box-shadow:0 18px 40px -16px #000}
+
+/* ecrã mais estreito: cada pagamento num bloco de duas filas */
+@media (max-width:1280px){
+  .pg .pg-linha{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;padding:14px 0;
+    grid-template-areas:"quem quem quem valor" "cas pag fase met" "fim fim fim fim"}
+  .pg .pg-quem{grid-area:quem}.pg .pg-c-valor{grid-area:valor}.pg .pg-c-cas{grid-area:cas}.pg .pg-c-pag{grid-area:pag}.pg .pg-c-fase{grid-area:fase}.pg .pg-c-met{grid-area:met}.pg .pg-fim{grid-area:fim}
+  .pg .pg-lista{padding-right:16px}
+  .pg .pg-valor{font-size:18px}
+}
+@media (max-width:900px){
+  .pg .pg-abre{flex-direction:column;align-items:stretch;gap:24px}
+  .pg .pg-resumo{flex:none}
+}
+@media (max-width:640px){
+  .pg .cv-brand{flex-basis:100%}
+  .pg .cv-top .cv-btn{flex:1 1 auto;padding:0 12px}
+  .pg .cv-top .ouro{flex-basis:100%}
+  .pg .pg-resumo{padding:18px}
+  .pg .pg-resumo b{font-size:23px}
+  .pg .pg-procura{flex-basis:100%;max-width:none;height:46px}
+  .pg .pg-procura input,.pg .pg-input{font-size:16px}
+  .pg .pg-filtros .cv-sel{flex:1 1 0;min-width:0;padding-left:12px;font-size:12.5px;height:44px}
+  .pg .pg-lista{padding:2px 10px}
+  .pg .pg-linha{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"quem quem" "valor valor" "cas pag" "fase met" "fim fim"}
+  .pg .pg-campo,.pg .pg-escolha{font-size:14px}
+  .pg .pg-escolha{height:34px}
+  .pg .pg-nome{font-size:16px}
+  .pg .pg-valor{margin-left:0;font-size:21px}
+  .pg .pg-ref .pg-campo,.pg .pg-ficha{font-size:13px}
+  .pg .pg-bt,.pg .pg-lixo{height:42px}
+  .pg .pg-lixo{width:42px}
+  .pg .pg-comp,.pg .pg-ok{margin-right:auto;padding-left:7px;font-size:13px}
+  .pg .pg-filtros .cv-sel:first-of-type{flex-basis:100%}
+}
