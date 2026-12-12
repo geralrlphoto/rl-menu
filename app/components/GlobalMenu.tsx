@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { AdminNotificationsBell } from './AdminNotificationsBell'
 import MediaPillNav from '@/app/media/_components/MediaPillNav'
+import './global-menu.css'
 
 const HIDDEN_PATHS = ['/login', '/portal-cliente', '/portal-batizado', '/freelancer-view', '/r/', '/b/', '/nova-lead', '/portal-media', '/painel-editor', '/convidados/', '/podcast/', '/opiniao', '/equipa-rlprod/', '/rm/', '/parceria/']
 // Paths em que o menu lateral permanente é colapsado (só botão flutuante visível)
@@ -228,7 +229,7 @@ function GlobalMenuInner() {
   const isMedia = pathname.startsWith('/media')
   // RL PROD: barra em pílula em todos os tamanhos (sem barra de topo nem gaveta)
   if (isMedia) return <MediaPillNav />
-  const gold = 'rgba(201,168,76,'
+  const gold = 'rgba(216,190,147,'
   const accent = (op: number) => isMedia ? `rgba(255,255,255,${op})` : `${gold}${op})`
 
   const navLinks = isMedia ? MEDIA_LINKS : LINKS
@@ -249,7 +250,7 @@ function GlobalMenuInner() {
         className={`group relative flex items-center ${mini ? 'justify-center' : 'gap-2.5'} rounded-full transition-all duration-200`}
         style={{
           padding: mini ? '3px 0' : '3px 8px',
-          background: active ? '#141414' : 'transparent',
+          background: active ? accent(0.1) : 'transparent',
           border: `1px solid ${active ? 'rgba(255,255,255,0.08)' : 'transparent'}`,
           borderLeft: `2px solid ${active ? accent(0.95) : 'transparent'}`,
           boxShadow: active ? `0 0 26px -14px ${accent(0.7)}` : 'none',
@@ -639,10 +640,10 @@ function GlobalMenuInner() {
   }
 
   const BarraTopo = () => (
-    <header data-global-menu className="hidden lg:block relative z-40 print:hidden bg-[#0b0b0b]" onMouseLeave={sairMega}>
-      <div className="h-16 px-6 xl:px-10 flex items-center gap-6">
+    <header data-global-menu className="gm hidden lg:block relative z-40 print:hidden" onMouseLeave={sairMega}>
+      <div className="gm-barra">
         {/* Marca */}
-        <Link href={isMedia ? '/media' : '/photo'} className="flex items-center gap-3 shrink-0 w-[220px]">
+        <Link href={isMedia ? '/media' : '/photo'} className="gm-marca">
           {isMedia ? (
             <>
               <span className="w-9 h-9 rounded-full flex items-center justify-center"
@@ -663,28 +664,26 @@ function GlobalMenuInner() {
         </Link>
 
         {/* Navegação ao centro */}
-        <nav className="flex-1 flex items-center justify-center gap-1">
+        <nav className="gm-nav" aria-label="Menu principal">
           {GRUPOS.map(g => {
             const links = g.hrefs.map(linkDe).filter(Boolean)
-            const ativo = links.some((l: any) => isActive(l.href, l.exact))
-            const corTexto = ativo || mega === g.nome ? accent(0.95) : 'rgba(255,255,255,0.82)'
+            // Há páginas em dois grupos (ex.: CRM): só acende o primeiro
+            const ativo = g === GRUPOS.find(x => x.hrefs.map(linkDe).some((l: any) => l && isActive(l.href, l.exact)))
+            const cls = `gm-item ${ativo ? 'ativo' : ''} ${mega === g.nome ? 'aberto' : ''}`
             if (links.length === 1) {
               const l: any = links[0]
               return (
                 <Link key={g.nome} href={l.href} onMouseEnter={() => setMega(null)}
-                  className="px-4 py-2 rounded-full font-cond text-[16px] font-medium transition-colors hover:bg-white/[0.05]"
-                  style={{ color: corTexto }}>
+                  className={cls} aria-current={ativo ? 'page' : undefined}>
                   {g.nome}
                 </Link>
               )
             }
             return (
               <button key={g.nome} onMouseEnter={() => abrirMega(g.nome)} onClick={() => setMega(m => m === g.nome ? null : g.nome)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full font-cond text-[16px] font-medium transition-colors"
-                style={{ color: corTexto, background: mega === g.nome ? 'rgba(255,255,255,0.05)' : 'transparent' }}>
+                className={cls} aria-expanded={mega === g.nome}>
                 {g.nome}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 opacity-50 transition-transform duration-200"
-                  style={{ transform: mega === g.nome ? 'rotate(180deg)' : 'none' }} aria-hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
                 </svg>
               </button>
@@ -693,24 +692,13 @@ function GlobalMenuInner() {
         </nav>
 
         {/* À direita: notificações, troca de marca e dois atalhos */}
-        <div className="flex items-center gap-3 shrink-0 w-[220px] justify-end">
-          {!isMedia && <div className="w-10"><AdminNotificationsBell compact topo /></div>}
-          <span className="w-px h-6 bg-white/[0.12]" />
-          <Link href={isMedia ? '/photo' : '/media'}
-            className="font-cond text-[15px] text-white/45 hover:text-white transition-colors whitespace-nowrap">
-            {isMedia ? 'RL Photo' : 'RL PROD'}
-          </Link>
+        <div className="gm-dir">
+          {!isMedia && <div className="gm-sino w-10"><AdminNotificationsBell compact topo /></div>}
+          <Link href={isMedia ? '/photo' : '/media'} className="gm-item solto">{isMedia ? 'RL Photo' : 'RL PROD'}</Link>
           {!isMedia && (
             <>
-              <Link href="/tarefas"
-                className="hidden xl:inline-flex rounded-full border border-white/[0.16] hover:border-white/35 bg-[#0e0e0e] px-4 py-2 font-cond text-[15px] font-semibold text-white transition-colors whitespace-nowrap">
-                Tarefas
-              </Link>
-              <Link href="/calendario"
-                className="rounded-full border px-4 py-2 font-cond text-[15px] font-semibold text-white transition-all whitespace-nowrap hover:brightness-125"
-                style={{ borderColor: accent(0.5), background: accent(0.1), boxShadow: `0 0 24px -10px ${accent(0.7)}` }}>
-                Calendário
-              </Link>
+              <Link href="/tarefas" className={`gm-item max-xl:!hidden ${isActive('/tarefas') ? 'ativo' : ''}`}>Tarefas</Link>
+              <Link href="/calendario" className={`gm-item ${isActive('/calendario') ? 'ativo' : ''}`}>Calendário</Link>
             </>
           )}
         </div>
@@ -722,13 +710,13 @@ function GlobalMenuInner() {
         const links = g ? (g.hrefs.map(linkDe).filter(Boolean) as any[]) : []
         const dest = pn ? linkDe(pn.destaque) : null
         const msg = pn ? linkDe(pn.mensagem.href) : null
-        const coluna = 'relative rounded-[20px] bg-[#0e1213] border border-white/[0.04] p-4 min-h-[250px] flex flex-col'
+        const coluna = 'gm-coluna'
         // Produção e Gestão: colunas com título e cartões (COLUNAS_MENU); os outros grupos usam o painel antigo
         const colunas = g ? COLUNAS_MENU[g.nome] : undefined
         const titulo = (t: string) => colunas ? (
           <p className="absolute z-10 top-3.5 left-5 font-cond text-[11px] tracking-[0.25em] uppercase font-medium" style={{ color: accent(0.8) }}>{t}</p>
         ) : null
-        const cartao = 'rounded-[16px] border border-white/[0.08] bg-[#1a1f20] transition-all duration-200 hover:border-white/[0.18] hover:bg-[#202627]'
+        const cartao = 'gm-cartao'
         const pill = (aqui: boolean, texto: string) => (
           <span className="shrink-0 rounded-full border px-2.5 py-0.5 font-cond text-[12.5px] font-semibold"
             style={aqui
@@ -738,15 +726,14 @@ function GlobalMenuInner() {
           </span>
         )
         return (
-          <div className="absolute left-0 right-0 top-full z-50 px-6 xl:px-10 pt-3 pb-10 transition-all duration-200"
+          <div className="gm-mega"
             style={{
               opacity: pn ? 1 : 0, visibility: pn ? 'visible' : 'hidden',
               transform: pn ? 'translateY(0)' : 'translateY(-6px)',
-              background: 'linear-gradient(180deg, rgba(11,11,11,0.98) 75%, rgba(11,11,11,0))',
             }}
             onMouseEnter={() => abrirMega(mega)} onMouseLeave={sairMega}>
             {pn && g && dest && msg && (
-              <div key={g.nome} className="max-w-7xl mx-auto grid grid-cols-4 gap-5 [animation:megaIn_.25s_ease-out]">
+              <div key={g.nome} className="gm-painel gm-grelha [animation:megaIn_.25s_ease-out]">
 
                 {/* Produção e Gestão: uma coluna por tema (título + cartões de acesso, como a coluna Staff) */}
                 {colunas && colunas.map(c => (
@@ -826,7 +813,7 @@ function GlobalMenuInner() {
                 {/* 3 · Cartão "mensagem" com botão */}
                 {!colunas && <div className={`${coluna} justify-center`}>
                   {titulo('Gestão')}
-                  <div className={`${cartao} hover:bg-[#1a1f20] px-4 py-4`}>
+                  <div className={`${cartao} px-4 py-4`}>
                     <div className="flex items-center gap-3">
                       <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center" style={{ color: accent(0.95), background: accent(0.14), border: `1px solid ${accent(0.3)}` }}>{msg.icon}</span>
                       <span className="min-w-0 flex-1">
@@ -846,7 +833,7 @@ function GlobalMenuInner() {
 
                 {/* 4 · Lista de atalhos do grupo */}
                 {!colunas && <div className={`${coluna} justify-center`}>
-                  <div className="rounded-[16px] border border-white/[0.08] bg-[#1a1f20]">
+                  <div className="gm-cartao">
                     <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
                       <p className="font-cond font-semibold text-[17px] text-white">{g.nome}</p>
                       <p className="font-cond text-[14px] text-white/45">{links.length} / {links.length}</p>
@@ -870,13 +857,6 @@ function GlobalMenuInner() {
         )
       })()}
 
-      {/* Faixa fina riscada por baixo, a dourado */}
-      <div className="h-[5px]" style={{
-        background: `repeating-linear-gradient(90deg, ${accent(0.35)} 0 1px, transparent 1px 4px)`,
-        maskImage: 'linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent)',
-        WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent)',
-      }} />
-      <div className="h-px" style={{ background: `linear-gradient(90deg, transparent, ${accent(0.45)}, transparent)` }} />
     </header>
   )
 
@@ -902,7 +882,7 @@ function GlobalMenuInner() {
           setOpen(true)
         }}
         data-global-menu
-        className={`${isCollapsed ? '' : 'lg:hidden'} fixed top-4 z-[60] w-10 h-10 flex flex-col items-center justify-center gap-[5px] rounded-xl transition-all duration-200 print:hidden`}
+        className={`gm-botao ${isCollapsed ? '' : 'lg:hidden'} fixed top-4 z-[60] w-10 h-10 flex flex-col items-center justify-center gap-[5px] rounded-xl transition-all duration-200 print:hidden`}
         style={{
           left: isCollapsed ? 'auto' : '1rem',
           right: isCollapsed ? '1rem' : 'auto',
@@ -935,7 +915,7 @@ function GlobalMenuInner() {
         <div
           data-global-menu
           className={`${isCollapsed ? '' : 'lg:hidden'} fixed inset-0 z-[55] print:hidden`}
-          style={{ background: 'rgba(0,4,10,0.7)', backdropFilter: 'blur(4px)' }}
+          style={{ background: 'rgba(8,6,4,0.65)', backdropFilter: 'blur(4px)' }}
           onClick={() => setOpen(false)}
         />
       )}
@@ -943,7 +923,7 @@ function GlobalMenuInner() {
       {/* Drawer (mobile sempre; desktop só em paths colapsados) */}
       <div
         data-global-menu
-        className={`${isCollapsed ? '' : 'lg:hidden'} fixed top-3 left-3 max-h-[calc(100dvh-24px)] rounded-[20px] overflow-hidden z-[60] flex flex-col transition-transform duration-300 ease-in-out print:hidden ${open ? 'translate-x-0' : '-translate-x-[115%]'}`}
+        className={`gm-gaveta ${isCollapsed ? '' : 'lg:hidden'} fixed top-3 left-3 max-h-[calc(100dvh-24px)] rounded-[20px] overflow-hidden z-[60] flex flex-col transition-transform duration-300 ease-in-out print:hidden ${open ? 'translate-x-0' : '-translate-x-[115%]'}`}
         style={{
           width: 'min(290px, calc(100vw - 24px))',
           background: '#0b0b0b',
