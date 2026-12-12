@@ -1,9 +1,22 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
 import type { WaTarefa } from '@/app/components/WaTarefaChip'
 import { ContratosPorAssinarLista } from '@/app/components/ContratosPorAssinarLista'
+import { tarefaPorVoz } from '@/lib/tarefaPorVoz'
+import RailCrm, { type ItemRail } from '../crm/RailCrm'
+import GravarTarefa from './GravarTarefa'
+import '../crm/crm-vidro.css'
+import './tarefas.css'
+
+const RAIL: ItemRail[] = [
+  ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
+  ['/tarefas', 'Tarefas', 'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'],
+  ['/calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  ['/account-manager', 'Account Manager', 'M4 5h16v11H9l-5 4z'],
+  ['/crm', 'CRM', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['/edicao-fotografia', 'Departamento de Fotografia', 'M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z'],
+]
 
 type Status = 'NOVA' | 'PENDENTE' | 'RESPONDIDA' | 'CONCLUIDA'
 
@@ -37,11 +50,11 @@ type Freelancer = {
   status: string | null
 }
 
-const STATUS_CONFIG: Record<Status, { label: string; dot: string; badge: string; border: string }> = {
-  NOVA:       { label: 'NOVA TAREFA',        dot: 'bg-blue-400',   badge: 'text-blue-400/80 bg-blue-500/10',     border: 'border-l-blue-500/60' },
-  PENDENTE:   { label: 'PENDENTE',           dot: 'bg-orange-400', badge: 'text-orange-400/80 bg-orange-500/10', border: 'border-l-orange-500/60' },
-  RESPONDIDA: { label: 'AGUARDA APROVAÇÃO',  dot: 'bg-amber-400',  badge: 'text-amber-300 bg-amber-500/15',      border: 'border-l-amber-400' },
-  CONCLUIDA:  { label: 'CONCLUÍDA',          dot: 'bg-green-400',  badge: 'text-green-400/80 bg-green-500/10',   border: 'border-l-green-500/60' },
+const STATUS_CONFIG: Record<Status, { label: string; cor: string }> = {
+  NOVA:       { label: 'Nova',              cor: '#8fb3d9' },
+  PENDENTE:   { label: 'Pendente',          cor: '#e6a266' },
+  RESPONDIDA: { label: 'Aguarda aprovação', cor: '#eccb84' },
+  CONCLUIDA:  { label: 'Concluída',         cor: '#9ec496' },
 }
 
 const STATUS_ORDER: Status[] = ['NOVA', 'PENDENTE', 'RESPONDIDA', 'CONCLUIDA']
@@ -94,6 +107,45 @@ function effectiveStatus(t: Tarefa): Status {
   return t.status
 }
 
+const dias = (n: number) => `${n} ${n === 1 ? 'dia útil' : 'dias úteis'}`
+const hojeISO = () => new Date().toLocaleDateString('sv-SE')
+
+const ICONES = {
+  editar: 'M11 4H4v16h16v-7M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4z',
+  apagar: 'M3 6h18M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2',
+}
+const Icone = ({ d }: { d: string }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+)
+
+/* Escolha de membros (nova tarefa e enviar tarefa): quem não tem email não dá para escolher */
+function Membros({ lista, escolhidos, onToggle }: { lista: Freelancer[]; escolhidos: Set<string>; onToggle: (id: string) => void }) {
+  if (lista.length === 0) return <p className="tf-desc">A carregar membros…</p>
+  return (
+    <div className="tf-membros">
+      {lista.map(f => (
+        <button key={f.id} type="button" disabled={!f.email} onClick={() => onToggle(f.id)} aria-pressed={escolhidos.has(f.id)}
+          className={`tf-membro${escolhidos.has(f.id) ? ' on' : ''}`}>
+          <i aria-hidden>{escolhidos.has(f.id) ? '✓' : ''}</i>
+          <span><b>{f.nome}</b><small>{f.email || 'sem email'}</small></span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* Descrição: as compridas mostram 5 linhas e abrem com um toque */
+function Descricao({ texto }: { texto: string }) {
+  const [tudo, setTudo] = useState(false)
+  const comprida = texto.length > 360 || texto.split('\n').length > 6
+  return (
+    <>
+      <p className={`tf-desc${comprida && !tudo ? ' curta' : ''}`}>{texto}</p>
+      {comprida && <button type="button" className="tf-mais" onClick={() => setTudo(v => !v)}>{tudo ? 'Ver menos' : 'Ver tudo'}</button>}
+    </>
+  )
+}
+
 export default function TarefasPage() {
   const [tarefas, setTarefas]       = useState<Tarefa[]>([])
   const [loading, setLoading]       = useState(true)
@@ -116,6 +168,21 @@ export default function TarefasPage() {
   const [novoAssign, setNovoAssign] = useState<Set<string>>(new Set())
   const [saving, setSaving]         = useState(false)
   const [createDone, setCreateDone] = useState<{ titulo: string; nomes: string[] } | null>(null)
+
+  const [erroCriar, setErroCriar]   = useState('')
+  // Tarefa por voz: o que foi ouvido, para confirmar antes de criar
+  const [dito, setDito]             = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
+  function receberVoz(texto: string) {
+    const t = tarefaPorVoz(texto)
+    setNovoTitulo(t.titulo); setNovoDesc(t.descricao); setNovoPrazo(t.prazo); setNovoStatus('NOVA')
+    setErroCriar(''); setDito(texto); setShowForm(true)
+  }
+  useEffect(() => { if (dito) formRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, [dito])
+  function fecharForm() {
+    setShowForm(false); setDito(''); setErroCriar('')
+    setNovoTitulo(''); setNovoDesc(''); setNovoPrazo(''); setNovoStatus('NOVA'); setNovoAssign(new Set())
+  }
 
   // Edição inline
   const [editId, setEditId]         = useState<string | null>(null)
@@ -246,8 +313,9 @@ export default function TarefasPage() {
   }
 
   async function handleCreate() {
-    if (!novoTitulo.trim()) return
-    setSaving(true)
+    if (!novoTitulo.trim() || saving) return
+    setSaving(true); setErroCriar('')
+    try {
     const res = await fetch('/api/tarefas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -299,15 +367,11 @@ export default function TarefasPage() {
       }
 
       const tituloEnviado = novoTitulo
-      setNovoTitulo(''); setNovoDesc(''); setNovoPrazo(''); setNovoStatus('NOVA')
-      setNovoAssign(new Set())
-      setShowForm(false)
-
-      if (enviadosNomes.length > 0) {
-        setCreateDone({ titulo: tituloEnviado, nomes: enviadosNomes })
-        setTimeout(() => setCreateDone(null), 4000)
-      }
-    }
+      fecharForm()
+      setCreateDone({ titulo: tituloEnviado, nomes: enviadosNomes })
+      setTimeout(() => setCreateDone(null), 5000)
+    } else setErroCriar('Não consegui criar a tarefa. Tenta outra vez.')
+    } catch { setErroCriar('Não consegui criar a tarefa. Vê a ligação à internet e tenta outra vez.') }
     setSaving(false)
   }
 
@@ -347,7 +411,8 @@ export default function TarefasPage() {
     setEditSaving(false)
   }
 
-  async function handleDelete(id: string) {
+  async function handleDelete(id: string, titulo: string) {
+    if (!confirm(`Apagar "${titulo}"?`)) return
     setTarefas(prev => prev.filter(t => t.id !== id))
     await fetch(`/api/tarefas/${id}`, { method: 'DELETE' })
   }
@@ -357,576 +422,210 @@ export default function TarefasPage() {
   STATUS_ORDER.forEach(s => { counts[s] = tarefas.filter(t => effectiveStatus(t) === s).length })
 
   return (
-    <main className="min-h-screen px-4 py-12 max-w-3xl mx-auto">
-      {/* Voltar */}
-      <Link href="/photo" className="inline-flex items-center gap-2 text-[10px] tracking-[0.35em] text-white/30 hover:text-gold transition-colors mb-12 uppercase">
-        ‹ Voltar ao Menu
-      </Link>
+    <main className="crm-v ft tf">
+      <div className="cv-fundo" aria-hidden />
+      <RailCrm ativo="/tarefas" itens={RAIL} />
 
-      {/* Header */}
-      <header className="mb-10">
-        <p className="text-[9px] tracking-[0.5em] text-white/20 uppercase mb-2">RL PHOTO.VIDEO</p>
-        <div className="flex items-end justify-between">
-          <h1 className="text-3xl font-extralight tracking-[0.2em] text-gold uppercase">Tarefas</h1>
-          <button
-            onClick={() => setShowForm(v => !v)}
-            className="group flex items-center gap-2 px-4 py-2 border border-gold/30 hover:border-gold/60 bg-gold/5 hover:bg-gold/10 transition-all duration-200"
-          >
-            <span className="text-gold/70 group-hover:text-gold text-lg leading-none">{showForm ? '×' : '+'}</span>
-            <span className="text-[10px] tracking-[0.25em] text-gold/60 group-hover:text-gold uppercase">Nova Tarefa</span>
-          </button>
-        </div>
-        <div className="mt-4 flex items-center gap-3">
-          <div className="h-px w-12 bg-gold/50" />
-          <div className="h-px flex-1 bg-white/[0.04]" />
-        </div>
-      </header>
-
-      {/* Form nova tarefa */}
-      {showForm && (
-        <div className="mb-8 border border-white/[0.08] bg-white/[0.02] p-6 flex flex-col gap-4">
-          <p className="text-[9px] tracking-[0.4em] text-white/25 uppercase">Nova Tarefa</p>
-          <input
-            type="text"
-            value={novoTitulo}
-            onChange={e => setNovoTitulo(e.target.value)}
-            placeholder="Título da tarefa"
-            onKeyDown={e => e.key === 'Enter' && handleCreate()}
-            className="w-full bg-white/5 border border-white/10 focus:border-gold/40 px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none transition-colors"
-          />
-          <textarea
-            value={novoDesc}
-            onChange={e => setNovoDesc(e.target.value)}
-            placeholder="Descrição (opcional)"
-            rows={2}
-            className="w-full bg-white/5 border border-white/10 focus:border-gold/40 px-4 py-2.5 text-sm text-white/70 placeholder-white/20 focus:outline-none transition-colors resize-none"
-          />
-          <div className="flex gap-3">
-            <div className="flex flex-col gap-1 flex-1">
-              <span className="text-[9px] tracking-[0.3em] text-white/25 uppercase">Prazo</span>
-              <input
-                type="date"
-                value={novoPrazo}
-                onChange={e => setNovoPrazo(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 focus:border-gold/40 px-3 py-2 text-sm text-white/60 focus:outline-none transition-colors"
-              />
-            </div>
-            <div className="flex flex-col gap-1 flex-1">
-              <span className="text-[9px] tracking-[0.3em] text-white/25 uppercase">Estado</span>
-              <select
-                value={novoStatus}
-                onChange={e => setNovoStatus(e.target.value as Status)}
-                className="w-full bg-white/5 border border-white/10 focus:border-gold/40 px-3 py-2 text-sm text-white/60 focus:outline-none transition-colors"
-              >
-                {STATUS_ORDER.map(s => <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>)}
-              </select>
+      <div className="cv-wrap">
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">✳</span>
+            <div>
+              <h1>Tarefas</h1>
+              <p>Gestão · <b>Dia a dia</b></p>
             </div>
           </div>
-          {/* Atribuir a membros — selector opcional */}
-          <div className="flex flex-col gap-2 pt-2 border-t border-white/[0.06]">
-            <div className="flex items-center justify-between">
-              <span className="text-[9px] tracking-[0.3em] text-white/25 uppercase">
-                Atribuir a membros
-              </span>
-              {novoAssign.size > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setNovoAssign(new Set())}
-                  className="text-[9px] tracking-[0.25em] text-white/30 hover:text-white/60 uppercase transition-colors"
-                >
-                  Limpar
-                </button>
-              )}
+          <div className="cv-sp" />
+          <div className="cv-user"><span>RM</span><div><b>Rui M.</b><small>RL Photo.Video</small></div></div>
+        </header>
+
+        <section className="ft-hero">
+          <h2>Diz o que tens para fazer</h2>
+          <p>Grava em voz alta e a tarefa aparece escrita, com o prazo, pronta a confirmar.</p>
+          <div className="tf-acoes">
+            <GravarTarefa onTexto={receberVoz} onInicio={() => { setShowForm(false); setDito('') }} />
+            <button type="button" className="cv-btn" onClick={() => showForm ? fecharForm() : setShowForm(true)}>{showForm ? 'Fechar' : '+ Nova tarefa'}</button>
+          </div>
+        </section>
+
+        {/* ── Nova tarefa ── */}
+        {showForm && (
+          <form ref={formRef} className="cv-panel tf-form" onSubmit={e => { e.preventDefault(); handleCreate() }}>
+            <div className="cv-ph">
+              <h2>{dito ? 'Confirma a tarefa' : 'Nova tarefa'}</h2>
+              <button type="button" className="cv-sq" onClick={fecharForm} aria-label="Fechar">✕</button>
             </div>
-            {freelancers.length === 0 ? (
-              <p className="text-[11px] text-white/30 py-2">A carregar membros…</p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-1">
-                {freelancers.map(f => {
-                  const checked = novoAssign.has(f.id)
-                  const noEmail = !f.email
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      disabled={noEmail}
-                      onClick={() => toggleNovoMember(f.id)}
-                      className={`flex items-center gap-2.5 px-3 py-2 border text-left transition-all
-                        ${checked
-                          ? 'border-gold/50 bg-gold/[0.08]'
-                          : 'border-white/[0.07] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]'}
-                        ${noEmail ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-                      title={noEmail ? 'Membro sem email definido' : ''}
-                    >
-                      <span className={`w-3.5 h-3.5 shrink-0 border flex items-center justify-center
-                        ${checked ? 'border-gold bg-gold' : 'border-white/30 bg-transparent'}`}>
-                        {checked && (
-                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="20 6 9 17 4 12"/>
-                          </svg>
-                        )}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-[12.5px] text-white/80 truncate">{f.nome}</span>
-                        {f.email
-                          ? <span className="block text-[10px] text-white/35 truncate">{f.email}</span>
-                          : <span className="block text-[10px] text-red-400/60">sem email</span>}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            {novoAssign.size > 0 && (
-              <p className="text-[10px] text-gold/70 tracking-wider">
-                ✉ Vão receber email: {novoAssign.size} membro{novoAssign.size === 1 ? '' : 's'}
-              </p>
-            )}
-          </div>
+            {dito && <p className="tf-dito"><b>Ouvi:</b> {dito}</p>}
+            <label><span className="tf-rot">Título</span>
+              <input className="tf-campo" value={novoTitulo} onChange={e => setNovoTitulo(e.target.value)} placeholder="Ex.: Enviar as fotos à Ana" />
+            </label>
+            <label><span className="tf-rot">Descrição (opcional)</span>
+              <textarea className="tf-campo" value={novoDesc} onChange={e => setNovoDesc(e.target.value)} rows={2} />
+            </label>
+            <div className="tf-dois">
+              <label><span className="tf-rot">Prazo</span>
+                <input type="date" className="tf-campo" value={novoPrazo} onChange={e => setNovoPrazo(e.target.value)} />
+              </label>
+              <label><span className="tf-rot">Estado</span>
+                <select className="tf-campo" value={novoStatus} onChange={e => setNovoStatus(e.target.value as Status)}>
+                  {STATUS_ORDER.map(s => <option key={s} value={s}>{STATUS_CONFIG[s].label}</option>)}
+                </select>
+              </label>
+            </div>
+            <span className="tf-rot">Atribuir a membros (opcional)</span>
+            <Membros lista={freelancers} escolhidos={novoAssign} onToggle={toggleNovoMember} />
+            {erroCriar && <p className="ft-erro" role="alert" style={{ margin: '14px 0 0' }}>{erroCriar}</p>}
+            <div className="tf-fim">
+              {novoAssign.size > 0 && <small>{novoAssign.size === 1 ? 'Vai receber email 1 membro' : `Vão receber email ${novoAssign.size} membros`}</small>}
+              <button type="button" className="cv-btn" onClick={fecharForm}>Cancelar</button>
+              <button type="submit" className="cv-btn ouro" disabled={!novoTitulo.trim() || saving}>
+                {saving ? 'A criar…' : novoAssign.size > 0 ? `Criar e enviar (${novoAssign.size})` : 'Criar tarefa'}
+              </button>
+            </div>
+          </form>
+        )}
 
-          <div className="flex gap-2 pt-1">
-            <button
-              onClick={handleCreate}
-              disabled={!novoTitulo.trim() || saving}
-              className="flex-1 py-2.5 bg-gold/80 hover:bg-gold text-black text-[10px] tracking-[0.3em] font-semibold uppercase transition-colors disabled:opacity-40"
-            >
-              {saving
-                ? '…'
-                : (novoAssign.size > 0
-                    ? `Criar e Enviar (${novoAssign.size}) →`
-                    : 'Criar Tarefa')}
-            </button>
-            <button
-              onClick={() => { setShowForm(false); setNovoTitulo(''); setNovoDesc(''); setNovoPrazo(''); setNovoAssign(new Set()) }}
-              className="px-4 text-[10px] text-white/30 hover:text-white/60 border border-white/10 transition-colors"
-            >
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Feedback de criar + enviar */}
-      {createDone && (
-        <div className="mb-6 p-3 border border-emerald-500/30 bg-emerald-500/[0.06] rounded">
-          <p className="text-[11px] text-emerald-300/85">
-            ✓ Tarefa <b>"{createDone.titulo}"</b> criada e enviada por email a {createDone.nomes.join(', ')}
+        {createDone && (
+          <p className="tf-ok" role="status">
+            Tarefa <b>{createDone.titulo}</b> criada{createDone.nomes.length > 0 ? ` e enviada por email a ${createDone.nomes.join(', ')}` : ''}.
           </p>
+        )}
+
+        {/* ── Separadores ── */}
+        <div className="tf-abas">
+          <button type="button" className={aba === 'tarefas' ? 'on' : ''} onClick={() => setAba('tarefas')}>Tarefas<small>{loading && !tarefas.length ? '…' : tarefas.filter(x => x.status !== 'CONCLUIDA').length}</small></button>
+          <button type="button" className={aba === 'contratos' ? 'on' : ''} onClick={() => setAba('contratos')}>Contratos por assinar<small>{contratos?.length ?? '…'}</small></button>
         </div>
-      )}
 
-      {/* Separadores */}
-      <div className="flex gap-px mb-6">
-        {([['tarefas', 'Tarefas', tarefas.filter(x => x.status !== 'CONCLUIDA').length], ['contratos', 'Contratos por assinar', contratos?.length ?? 0]] as const).map(([k, rot, num]) => (
-          <button key={k} onClick={() => setAba(k)}
-            className={`flex-1 py-2.5 text-[10px] tracking-[0.25em] uppercase transition-colors border ${aba === k
-              ? 'bg-gold/10 border-gold/40 text-gold'
-              : 'bg-transparent border-white/[0.06] text-white/35 hover:text-white/60 hover:border-white/15'}`}>
-            {rot} <span className="ml-1 opacity-60">({contratos === null && k === 'contratos' ? '…' : num})</span>
-          </button>
-        ))}
-      </div>
+        {aba === 'contratos' && (
+          contratos === null
+            ? <p className="cv-panel cv-vazio">A carregar…</p>
+            : <div className="tf-contratos"><ContratosPorAssinarLista contratos={contratos} /></div>
+        )}
 
-      {aba === 'contratos' && (
-        contratos === null
-          ? <div className="text-center py-20 text-[10px] tracking-[0.4em] text-white/20 uppercase">A carregar…</div>
-          : <ContratosPorAssinarLista contratos={contratos} />
-      )}
-
-      <div className={aba === 'tarefas' ? '' : 'hidden'}>
-      {/* Filtros */}
-      <div className="flex gap-px mb-6">
-        {(['TODAS', ...STATUS_ORDER] as (Status | 'TODAS')[]).map(f => (
-          <button
-            key={f}
-            onClick={() => setFiltro(f)}
-            className={`flex-1 py-2 text-[9px] tracking-[0.25em] uppercase transition-colors border
-              ${filtro === f
-                ? 'bg-white/[0.06] border-white/15 text-white/70'
-                : 'bg-transparent border-white/[0.05] text-white/25 hover:text-white/40 hover:border-white/10'
-              }`}
-          >
-            {f === 'TODAS' ? 'Todas' : STATUS_CONFIG[f].label}
-            <span className="ml-1.5 opacity-50">({counts[f] ?? 0})</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Lista */}
-      {loading ? (
-        <div className="text-center py-20 text-[10px] tracking-[0.4em] text-white/20 uppercase">A carregar…</div>
-      ) : visíveis.length === 0 ? (
-        <div className="text-center py-20 text-[10px] tracking-[0.4em] text-white/15 uppercase">Sem tarefas</div>
-      ) : (
-        <div className="flex flex-col gap-px">
-          {visíveis.map(t => {
-            const effStatus = effectiveStatus(t)
-            const cfg = STATUS_CONFIG[effStatus]
-            const overdue = isOverdue(t.data_prazo, effStatus)
-            const atRisk  = !overdue && isAtRisk(t.data_prazo, effStatus)
-            const daysLeft = workingDaysUntil(t.data_prazo)
-            const isEditing = editId === t.id
-            const respostas = Array.isArray(t.assigned_to)
-              ? t.assigned_to.filter(e => e.resposta && e.resposta.trim().length > 0)
-              : []
-            const temRespostas = respostas.length > 0
-
-            return (
-              <div
-                key={t.id}
-                className={`group relative border ${
-                  overdue ? 'border-red-500/40 border-l-2 border-l-red-500' :
-                  atRisk  ? 'border-amber-500/40 border-l-2 border-l-amber-400' :
-                  `border-white/[0.06] border-l-2 ${cfg.border}`
-                } ${overdue ? 'bg-red-500/[0.04]' : atRisk ? 'bg-amber-500/[0.03]' : 'bg-white/[0.02]'} transition-all duration-200`}
-              >
-                {atRisk && !isEditing && (
-                  <div className="absolute -top-px right-3 px-2 py-0.5 bg-amber-500/90 text-black text-[9px] tracking-widest font-bold uppercase">
-                    ⚠ Faltam {daysLeft}d
-                  </div>
-                )}
-                {overdue && !isEditing && (
-                  <div className="absolute -top-px right-3 px-2 py-0.5 bg-red-500/90 text-white text-[9px] tracking-widest font-bold uppercase">
-                    Atrasada {Math.abs(daysLeft ?? 0)}d
-                  </div>
-                )}
-                {isEditing ? (
-                  /* ── Modo edição ── */
-                  <div className="p-5 flex flex-col gap-3">
-                    <input
-                      type="text"
-                      value={editTitulo}
-                      onChange={e => setEditTitulo(e.target.value)}
-                      className="w-full bg-white/5 border border-white/10 focus:border-gold/40 px-3 py-2 text-sm text-white focus:outline-none"
-                    />
-                    <textarea
-                      value={editDesc}
-                      onChange={e => setEditDesc(e.target.value)}
-                      placeholder="Descrição (opcional)"
-                      rows={2}
-                      className="w-full bg-white/5 border border-white/10 focus:border-gold/40 px-3 py-2 text-sm text-white/60 placeholder-white/20 focus:outline-none resize-none"
-                    />
-                    <input
-                      type="date"
-                      value={editPrazo}
-                      onChange={e => setEditPrazo(e.target.value)}
-                      className="w-full bg-white/5 border border-white/10 focus:border-gold/40 px-3 py-2 text-sm text-white/60 focus:outline-none"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => handleEditSave(t)}
-                        disabled={editSaving}
-                        className="flex-1 py-2 bg-gold/80 hover:bg-gold text-black text-[10px] tracking-[0.25em] font-semibold uppercase transition-colors disabled:opacity-40"
-                      >
-                        {editSaving ? '…' : 'Guardar'}
-                      </button>
-                      <button
-                        onClick={() => setEditId(null)}
-                        className="px-4 text-[10px] text-white/30 hover:text-white/60 border border-white/10 transition-colors"
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  /* ── Vista normal ── */
-                  <div className="flex items-start gap-4 px-5 py-4">
-                    {/* Status dot */}
-                    <div className={`mt-1 w-2 h-2 rounded-full shrink-0 ${cfg.dot}`} />
-
-                    {/* Conteúdo */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-3">
-                        <p className={`text-sm font-medium leading-snug ${t.status === 'CONCLUIDA' ? 'line-through text-white/30' : 'text-white/80'}`}>
-                          {t.titulo}
-                        </p>
-                        {/* Actions — aparecem no hover */}
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                          <button
-                            onClick={() => openAssign(t)}
-                            className="p-1 text-white/25 hover:text-gold transition-colors"
-                            title="Enviar a Membro"
-                          >
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="3" y="5" width="18" height="14" rx="2"/>
-                              <path d="M3 7l9 6 9-6"/>
-                            </svg>
-                          </button>
-                          <button
-                            onClick={() => openEdit(t)}
-                            className="p-1 text-white/25 hover:text-gold transition-colors"
-                            title="Editar"
-                          >
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                            </svg>
-                          </button>
-                          <button
-                            onClick={() => handleDelete(t.id)}
-                            className="p-1 text-white/25 hover:text-red-400 transition-colors"
-                            title="Eliminar"
-                          >
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6m4-6v6"/><path d="M9 6V4h6v2"/>
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-
-                      {t.descricao && (
-                        <p className="mt-1 text-[11px] text-white/30 leading-relaxed whitespace-pre-line">{t.descricao}</p>
-                      )}
-
-                      {/* Registo de envios — quem recebeu por email + quando */}
-                      {Array.isArray(t.assigned_to) && t.assigned_to.length > 0 && (
-                        <div className="mt-2 flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 text-[9px] tracking-widest text-gold/55 uppercase">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M5 12l4 4L19 7"/>
-                            </svg>
-                            Enviada a
-                          </span>
-                          {t.assigned_to.map(e => {
-                            const respondeu = !!(e.resposta && e.resposta.trim())
-                            return (
-                              <span
-                                key={e.freelancer_id}
-                                title={`${e.nome}${e.email ? ` · ${e.email}` : ''} · ${fmtDate(e.enviado_em.split('T')[0]) ?? ''}${respondeu ? ' · respondeu' : ''}`}
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] tracking-wider transition-colors ${
-                                  respondeu
-                                    ? 'text-amber-300 bg-amber-500/[0.12] border border-amber-400/40'
-                                    : 'text-gold/85 bg-gold/[0.08] border border-gold/25'
-                                }`}
-                              >
-                                {respondeu && '✓ '}{e.nome}
-                              </span>
-                            )
-                          })}
-                        </div>
-                      )}
-
-                      {/* Respostas dos membros — visível quando há ao menos uma */}
-                      {temRespostas && effStatus !== 'CONCLUIDA' && (
-                        <div className="mt-3 p-3 border border-amber-400/30 bg-amber-500/[0.04] rounded-lg flex flex-col gap-2">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-[10px] tracking-[0.3em] text-amber-300/80 uppercase font-semibold">
-                              ✉ Resposta{respostas.length > 1 ? 's' : ''} do{respostas.length > 1 ? 's' : ''} membro{respostas.length > 1 ? 's' : ''}
-                            </span>
-                            <button
-                              onClick={() => handleStatusChange(t, 'CONCLUIDA')}
-                              className="px-3 py-1.5 text-[10px] tracking-widest font-bold uppercase text-black bg-green-400 hover:bg-green-300 rounded transition-all"
-                              title="Aprovar e marcar como Concluída"
-                            >
-                              ✓ Aprovar e Concluir
-                            </button>
-                          </div>
-                          {respostas.map(e => (
-                            <div key={e.freelancer_id} className="border-l-2 border-amber-400/40 pl-3 py-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="text-[11px] text-amber-300/90 font-semibold">{e.nome}</span>
-                                {e.respondida_em && (
-                                  <span className="text-[10px] text-white/30">· {fmtDate(e.respondida_em.split('T')[0]) ?? ''}</span>
-                                )}
-                              </div>
-                              <p className="text-[13px] text-white/80 leading-relaxed whitespace-pre-wrap">{e.resposta}</p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="mt-2.5 flex items-center gap-3 flex-wrap">
-                        {/* Badge de status clicável (roda entre estados; respeita o
-                            estado derivado para que RESPONDIDA não vire NOVA por engano). */}
-                        <button
-                          onClick={() => {
-                            // RESPONDIDA → click direto avança para CONCLUIDA
-                            // (aprovar o trabalho do membro num só clique).
-                            if (effStatus === 'RESPONDIDA') {
-                              handleStatusChange(t, 'CONCLUIDA'); return
-                            }
-                            const idx = STATUS_ORDER.indexOf(effStatus)
-                            const next = STATUS_ORDER[(idx + 1) % STATUS_ORDER.length]
-                            handleStatusChange(t, next)
-                          }}
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] tracking-widest uppercase transition-all hover:ring-1 hover:ring-white/20 ${cfg.badge}`}
-                          title={effStatus === 'RESPONDIDA' ? 'Clica para Aprovar e Concluir' : 'Clique para mudar estado'}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                          {cfg.label}
-                        </button>
-
-                        {/* Prazo */}
-                        {t.data_prazo && (
-                          <span className={`text-[10px] tracking-wider ${overdue ? 'text-red-400/70' : 'text-white/25'}`}>
-                            {overdue ? '⚠ ' : ''}{fmtDate(t.data_prazo)}
-                          </span>
-                        )}
-
-                        {/* Botão Responder — só para mensagens dos noivos pendentes */}
-                        {t.id.startsWith('noivos_msg::') && t.status !== 'CONCLUIDA' && replyId !== t.id && (
-                          <button
-                            onClick={() => { setReplyId(t.id); setReplyText('') }}
-                            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1 rounded text-[10px] tracking-widest font-bold uppercase text-black bg-gold/90 hover:bg-gold transition-colors"
-                          >
-                            ✉ Responder
-                          </button>
-                        )}
-
-                        {/* Botão Enviar a Membros — só p/ tarefas reais (não msg
-                            de noivos) e quando o popover ainda não está aberto. */}
-                        {!t.id.startsWith('noivos_msg::') && assignId !== t.id && (
-                          <button
-                            onClick={() => openAssign(t)}
-                            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1 rounded text-[10px] tracking-widest font-bold uppercase text-gold border border-gold/40 bg-gold/10 hover:bg-gold/20 hover:border-gold/70 transition-all"
-                            title="Enviar tarefa por email a membros da equipa"
-                          >
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="3" y="5" width="18" height="14" rx="2"/>
-                              <path d="M3 7l9 6 9-6"/>
-                            </svg>
-                            Enviar
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Painel: Enviar a Membros da Equipa */}
-                      {assignId === t.id && (
-                        <div className="mt-4 p-4 border border-gold/30 rounded-lg bg-gold/[0.03]">
-                          <div className="flex items-center justify-between mb-3">
-                            <p className="text-[10px] tracking-widest uppercase text-gold/70 font-semibold">
-                              ✉ Enviar tarefa a membros
-                            </p>
-                            <button
-                              onClick={() => { setAssignId(null); setAssignSelection(new Set()) }}
-                              className="text-[10px] tracking-widest uppercase text-white/30 hover:text-white/60 transition-colors"
-                            >
-                              ✕ Fechar
-                            </button>
-                          </div>
-
-                          {freelancers.length === 0 ? (
-                            <p className="text-[11px] text-white/40 py-3 text-center">
-                              Ainda não há membros registados.
-                            </p>
-                          ) : (
-                            <>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-1">
-                                {freelancers.map(f => {
-                                  const checked = assignSelection.has(f.id)
-                                  const noEmail = !f.email
-                                  return (
-                                    <button
-                                      key={f.id}
-                                      type="button"
-                                      disabled={noEmail}
-                                      onClick={() => toggleMember(f.id)}
-                                      className={`flex items-center gap-2.5 px-3 py-2 border text-left transition-all
-                                        ${checked
-                                          ? 'border-gold/50 bg-gold/[0.08]'
-                                          : 'border-white/[0.07] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]'}
-                                        ${noEmail ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
-                                      title={noEmail ? 'Membro sem email definido' : ''}
-                                    >
-                                      <span className={`w-3.5 h-3.5 shrink-0 border flex items-center justify-center
-                                        ${checked ? 'border-gold bg-gold' : 'border-white/30 bg-transparent'}`}>
-                                        {checked && (
-                                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="20 6 9 17 4 12"/>
-                                          </svg>
-                                        )}
-                                      </span>
-                                      <span className="flex-1 min-w-0">
-                                        <span className="block text-[12.5px] text-white/80 truncate">{f.nome}</span>
-                                        {f.email && (
-                                          <span className="block text-[10px] text-white/35 truncate">{f.email}</span>
-                                        )}
-                                        {!f.email && (
-                                          <span className="block text-[10px] text-red-400/60">sem email</span>
-                                        )}
-                                      </span>
-                                    </button>
-                                  )
-                                })}
-                              </div>
-
-                              <div className="mt-4 flex items-center justify-between gap-2">
-                                <span className="text-[10px] tracking-widest uppercase text-white/30">
-                                  {assignSelection.size} selecionado{assignSelection.size === 1 ? '' : 's'}
-                                </span>
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    onClick={() => { setAssignId(null); setAssignSelection(new Set()) }}
-                                    disabled={assignSending}
-                                    className="px-3 py-1.5 text-[10px] tracking-widest uppercase text-white/40 hover:text-white/70 border border-white/10 rounded transition-colors disabled:opacity-30"
-                                  >
-                                    Cancelar
-                                  </button>
-                                  <button
-                                    onClick={() => handleSendToMembers(t)}
-                                    disabled={assignSending || assignSelection.size === 0}
-                                    className="px-4 py-1.5 text-[10px] tracking-widest font-bold uppercase text-black bg-gold hover:brightness-110 rounded transition-all disabled:opacity-40"
-                                  >
-                                    {assignSending
-                                      ? 'A enviar…'
-                                      : `Enviar ${assignSelection.size > 0 ? `(${assignSelection.size})` : ''} →`}
-                                  </button>
-                                </div>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Feedback de envio bem-sucedido */}
-                      {assignDone?.tarefaId === t.id && (
-                        <div className="mt-3 p-2.5 border border-emerald-500/30 bg-emerald-500/[0.06] rounded">
-                          <p className="text-[11px] text-emerald-300/80">
-                            ✓ Tarefa enviada por email a {assignDone.nomes.length > 0 ? assignDone.nomes.join(', ') : '—'}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Painel de resposta inline */}
-                      {t.id.startsWith('noivos_msg::') && replyId === t.id && (
-                        <div className="mt-4 p-4 border border-gold/30 rounded-lg bg-gold/[0.03]">
-                          <p className="text-[10px] tracking-widest uppercase text-gold/70 font-semibold mb-3">
-                            ✉ Responder à noiva — enviado por e-mail
-                          </p>
-                          <textarea
-                            value={replyText}
-                            onChange={e => setReplyText(e.target.value)}
-                            placeholder="Escreve a tua resposta…"
-                            rows={4}
-                            maxLength={3000}
-                            autoFocus
-                            className="w-full bg-black/40 border border-white/10 focus:border-gold/40 px-3 py-2.5 text-sm text-white/85 placeholder-white/25 focus:outline-none rounded resize-none"
-                          />
-                          <div className="mt-3 flex items-center justify-end gap-2">
-                            <button
-                              onClick={() => { setReplyId(null); setReplyText('') }}
-                              disabled={replySending}
-                              className="px-3 py-1.5 text-[10px] tracking-widest uppercase text-white/40 hover:text-white/70 border border-white/10 rounded transition-colors disabled:opacity-30"
-                            >
-                              Cancelar
-                            </button>
-                            <button
-                              onClick={() => handleSendReply(t.id)}
-                              disabled={replySending || !replyText.trim()}
-                              className="px-4 py-1.5 text-[10px] tracking-widest font-bold uppercase text-black bg-gold hover:brightness-110 rounded transition-all disabled:opacity-40"
-                            >
-                              {replySending ? 'A enviar…' : 'Enviar e Concluir →'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
+        {aba === 'tarefas' && (
+          <>
+            <div className="cv-filtros">
+              <div className="cv-chips">
+                {(['TODAS', ...STATUS_ORDER] as (Status | 'TODAS')[]).map(f => (
+                  <button key={f} type="button" onClick={() => setFiltro(f)} className={`cv-chip ft-chip${filtro === f ? ' on' : ''}`}>
+                    {f !== 'TODAS' && <i style={{ background: STATUS_CONFIG[f].cor }} />}
+                    {f === 'TODAS' ? 'Todas' : STATUS_CONFIG[f].label} <b>{counts[f] ?? 0}</b>
+                  </button>
+                ))}
               </div>
-            )
-          })}
-        </div>
-      )}
+            </div>
+
+            {loading && !tarefas.length ? <p className="cv-panel cv-vazio">A carregar…</p>
+              : visíveis.length === 0 && <p className="cv-panel cv-vazio">Sem tarefas</p>}
+
+            <div className="tf-lista">
+              {visíveis.map(t => {
+                const effStatus = effectiveStatus(t)
+                const cfg = STATUS_CONFIG[effStatus]
+                const overdue = isOverdue(t.data_prazo, effStatus)
+                const atRisk = !overdue && isAtRisk(t.data_prazo, effStatus)
+                const daysLeft = workingDaysUntil(t.data_prazo) ?? 0
+                const deNoivos = t.id.startsWith('noivos_msg::')
+                const envios = Array.isArray(t.assigned_to) ? t.assigned_to : []
+                const respostas = envios.filter(e => e.resposta && e.resposta.trim().length > 0)
+
+                if (editId === t.id) return (
+                  <form key={t.id} className="cv-panel" onSubmit={e => { e.preventDefault(); handleEditSave(t) }}>
+                    <label><span className="tf-rot" style={{ marginTop: 0 }}>Título</span><input className="tf-campo" value={editTitulo} onChange={e => setEditTitulo(e.target.value)} /></label>
+                    <label><span className="tf-rot">Descrição (opcional)</span><textarea className="tf-campo" rows={3} value={editDesc} onChange={e => setEditDesc(e.target.value)} /></label>
+                    <label><span className="tf-rot">Prazo</span><input type="date" className="tf-campo" value={editPrazo} onChange={e => setEditPrazo(e.target.value)} /></label>
+                    <div className="tf-fim">
+                      <button type="button" className="cv-btn" onClick={() => setEditId(null)}>Cancelar</button>
+                      <button type="submit" className="cv-btn ouro" disabled={editSaving || !editTitulo.trim()}>{editSaving ? 'A guardar…' : 'Guardar'}</button>
+                    </div>
+                  </form>
+                )
+
+                return (
+                  <article key={t.id} className={`cv-panel tf-cartao${effStatus === 'CONCLUIDA' ? ' feita' : ''}`}>
+                    <div>
+                      <h3>{t.titulo}</h3>
+                      {t.descricao && <Descricao texto={t.descricao} />}
+
+                      {/* Quem recebeu por email */}
+                      {envios.length > 0 && (
+                        <p className="tf-enviada">Enviada a
+                          {envios.map(e => (
+                            <span key={e.freelancer_id} title={`${e.email ?? ''} · ${fmtDate(e.enviado_em.split('T')[0]) ?? ''}`}>{e.nome}{e.resposta?.trim() ? ' · respondeu' : ''}</span>
+                          ))}
+                        </p>
+                      )}
+
+                      <div className="tf-meta">
+                        {/* Roda entre estados; em Aguarda aprovação, um clique aprova e conclui */}
+                        <button type="button" className="tf-estado"
+                          title={effStatus === 'RESPONDIDA' ? 'Aprovar e concluir' : 'Mudar o estado'}
+                          onClick={() => handleStatusChange(t, effStatus === 'RESPONDIDA' ? 'CONCLUIDA' : STATUS_ORDER[(STATUS_ORDER.indexOf(effStatus) + 1) % STATUS_ORDER.length])}>
+                          <i style={{ background: cfg.cor }} />{cfg.label}
+                        </button>
+                        {t.data_prazo && <span>{fmtDate(t.data_prazo)}</span>}
+                        {overdue && <span className="tf-atraso">{daysLeft ? `Atrasada ${dias(Math.abs(daysLeft))}` : 'Atrasada'}</span>}
+                        {atRisk && <span className="tf-perto">{t.data_prazo === hojeISO() ? 'É hoje' : daysLeft === 0 ? 'Este fim de semana' : `${daysLeft === 1 ? 'Falta' : 'Faltam'} ${dias(daysLeft)}`}</span>}
+                      </div>
+                    </div>
+
+                    <div className="tf-lado">
+                      {deNoivos
+                        ? t.status !== 'CONCLUIDA' && replyId !== t.id && <button type="button" className="cv-btn ouro" onClick={() => { setReplyId(t.id); setReplyText('') }}>Responder</button>
+                        : assignId !== t.id && <button type="button" className="cv-btn" onClick={() => openAssign(t)}>Enviar</button>}
+                      {!deNoivos && <button type="button" className="cv-sq" onClick={() => openEdit(t)} title="Editar" aria-label={`Editar ${t.titulo}`}><Icone d={ICONES.editar} /></button>}
+                      <button type="button" className="cv-sq apagar" onClick={() => handleDelete(t.id, t.titulo)} title="Apagar" aria-label={`Apagar ${t.titulo}`}><Icone d={ICONES.apagar} /></button>
+                    </div>
+
+                    {/* Respostas dos membros */}
+                    {respostas.length > 0 && effStatus !== 'CONCLUIDA' && (
+                      <div className="tf-dentro">
+                        <b>{respostas.length > 1 ? 'Respostas dos membros' : 'Resposta do membro'}</b>
+                        {respostas.map(e => (
+                          <p key={e.freelancer_id} className="tf-resposta"><small>{e.nome}{e.respondida_em ? ` · ${fmtDate(e.respondida_em.split('T')[0])}` : ''}</small>{e.resposta}</p>
+                        ))}
+                        <div className="tf-fim"><button type="button" className="cv-btn ouro" onClick={() => handleStatusChange(t, 'CONCLUIDA')}>Aprovar e concluir</button></div>
+                      </div>
+                    )}
+
+                    {/* Enviar a membros da equipa */}
+                    {assignId === t.id && (
+                      <div className="tf-dentro">
+                        <b>Enviar tarefa por email</b>
+                        <Membros lista={freelancers} escolhidos={assignSelection} onToggle={toggleMember} />
+                        <div className="tf-fim">
+                          <button type="button" className="cv-btn" disabled={assignSending} onClick={() => { setAssignId(null); setAssignSelection(new Set()) }}>Cancelar</button>
+                          <button type="button" className="cv-btn ouro" disabled={assignSending || assignSelection.size === 0} onClick={() => handleSendToMembers(t)}>
+                            {assignSending ? 'A enviar…' : `Enviar${assignSelection.size > 0 ? ` (${assignSelection.size})` : ''}`}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {assignDone?.tarefaId === t.id && (
+                      <p className={assignDone.nomes.length > 0 ? 'tf-ok' : 'ft-erro'} role="status" style={{ gridColumn: '1/-1', margin: '8px 0 0' }}>
+                        {assignDone.nomes.length > 0 ? `Tarefa enviada por email a ${assignDone.nomes.join(', ')}.` : 'O email não foi enviado. Tenta outra vez.'}
+                      </p>
+                    )}
+
+                    {/* Responder aos noivos */}
+                    {deNoivos && replyId === t.id && (
+                      <div className="tf-dentro">
+                        <b>Responder aos noivos por email</b>
+                        <textarea className="tf-campo" value={replyText} onChange={e => setReplyText(e.target.value)} placeholder="Escreve a tua resposta…" rows={4} maxLength={3000} autoFocus />
+                        <div className="tf-fim">
+                          <button type="button" className="cv-btn" disabled={replySending} onClick={() => { setReplyId(null); setReplyText('') }}>Cancelar</button>
+                          <button type="button" className="cv-btn ouro" disabled={replySending || !replyText.trim()} onClick={() => handleSendReply(t.id)}>{replySending ? 'A enviar…' : 'Enviar e concluir'}</button>
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          </>
+        )}
       </div>
     </main>
   )
