@@ -7,6 +7,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import MarcasOpcao2 from './_marcas/Opcao2'
 import MarcasOpcao3 from './_marcas/Opcao3'
 import MarcasOpcao4 from './_marcas/Opcao4'
+import MarcasOpcao5 from './_marcas/Opcao5'
 
 /* ═══════════════════════════════════════════════════════
    DADOS — edita aqui: textos, links, logos e tons
@@ -80,7 +81,7 @@ function LogoWithFallback({ src, alt, priority }: { src: string; alt: string; pr
 /* ═══════════════════════════════════════════════════════
    COMPONENTE
 ═══════════════════════════════════════════════════════ */
-// A página principal é a Opção 4 ("Canvas"); a Opção 3 ("Tema RL") está em /?opcao=3. A Opção 1 ("Diafragma") continua em /?opcao=1
+// A página principal é a Opção 5 ("Entrada"); a Opção 4 ("Roda") está em /?opcao=4; a Opção 3 ("Tema RL") está em /?opcao=3. A Opção 1 ("Diafragma") continua em /?opcao=1
 // e a Opção 2 ("Película") em /?opcao=2
 export default function SplashPage() {
   return (
@@ -95,7 +96,8 @@ function EscolhaOpcao() {
   if (opcao === '1') return <SplashOpcao1 />
   if (opcao === '2') return <MarcasOpcao2 />
   if (opcao === '3') return <MarcasOpcao3 />
-  return <MarcasOpcao4 />
+  if (opcao === '4') return <MarcasOpcao4 />
+  return <MarcasOpcao5 />
 }
 
 function SplashOpcao1() {

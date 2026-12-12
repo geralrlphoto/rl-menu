@@ -1,0 +1,96 @@
+/* Entrada (/) em vidro, com as cores do crm-vidro */
+@font-face{font-family:'RL Montserrat';src:url('/fonts/Montserrat-var.ttf') format('truetype');font-weight:100 900;font-display:swap}
+
+.mv{--ouro:#d8be93;--linha:rgba(255,255,255,.1);--tx:#f3ede2;--tx2:rgba(243,237,226,.76);--grad:linear-gradient(160deg,#ecdcbc,#d8be93);
+  position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  padding:28px 3.4vw 34px;background:#07080c;color:var(--tx);
+  font-family:'RL Montserrat',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.mv *{box-sizing:border-box}
+.mv a{text-decoration:none;color:inherit}
+.mv a:focus-visible,.mv button:focus-visible{outline:2px solid var(--ouro);outline-offset:3px}
+
+/* ── fotografia fixa da câmara. É vertical: no computador fica inteira ao
+   centro, entre a hora e o logótipo, e as margens fundem-se no escuro ── */
+.mv-fundo{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:#07080c}
+/* a mesma fotografia desfocada (60 px de largura) enche o resto do ecrã */
+.mv-fundo::before{content:'';position:absolute;inset:-60px;background:url(/entrada-camara-fundo.webp) center 20%/cover;filter:blur(40px) brightness(.5)}
+.mv-fundo span{position:absolute;left:32.4vw;top:calc(41vh - 37vw);width:48vw;height:72.1vw;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(#000 80%,transparent);-webkit-mask-composite:source-in;
+  mask:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(#000 80%,transparent);mask-composite:intersect}
+.mv-fundo img{object-fit:cover}
+.mv-fundo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,8,12,.35),transparent 25%,transparent 55%,rgba(7,8,12,.7))}
+
+/* ── só muda o logótipo do setor escolhido; o fundo é fixo ── */
+.mv-marca{position:absolute;top:13vh;bottom:calc(clamp(170px,25vh,250px) + 11vh);right:3.4vw;width:22.5vw;pointer-events:none}
+.mv-marca>div{position:absolute;inset:0;opacity:0;transform:scale(.96);transition:opacity .35s ease,transform .6s cubic-bezier(.19,1,.22,1)}
+.mv-marca>.on{opacity:1;transform:none;transition-delay:.12s}
+.mv-marca img{object-fit:contain;filter:brightness(0) invert(1)}
+.mv-marca .cor img{filter:none}
+
+/* ── topo ── */
+.mv-topo{position:relative;display:flex;align-items:center;gap:20px}
+.mv-topo h1{font-size:22px;font-weight:500;letter-spacing:-.01em}
+.mv-topo button{margin-left:auto;height:46px;padding:0 22px;border-radius:23px;font:inherit;font-size:14px;font-weight:500;color:var(--tx);cursor:pointer;
+  background:rgba(30,23,16,.56);border:1px solid var(--linha);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);transition:border-color .2s}
+.mv-topo button:hover{border-color:rgba(216,190,147,.55)}
+
+/* ── hora, dia e temperatura ── */
+.mv-hora{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 0}
+.mv-hora time{display:block;margin-left:-.045em;font-size:clamp(110px,12.6vw,230px);font-weight:300;letter-spacing:-.06em;line-height:.9;text-shadow:0 4px 50px rgba(8,6,4,.4)}
+.mv-dia{margin-top:22px;font-size:clamp(20px,1.7vw,28px);font-weight:500}
+.mv-dia::first-letter{text-transform:uppercase}
+.mv-tempo{margin-top:8px;font-size:clamp(16px,1.15vw,19px);color:var(--tx2)}
+.mv-tempo b{font-weight:600;color:var(--ouro)}
+
+/* ── setores ── */
+.mv-setores{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.mv-setores a{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(170px,25vh,250px);min-width:0;padding:24px 26px;border-radius:28px;
+  background:rgba(30,23,16,.5);border:1px solid var(--linha);backdrop-filter:blur(24px) saturate(1.15);-webkit-backdrop-filter:blur(24px) saturate(1.15);
+  box-shadow:0 24px 50px -28px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);transition:border-color .3s,background .3s,transform .35s cubic-bezier(.19,1,.22,1)}
+.mv-setores a.on{border-color:rgba(216,190,147,.7);background:rgba(62,48,32,.62);transform:translateY(-8px)}
+.mv-logo{position:relative;display:block;width:136px;max-width:70%;height:84px}
+.mv-logo>span{position:absolute;inset:0;filter:brightness(0) invert(1);opacity:.92}
+.mv-logo img{object-fit:contain}
+@media (min-width:1101px){.mv-logo img{object-position:left center}.mv-logo>span{transform-origin:24% 50%}}
+.mv-txt{display:block;min-width:0;padding-right:58px}
+.mv-txt b{display:block;font-size:clamp(21px,1.6vw,27px);font-weight:600;letter-spacing:-.02em}
+.mv-txt small{display:block;margin-top:4px;font-size:14px;color:var(--tx2)}
+.mv-setores i{position:absolute;right:24px;bottom:25px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--tx2);background:rgba(255,255,255,.08);transition:.3s}
+.mv-setores a.on i{color:#1a140c;background:var(--grad)}
+
+@media (max-width:1100px){
+  .mv-fundo span{inset:0;width:auto;height:auto;-webkit-mask:none;mask:none}
+  .mv-fundo::after{background:linear-gradient(180deg,rgba(7,8,12,.45),rgba(7,8,12,.5) 45%,rgba(7,8,12,.8))}
+  /* o logótipo passa para cima da hora */
+  .mv-marca{order:1;position:relative;inset:auto;width:100%;flex:1;min-height:110px;max-height:340px;margin:20px 0}
+  .mv-hora,.mv-setores{order:2}
+  .mv-hora{flex:none;margin-top:auto;padding:0 0 22px}
+  .mv-setores{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mv-setores a{min-height:0;flex-direction:row;justify-content:flex-start;align-items:center;gap:20px;padding:20px 22px}
+  .mv-setores a.on{transform:none}
+  .mv-logo{width:84px;height:60px;flex-shrink:0}
+  .mv-setores i{top:50%;bottom:auto;margin-top:-23px}
+}
+@media (max-width:640px){
+  .mv{padding:16px 16px 20px}
+  .mv-topo{gap:16px}
+  .mv-topo h1{font-size:18px}
+  .mv-marca{margin:18px 0}
+  .mv-hora time{font-size:104px}
+  .mv-dia{margin-top:12px;font-size:18px}
+  .mv-setores{grid-template-columns:minmax(0,1fr);gap:10px}
+  .mv-setores a{padding:11px 16px;border-radius:22px;gap:18px}
+  .mv-logo{width:66px;height:50px}
+  .mv-txt b{font-size:18px}
+  .mv-txt small{margin-top:2px;font-size:13px}
+  .mv-setores i{right:16px;width:40px;height:40px;margin-top:-20px}
+}
+@media (max-height:780px) and (min-width:1101px){
+  .mv{padding:18px 3.4vw 24px}
+  .mv-hora{padding:10px 0 18px}
+  .mv-hora time{font-size:clamp(100px,11.5vw,180px)}
+  .mv-dia{margin-top:14px}
+  .mv-setores a{padding:18px 22px}
+  .mv-logo{width:112px;height:68px}
+}
+@media (prefers-reduced-motion:reduce){.mv *{animation:none!important;transition:none!important}}
