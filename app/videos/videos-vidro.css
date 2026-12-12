@@ -1,0 +1,97 @@
+/* /videos: base em crm-vidro.css (.crm-v .ft); aqui só o que é próprio */
+.vi .cv-wrap{z-index:auto}
+.vi :where(button,input){font:inherit;color:inherit}
+.vi :is(a,button,input):focus-visible{outline:2px solid var(--ouro);outline-offset:3px}
+.vi .cv-btn{font-size:13px;letter-spacing:0;white-space:nowrap}
+.vi .cv-btn:disabled{opacity:.5;cursor:default}
+
+/* a capa do último vídeo enche o ecrã e escurece ao descer */
+.vi .vi-fundo{position:fixed;inset:0;z-index:0;pointer-events:none;background:#0b0a08}
+.vi .vi-fundo span{position:absolute;inset:0 0 0 18%;background:center 30%/cover no-repeat;filter:grayscale(1) sepia(.45) brightness(.86);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 42%);mask-image:linear-gradient(90deg,transparent,#000 42%);animation:viEntra .6s both}
+.vi .vi-fundo::before{content:"";position:absolute;inset:0;z-index:2;background:#080604;opacity:0}
+.vi .vi-fundo::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(8,6,4,.5),rgba(8,6,4,.1) 60%),linear-gradient(180deg,rgba(8,6,4,.72),transparent 26%,transparent 55%,rgba(8,6,4,.9))}
+@keyframes viEntra{from{opacity:0}}
+@keyframes viEscurece{to{opacity:.72}}
+@supports (animation-timeline:scroll()){.vi .vi-fundo::before{animation:viEscurece linear both;animation-timeline:scroll(root);animation-range:40px 520px}}
+
+.vi .ft-hero{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:min(66vh,640px);max-width:640px;padding:30px 0 46px 4px}
+.vi .ft-hero h2{font-size:clamp(38px,5vw,74px);line-height:1.04;letter-spacing:-.03em}
+.vi .ft-hero p{font-size:15.5px;color:rgba(243,237,226,.84)}
+.vi .vi-play{display:flex;align-items:center;gap:15px;margin-top:28px;padding:7px 24px 7px 7px;border-radius:40px;font-size:15.5px;font-weight:600;background:rgba(15,12,9,.74);border:1px solid rgba(216,190,147,.4);cursor:pointer;transition:.2s}
+.vi .vi-play:hover{border-color:var(--ouro);background:rgba(40,31,20,.9)}
+.vi .vi-play i,.vi .vi-grelha i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+.vi .vi-play small{font-size:13.5px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--tx2)}
+
+.vi .vi-vazio{padding:26px;font-size:14.5px;color:var(--tx2)}
+.vi .vi-barra{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;margin:0 4px 14px}
+.vi .vi-barra .cv-chip{height:38px;border-radius:19px;font-size:13px;background-color:rgba(15,12,9,.78)}
+.vi .vi-barra .cv-chip.on{background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+.vi .vi-procura{display:flex;align-items:center;gap:10px;width:270px;height:44px;margin:0 0 0 auto;padding:0 15px;border-radius:15px;color:var(--tx2)}
+.vi .vi-procura input{flex:1;min-width:0;font-size:14px;color:var(--tx);background:none;border:0;outline:0}
+.vi .vi-procura:focus-within{border-color:rgba(216,190,147,.6)}
+
+/* cartazes */
+.vi .vi-grelha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.vi .vi-grelha button{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/9;border-radius:24px;text-align:left;background:#15110c;border:1px solid var(--linha);cursor:pointer;transition:border-color .25s}
+.vi .vi-grelha button:hover{border-color:rgba(216,190,147,.65)}
+.vi .vi-grelha img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.vi .vi-grelha button:hover img{transform:scale(1.035)}
+.vi .vi-grelha button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(8,6,4,.92),rgba(8,6,4,.4) 32%,transparent 62%)}
+.vi .vi-grelha i{position:absolute;right:18px;bottom:18px;width:46px;height:46px}
+.vi .vi-texto{position:absolute;left:22px;right:80px;bottom:20px}
+.vi .vi-texto b{display:block;font-size:19px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.vi .vi-texto small{display:block;margin-top:5px;font-size:13.5px;font-variant-numeric:tabular-nums;color:rgba(243,237,226,.8)}
+@media (min-width:901px){
+  .vi .destaque button:first-child{grid-area:span 2/span 2;aspect-ratio:auto}
+  .vi .destaque button:first-child .vi-texto{left:30px;bottom:28px}
+  .vi .destaque button:first-child b{font-size:34px}
+  .vi .destaque button:first-child small{font-size:15px}
+  .vi .destaque button:first-child i{right:28px;bottom:28px;width:60px;height:60px}
+}
+
+/* janelas */
+.vi .vi-janela{margin:auto;padding:0;max-width:none;max-height:none;overflow:hidden auto;border-radius:26px;color:var(--tx);background:#14100b;border:1px solid rgba(216,190,147,.28);box-shadow:0 40px 100px -20px #000}
+.vi .vi-janela::backdrop{background:rgba(6,4,2,.86)}
+.vi .vi-janela header{display:flex;align-items:center;gap:14px;padding:16px 18px 16px 26px}
+.vi .vi-janela h2{flex:1;min-width:0;font-size:20px;font-weight:600;line-height:1.25}
+.vi .vi-janela .cv-sq{width:44px;height:44px;margin:0;border-radius:13px;cursor:pointer}
+.vi .vi-ver{width:min(1180px,94vw,calc((92dvh - 158px)*16/9))}
+.vi .vi-ecra{aspect-ratio:16/9;display:grid;place-items:center;background:#000;color:var(--tx2);font-size:14.5px}
+.vi .vi-ecra iframe{width:100%;height:100%;border:0}
+.vi .vi-janela footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 18px 16px 26px}
+.vi .vi-janela footer p{flex:1;min-width:200px;font-size:13.5px;color:var(--tx2)}
+.vi .vi-mau{color:#e3a090}
+.vi .vi-mau:hover{border-color:rgba(227,160,144,.6)}
+.vi .vi-novo{width:min(520px,94vw)}
+.vi .vi-novo form{display:flex;flex-direction:column;gap:18px;padding:6px 26px 26px}
+.vi .vi-novo label{display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--tx2)}
+.vi .vi-novo input{height:50px;padding:0 15px;border-radius:14px;font-size:16px;color:var(--tx);background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.13);outline:0}
+.vi .vi-novo input:focus{border-color:rgba(216,190,147,.7)}
+.vi .vi-novo input::placeholder{color:rgba(243,237,226,.45)}
+.vi .vi-novo small{font-size:13px}
+.vi .vi-novo .ouro{height:50px;justify-content:center;font-size:14.5px}
+.vi .vi-erro{font-size:14px;color:#e3a090}
+
+@media (max-width:900px){.vi .vi-grelha{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .vi .vi-fundo span{inset:0 0 34%;background-position:center;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+  .vi .cv-brand{flex-basis:100%}
+  .vi .cv-top .cv-btn{flex:1;justify-content:center;padding:0 12px}
+  .vi .ft-hero{justify-content:flex-end;min-height:58vh;padding:20px 2px 34px}
+  .vi .vi-grelha{grid-template-columns:minmax(0,1fr)}
+  .vi .vi-barra .cv-chip{height:42px;border-radius:21px}
+  .vi .vi-procura{width:100%}.vi .vi-procura input{font-size:16px}
+  .vi .vi-ver{width:100vw;border-radius:0;border-width:1px 0}
+  .vi .vi-janela header{padding:12px 12px 12px 18px}
+  .vi .vi-janela footer{padding:14px 14px 18px}
+  .vi .vi-janela footer p{flex-basis:100%}
+  .vi .vi-janela footer .cv-btn{flex:1;justify-content:center;padding:0 10px}
+}
+@media (prefers-reduced-motion:reduce){.vi .vi-grelha img{transition:none}}
+
+/* capas com barras pretas dos lados (gravadas em 4:3): ampliadas até as barras saírem */
+.vi .vi-grelha .barras{transform:scale(1.42);transform-origin:50% 35%}
+.vi .vi-grelha button:hover .barras{transform:scale(1.47)}
+@media (min-width:901px){.vi .vi-fundo .barras{background-size:140% auto}}
+@media (min-width:641px) and (max-width:900px){.vi .vi-grelha button:first-child:nth-last-child(odd){grid-column:1/-1}}
