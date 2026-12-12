@@ -3,7 +3,6 @@
 import { MolduraEditor } from '../_components/MolduraEditor'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { PROJECTS as MOCK_PROJECTS } from '../_data/projects'
 import { loadAssociacao, associate, disassociate } from '../_data/musicas-associacao'
 import { getEditorId } from '../_data/freelancer-profile'
 
@@ -151,18 +150,18 @@ const CATEGORIES: Category[] = [
   { momento: 'Preparação Noivos', count: 0, cover: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=600&h=400&fit=crop', lastUpdate: '03/12/2026' },
   { momento: 'Sessão Noivos',     count: 0, cover: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=600&h=400&fit=crop', lastUpdate: '03/12/2026' },
   { momento: 'Entrada na Sala',   count: 0, cover: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=600&h=400&fit=crop', lastUpdate: '03/12/2026' },
-  { momento: 'Making Of',     count: 128, cover: 'https://images.unsplash.com/photo-1519181258491-1eb8fb6f5dde?w=600&h=400&fit=crop', lastUpdate: '18/05/2026' },
-  { momento: 'Votos',         count: 96,  cover: 'https://images.unsplash.com/photo-1469371670807-013ccf25f16a?w=600&h=400&fit=crop',  lastUpdate: '17/05/2026' },
-  { momento: 'Cerimónia',     count: 142, cover: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=600&h=400&fit=crop',  lastUpdate: '16/05/2026' },
-  { momento: 'Cocktail',      count: 118, cover: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=600&h=400&fit=crop',  lastUpdate: '15/05/2026' },
-  { momento: 'Festa',         count: 256, cover: 'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=600&h=400&fit=crop',  lastUpdate: '15/05/2026' },
-  { momento: 'Corte do Bolo', count: 74,  cover: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=600&h=400&fit=crop',  lastUpdate: '14/05/2026' },
-  { momento: 'Entrada Noiva', count: 88,  cover: 'https://images.unsplash.com/photo-1525258946800-98cfd641d0de?w=600&h=400&fit=crop',  lastUpdate: '13/05/2026' },
-  { momento: 'Dança dos Noivos', count: 64, cover: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=600&h=400&fit=crop', lastUpdate: '12/05/2026' },
-  { momento: 'Trailer',       count: 52,  cover: 'https://images.unsplash.com/photo-1606216794074-735e91aa2c92?w=600&h=400&fit=crop',  lastUpdate: '11/05/2026' },
-  { momento: 'Instagram Reels', count: 41, cover: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=600&h=400&fit=crop', lastUpdate: '10/05/2026' },
-  { momento: 'Discursos',     count: 32,  cover: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=600&h=400&fit=crop',  lastUpdate: '09/05/2026' },
-  { momento: 'Teaser',        count: 28,  cover: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600&h=400&fit=crop',  lastUpdate: '08/05/2026' },
+  { momento: 'Making Of',     count: 0, cover: 'https://images.unsplash.com/photo-1519181258491-1eb8fb6f5dde?w=600&h=400&fit=crop', lastUpdate: '18/05/2026' },
+  { momento: 'Votos',         count: 0,  cover: 'https://images.unsplash.com/photo-1469371670807-013ccf25f16a?w=600&h=400&fit=crop',  lastUpdate: '17/05/2026' },
+  { momento: 'Cerimónia',     count: 0, cover: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=600&h=400&fit=crop',  lastUpdate: '16/05/2026' },
+  { momento: 'Cocktail',      count: 0, cover: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=600&h=400&fit=crop',  lastUpdate: '15/05/2026' },
+  { momento: 'Festa',         count: 0, cover: 'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=600&h=400&fit=crop',  lastUpdate: '15/05/2026' },
+  { momento: 'Corte do Bolo', count: 0,  cover: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?w=600&h=400&fit=crop',  lastUpdate: '14/05/2026' },
+  { momento: 'Entrada Noiva', count: 0,  cover: 'https://images.unsplash.com/photo-1525258946800-98cfd641d0de?w=600&h=400&fit=crop',  lastUpdate: '13/05/2026' },
+  { momento: 'Dança dos Noivos', count: 0, cover: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=600&h=400&fit=crop', lastUpdate: '12/05/2026' },
+  { momento: 'Trailer',       count: 0,  cover: 'https://images.unsplash.com/photo-1606216794074-735e91aa2c92?w=600&h=400&fit=crop',  lastUpdate: '11/05/2026' },
+  { momento: 'Instagram Reels', count: 0, cover: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=600&h=400&fit=crop', lastUpdate: '10/05/2026' },
+  { momento: 'Discursos',     count: 0,  cover: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=600&h=400&fit=crop',  lastUpdate: '09/05/2026' },
+  { momento: 'Teaser',        count: 0,  cover: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600&h=400&fit=crop',  lastUpdate: '08/05/2026' },
 ]
 
 // ── Músicas da biblioteca (disco L:\MUSICAS, com link do YouTube para referência) ──
@@ -1139,24 +1138,15 @@ function AssociarProjetoModal({
   const [tick, setTick] = useState(0)
 
   useEffect(() => {
+    const id = getEditorId()
+    if (id) fetch(`/api/painel-editor/projetos?freelancer=${id}`).then(r => r.json()).then(d => {
+      const jobs: any[] = Array.isArray(d?.jobs) ? d.jobs : []
+      setProjects(jobs.filter(j => !j.overrides?.archived && (j.referencia || j.notifId)).map(j => ({
+        id: j.referencia || j.notifId, noivos: j.overrides?.noivos || j.noivos || j.local || 'Evento', foto: j.overrides?.foto,
+        dataCasamento: j.data_casamento ? String(j.data_casamento).slice(0, 10).split('-').reverse().join('/') : undefined,
+      })))
+    }).catch(() => {})
     try {
-      const userRaw = localStorage.getItem('painel-editor-user-projects')
-      const userProjects: any[] = userRaw ? JSON.parse(userRaw) : []
-      const patchesRaw = localStorage.getItem('painel-editor-project-patches')
-      const patches: Record<string, any> = patchesRaw ? JSON.parse(patchesRaw) : {}
-
-      const mocks = MOCK_PROJECTS
-        .map((p: any) => patches[p.id] ? { ...p, ...patches[p.id] } : p)
-        .filter((p: any) => !p.archived && !p.cancelled)
-
-      const all = [
-        ...userProjects.filter((p: any) => !p.archived && !p.cancelled),
-        ...mocks,
-      ].map((p: any) => ({ id: p.id, noivos: p.noivos, foto: p.foto, dataCasamento: p.dataCasamento }))
-
-      const seen = new Set<string>()
-      setProjects(all.filter(p => p?.id && !seen.has(p.id) && (seen.add(p.id), true)))
-
       // Pre-fill selected com os projetos já associados a esta track
       const assoc = loadAssociacao()
       const linked = new Set<string>()

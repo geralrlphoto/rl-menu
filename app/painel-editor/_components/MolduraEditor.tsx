@@ -7,7 +7,7 @@ import '@/app/crm/crm-vidro.css'
 import '../subpaginas.css'
 import { getEditorId } from '../_data/freelancer-profile'
 import { NotificationBell } from './NotificationBell'
-import { MessagesBell } from './MessagesBell'
+import { TrocarEditor } from './Editor'
 
 // Barra da esquerda, comum ao dashboard e às sub-páginas do painel
 export const RAIL_EDITOR: ItemRail[] = [
@@ -76,9 +76,9 @@ export function MolduraEditor({ ativo, titulo, texto, acoes, numeros, children }
             </div>
           </Link>
           <div className="cv-sp" />
+          <TrocarEditor />
           <div className="ed-sinos">
             <NotificationBell />
-            <MessagesBell />
           </div>
           {membro && (
             <div className="cv-user">

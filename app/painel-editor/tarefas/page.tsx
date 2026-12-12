@@ -996,7 +996,7 @@ function NovaTarefaModal({
       title: title.trim(),
       description: description.trim() || undefined,
       projectId,
-      assignee: profile.nome,
+      assignee: profile.nome || 'Eu',
       assigneeAvatar: AVATAR_EDITOR,
       deadline,
       hora: hora || undefined,

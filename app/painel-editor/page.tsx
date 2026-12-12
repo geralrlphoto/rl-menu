@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { TODAY as TODAY_PT, TASKS as MOCK_TASKS, PROJECTS as MOCK_PROJECTS, paymentPlanFor, type Project as DataProject } from './_data/projects'
 import { NotificationBell } from './_components/NotificationBell'
-import { MessagesBell } from './_components/MessagesBell'
+import { TrocarEditor } from './_components/Editor'
 import RailCrm, { type ItemRail } from '../crm/RailCrm'
 import { RAIL_EDITOR } from './_components/MolduraEditor'
 import '../crm/crm-vidro.css'
@@ -115,7 +115,6 @@ function Foto({ src, nome }: { src?: string; nome: string }) {
 }
 
 // Foto fallback para o caso de o freelancer não ter foto
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop&crop=face'
 
 // ── Trabalhos reais enviados pela RL a este editor ──────────────────
 function TrabalhosRLSection({ jobs, hoje }: { jobs: Trabalho[]; hoje: string }) {
@@ -220,12 +219,12 @@ export default function PainelEditor() {
   // Hierarquia: 1) Freelancer real da BD (por ?freelancer=<id>) — fonte de verdade
   //   2) Profile do localStorage (só como fallback; é partilhado no browser, por
   //      isso NÃO pode sobrepor-se ao membro carregado) 3) fallback genérico.
-  const effectiveNome = (freelancer?.nome || profileNome.trim() || 'Editor Pro').trim()
+  const effectiveNome = (freelancer?.nome || profileNome.trim() || 'Editor').trim()
   // Nomes guardados em maiúsculas aparecem só com a inicial grande
   const primeiro = effectiveNome.split(' ')[0]
   const displayName  = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase()
   const displayFull  = effectiveNome
-  const displayEmail = freelancer?.email ?? 'editorpro@mail.com'
+  const displayEmail = freelancer?.email ?? ''
   // Cargo a partir do status REAL da BD (mapeado); só usa o profileFuncao do
   // localStorage como fallback quando não há freelancer carregado.
   const STATUS_FUNCAO: Record<string, string> = {
@@ -239,8 +238,8 @@ export default function PainelEditor() {
   // Com um editor real carregado (?freelancer=<id>) a foto vem só da BD: o
   // localStorage é do browser, não da pessoa, e mostrava a foto errada.
   const displayPhoto = freelancerId
-    ? (freelancer?.foto_url || perfilFoto.trim() || DEFAULT_AVATAR)
-    : (profileFoto.trim() || DEFAULT_AVATAR)
+    ? (freelancer?.foto_url || perfilFoto.trim() || '')
+    : (profileFoto.trim() || '')
 
   // ── Novos Projetos — mock só quando NÃO há editor real (?freelancer=) ──
   const hasEditor = !!freelancerId
@@ -937,13 +936,13 @@ export default function PainelEditor() {
             </div>
           </div>
           <div className="cv-sp" />
+          <TrocarEditor />
           <div className="ed-sinos">
             <NotificationBell />
-            <MessagesBell />
           </div>
           <div className="cv-user">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <span><img src={displayPhoto} alt="" /></span>
+            <span>{displayPhoto ? <img src={displayPhoto} alt="" /> : displayName.charAt(0)}</span>
             <div><b>{displayName}</b><small>{displayRole}</small></div>
           </div>
         </header>
@@ -951,8 +950,7 @@ export default function PainelEditor() {
         {/* ── CAPA ── */}
         <section className="ft-hero">
           <span className="ed-avatar">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={displayPhoto} alt={displayFull} />
+            {displayPhoto ? <img src={displayPhoto} alt={displayFull} /> : <span className="ed-inicial">{displayFull.charAt(0)}</span>}
           </span>
           <h2>Olá, {displayName}</h2>
           <p>Cada corte conta uma história. Cada história merece emoção.</p>

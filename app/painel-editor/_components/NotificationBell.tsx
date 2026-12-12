@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { PROJECTS as MOCK_PROJECTS } from '../_data/projects'
 import { getEditorId } from '../_data/freelancer-profile'
 
 // Parse do bloco __META__…__/META__ nas mensagens das notificações da RL.
@@ -164,9 +163,8 @@ export function NotificationBell() {
       const userProjects: any[] = userProjRaw ? JSON.parse(userProjRaw) : []
 
       unseenProjIds.forEach(id => {
-        // procura primeiro nos user-projects, depois nos mocks
         const up = userProjects.find(p => p.id === id)
-        const mp = up || MOCK_PROJECTS.find(p => p.id === id)
+        const mp = up
         if (!mp) return
         items.push({
           id: `proj-${id}`,
@@ -191,8 +189,7 @@ export function NotificationBell() {
         .filter(t => unseenTaskIds.has(t.id) && !deleted.has(t.id))
         .forEach(t => {
           const projNome = t.projectId
-            ? (userProjects.find(up => up.id === t.projectId)?.noivos
-                || MOCK_PROJECTS.find(p => p.id === t.projectId)?.noivos)
+            ? userProjects.find(up => up.id === t.projectId)?.noivos
             : null
           items.push({
             id: `task-${t.id}`,
@@ -202,39 +199,6 @@ export function NotificationBell() {
             href: '/painel-editor/tarefas',
           })
         })
-
-      // 3) Mensagens não lidas (varre todas as chaves painel-editor-mensagens-{projectId})
-      const projectNameById = new Map<string, { nome: string; foto?: string }>()
-      userProjects.forEach((p: any) => { if (p?.id) projectNameById.set(p.id, { nome: p.noivos || 'Projeto', foto: p.foto }) })
-      MOCK_PROJECTS.forEach(p => { if (!projectNameById.has(p.id)) projectNameById.set(p.id, { nome: p.noivos, foto: p.foto }) })
-
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i)
-        if (!key || !key.startsWith('painel-editor-mensagens-')) continue
-        if (key.includes('-seen-')) continue   // skip seen counters
-        const projectId = key.replace('painel-editor-mensagens-', '')
-        try {
-          const arr: any[] = JSON.parse(localStorage.getItem(key) || '[]')
-          if (arr.length === 0) continue
-          const seenAdmin = Number(localStorage.getItem(`painel-editor-mensagens-seen-admin-${projectId}`) ?? 0)
-          const seenFree  = Number(localStorage.getItem(`painel-editor-mensagens-seen-freelancer-${projectId}`) ?? 0)
-          const minSeen = Math.min(seenAdmin, seenFree)
-          const unread = arr.length - minSeen
-          if (unread <= 0) continue
-          const proj = projectNameById.get(projectId)
-          if (!proj) continue
-          // Mostra a última mensagem como preview
-          const last = arr[arr.length - 1]
-          const preview = (last?.texto || '').slice(0, 60) + ((last?.texto || '').length > 60 ? '…' : '')
-          items.push({
-            id: `msg-${projectId}`,
-            type: 'mensagem',
-            title: proj.nome,
-            sub: `${unread} nova${unread === 1 ? '' : 's'} · ${preview}`,
-            href: `/painel-editor/novos-projetos?open=${projectId}&chat=1`,
-          })
-        } catch {}
-      }
     } catch {}
     return items
   }, [tick, trabalhos, decisoes])

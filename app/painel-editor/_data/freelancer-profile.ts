@@ -36,38 +36,16 @@ export type FreelancerProfile = {
   moeda: string
 }
 
+// Tudo por preencher: os exemplos que aqui estavam (IBAN, NIF, telefone) chegaram a
+// ser gravados em fichas reais.
 export const DEFAULT_FREELANCER_PROFILE: FreelancerProfile = {
-  nome: 'Editor Pro',
-  username: 'editorpro',
-  email: 'editorpro@mail.com',
-  telefone: '+351 912 345 678',
-  dataNascimento: '15/07/1992',
-  localizacao: 'Lisboa, Portugal',
-  fusoHorario: '🌐 (GMT+01:00) Lisboa',
-  idioma: '🇵🇹 Português (Portugal)',
-  foto: 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=300&h=300&fit=crop&crop=face',
-  sobre: 'Editor de vídeo especializado em casamentos com mais de 6 anos de experiência. Apaixonado por contar histórias reais através de imagens. Busco sempre capturar emoções autênticas e transformar momentos em memórias inesquecíveis.',
-  experiencia: '6+ anos',
-  projetosRealizados: '150+',
-  estilo: 'Cinemático, Emocional, Autêntico',
-  skills: [
-    { label: 'Edição de Vídeo',   value: 95 },
-    { label: 'Color Grading',     value: 90 },
-    { label: 'Motion Graphics',   value: 75 },
-    { label: 'Sound Design',      value: 70 },
-    { label: 'Direção Criativa',  value: 85 },
-  ],
-  funcao: 'Editor de Vídeo',
-  diasTrabalho: 'Segunda a Sábado',
-  horarioPreferencial: '09:00 - 18:00',
-  comunicacao: 'Email, WhatsApp, Slack',
-  notificacoesAtivas: true,
-  disponivelNovosProjetos: true,
-  metodoPagamento: 'Transferência Bancária',
-  iban: 'PT50 0010 0000 1234 5678 9015 4',
-  titularConta: 'Editor Pro',
-  nif: '123 456 789',
-  moeda: 'EUR (€)',
+  nome: '', username: '', email: '', telefone: '', dataNascimento: '', localizacao: '',
+  fusoHorario: 'Lisboa', idioma: 'Português (Portugal)', foto: '',
+  sobre: '', experiencia: '', projetosRealizados: '', estilo: '',
+  skills: [],
+  funcao: 'Editor de Vídeo', diasTrabalho: '', horarioPreferencial: '', comunicacao: '',
+  notificacoesAtivas: true, disponivelNovosProjetos: true,
+  metodoPagamento: '', iban: '', titularConta: '', nif: '', moeda: 'EUR (€)',
 }
 
 // ── Identidade do editor (id do freelancer) partilhada entre páginas ──────────
@@ -108,7 +86,7 @@ export function isAdminMode(urlAdmin?: boolean): boolean {
   return false
 }
 
-const STORAGE_KEY = 'painel-editor-freelancer-profile'
+const STORAGE_KEY = 'painel-editor-freelancer-profile-v2'   // v2: a anterior guardava exemplos
 
 // O perfil vive no localStorage do browser, que é partilhado por toda a gente
 // que ali entre. Carimbamos o id do dono para nunca mostrar (nem gravar) os

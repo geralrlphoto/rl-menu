@@ -25,6 +25,22 @@ function funcaoDeStatus(status?: string | null): string | null {
   return FUNCAO_POR_STATUS[chave] ?? null
 }
 
+// Valores de exemplo do painel antigo, que ficaram gravados em algumas fichas como se
+// fossem do membro (incluindo IBAN e NIF). Não saem daqui; ao gravar o perfil, desaparecem.
+const EXEMPLOS: Record<string, string> = {
+  nome: 'Editor Pro', username: 'editorpro', email: 'editorpro@mail.com', telefone: '+351 912 345 678',
+  dataNascimento: '15/07/1992', localizacao: 'Lisboa, Portugal', experiencia: '6+ anos', projetosRealizados: '150+',
+  estilo: 'Cinemático, Emocional, Autêntico', iban: 'PT50 0010 0000 1234 5678 9015 4', titularConta: 'Editor Pro', nif: '123 456 789',
+}
+function semExemplos(perfil: unknown) {
+  if (!perfil || typeof perfil !== 'object') return null
+  const p: Record<string, any> = { ...perfil }
+  for (const [k, v] of Object.entries(EXEMPLOS)) if (p[k] === v) p[k] = ''
+  if (String(p.sobre ?? '').startsWith('Editor de vídeo especializado em casamentos com mais de 6 anos')) p.sobre = ''
+  if (Array.isArray(p.skills) && p.skills.map((s: any) => s?.value).join() === '95,90,75,70,85') p.skills = []
+  return p
+}
+
 // GET: perfil do editor (freelancers.perfil_editor) + identidade base da BD.
 export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('freelancer')
@@ -52,7 +68,7 @@ export async function GET(req: NextRequest) {
     .maybeSingle()
   return NextResponse.json({
     base: data ? { nome: data.nome, email: data.email, contato: data.contato, foto_url: data.foto_url, funcao: funcaoDeStatus(data.status) } : null,
-    perfil: data?.perfil_editor ?? null,
+    perfil: semExemplos(data?.perfil_editor),
   })
 }
 
