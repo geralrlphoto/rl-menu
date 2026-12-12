@@ -5,7 +5,8 @@ import { notFound } from 'next/navigation'
 import MagazineViewer from './MagazineViewer'
 import EnvioAutoToggle from '@/app/components/EnvioAutoToggle'
 import MenuGrid, { type MenuItem } from './MenuGrid'
-import FinancasVidro from './FinancasVidro'
+import MenuVidro from './MenuVidro'
+import { ID_FINANCAS, ID_GERAL, CAPA_FINANCAS, CAPA_GERAL, fotoFinancas, cartaoGeral } from './menusVidro'
 import { CSS_BRIEFING } from '@/app/_briefing/estilo'
 import { CSS_SECAO_NOVA } from './estiloNovo'
 
@@ -219,7 +220,7 @@ export default async function SecaoPage({ params }: Props) {
     )
   }
 
-  if (section.name?.toUpperCase().includes('FINANÇ') || id === '657aa823-19f0-4bc8-a1a1-a0a712f6d6e0') {
+  if (section.name?.toUpperCase().includes('FINANÇ') || id === ID_FINANCAS) {
     extraButtons.push(
       { href: '/financas',                label: 'Pagamentos Noivos',       internal: true },
       { href: '/financas-gerais',         label: 'Finanças Gerais',          internal: true },
@@ -233,7 +234,7 @@ export default async function SecaoPage({ params }: Props) {
   // Menu Geral: Departamento de Comunicação (/social-media)
   if (
     section.name?.toUpperCase().includes('GERAL') ||
-    id === '490653af-115b-4a9b-9d88-902c1a60f9c1'
+    id === ID_GERAL
   ) {
     extraButtons.push(
       { href: '/social-media', label: 'Comunicação', internal: true },
@@ -318,30 +319,16 @@ export default async function SecaoPage({ params }: Props) {
   const titulo = ehMenuGeral ? 'Menu geral' : (section.name ?? '')
   const grupos = new Set(itensMenu.map(i => i.group))
 
-  // Foto de cada card pelo tema (Unsplash, ligadas pelo link: não ocupam espaço nem egress)
-  const unsplash = (idFoto: string) => `https://images.unsplash.com/photo-${idFoto}?w=900&q=70&auto=format&fit=crop`
-  const fotoDoTema = (label: string) => {
-    const k = label.toUpperCase()
-    if (k.includes('NOIVOS')) return unsplash('1562249004-1f7289c19c49')        // alianças
-    if (k.includes('REGISTAR')) return unsplash('1556742031-c6961e8560b0')      // terminal de pagamento
-    if (k.includes('RL PROD')) return unsplash('1612548403247-aa2873e9422d')    // câmara de vídeo no tripé
-    if (k.includes('DESLOCA')) return unsplash('1603638725730-233a04d9dca4')    // estrada à noite
-    if (k.includes('SERVI')) return unsplash('1580707221190-bd94d9087b7f')      // câmara de fotógrafo
-    if (k.includes('FINAN')) return unsplash('1642043175009-5997b3a078d8')      // calculadora e papéis
-    return unsplash('1791288382317-235ad88a81f9')                               // cartões
-  }
-  const fotosPaineis = id === '657aa823-19f0-4bc8-a1a1-a0a712f6d6e0'
-    ? itensMenu.map(i => fotoDoTema(i.label))
-    : undefined
-
-  if (fotosPaineis) return (
-    <FinancasVidro itens={itensMenu} fotos={fotosPaineis}>
+  // Geral e Finanças já estão no design de vidro; as outras secções seguem em baixo
+  if (id === ID_FINANCAS || id === ID_GERAL) return (
+    <MenuVidro capa={id === ID_GERAL ? CAPA_GERAL : CAPA_FINANCAS}
+      itens={itensMenu.map(i => id === ID_GERAL ? cartaoGeral(i) : { ...i, foto: fotoFinancas(i.label) })}>
       {images && images.length > 0 && (
         <div style={{ marginBottom: '38px' }}>
           <MagazineViewer images={images} sectionId={id} isAdmin={isAdmin} />
         </div>
       )}
-    </FinancasVidro>
+    </MenuVidro>
   )
 
   return (

@@ -1,7 +1,6 @@
-/* Menu Finanças: base do CRM em vidro (crm-vidro.css); aqui só o que é próprio */
+/* Menus Geral e Finanças: base do CRM em vidro (crm-vidro.css); aqui só o que é próprio */
 .fn .fn-fundo{position:fixed;inset:0;z-index:0;pointer-events:none;background:#0b0a08}
-.fn .fn-fundo::before{content:"";position:absolute;inset:0;filter:grayscale(1) sepia(.45) brightness(.8);
-  background:url('https://images.unsplash.com/photo-1621280336935-ed7cae618aac?w=1800&q=70&auto=format&fit=crop') center/cover no-repeat}
+.fn .fn-fundo span{position:absolute;inset:0;filter:grayscale(1) sepia(.45) brightness(.8);background:center/cover no-repeat}
 .fn .fn-fundo::after{content:"";position:absolute;inset:0;background:
   linear-gradient(90deg,rgba(8,6,4,.92),rgba(8,6,4,.6) 48%,rgba(8,6,4,.3)),
   linear-gradient(180deg,rgba(8,6,4,.65),rgba(8,6,4,.1) 30%,rgba(8,6,4,.85) 85%)}
@@ -21,14 +20,35 @@
 .fn .fn-foto{position:absolute;inset:0;z-index:-1;background:center/cover no-repeat;filter:grayscale(1) sepia(.4) brightness(.85)}
 .fn .fn-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,8,5,.95) 8%,rgba(10,8,5,.68) 38%,rgba(10,8,5,.08) 75%)}
 .fn [href="/financas"] .fn-foto{background-position:center 82%} /* para as alianças ficarem à vista */
+.fn [href="/social-media"] .fn-foto,.fn [href="/freelancers"] .fn-foto{filter:grayscale(1) sepia(.4) brightness(2)} /* fotos muito escuras de origem */
 .fn .fn-texto{flex:1;min-width:0}
 .fn .fn-texto b{display:block;font-size:20px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
 .fn .fn-texto small{display:block;margin-top:5px;font-size:13px;line-height:1.45;color:var(--tx2)}
 .fn .fn-cartao i{flex-shrink:0;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:17px;color:var(--ouro);background:rgba(15,12,9,.7);border:1px solid rgba(216,190,147,.3);transition:.2s}
 .fn .fn-cartao:hover i{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent}
+/* Menu Geral: cada área numa fila cheia */
+.fn .fn-area+.fn-area{margin-top:30px}
+.fn .fn-area>.cv-h2{margin:0 4px 12px}
+.fn .fn-grelha.varias{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.fn .varias .fn-cartao{height:232px;padding:18px 16px 18px 20px;gap:10px}
+.fn .varias b{font-size:17px}
+.fn .varias small{font-size:12.5px}
+.fn .varias i{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:12px;font-size:15px}
+@media (max-width:1300px) and (min-width:861px){
+  .fn .fn-grelha.varias{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fn .varias .fn-cartao:last-child:nth-child(3n+1){grid-column:1/-1}
+}
 @media (max-width:1100px){.fn .fn-grelha{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){
   .fn .fn-grelha{grid-template-columns:minmax(0,1fr);gap:10px}
   .fn .fn-cartao{height:168px;padding:16px 16px 16px 20px}
   .fn .fn-procura{width:100%}.fn .fn-procura input{font-size:16px}.fn .fn-procura kbd{display:none}
+}
+@media (max-width:860px){
+  .fn .fn-grelha.varias{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .fn .varias .fn-cartao{height:164px;padding:14px;border-radius:22px}
+  .fn .varias .fn-cartao:last-child:nth-child(odd){grid-column:1/-1}
+  .fn .varias b{font-size:15px}
+  .fn .varias small{font-size:12px;line-height:1.4}
+  .fn .varias i{top:10px;right:10px;width:32px;height:32px}
 }
