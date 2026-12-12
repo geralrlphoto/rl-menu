@@ -7,23 +7,38 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import RailCrm, { type ItemRail } from '../crm/RailCrm'
+import '../crm/crm-vidro.css'
+
+// Barra da esquerda desta página (Produção)
+const RAIL: ItemRail[] = [
+  ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
+  ['/edicao-video', 'Edição de Vídeo', 'M3 7h12v10H3zM15 11l6-3.5v9L15 13'],
+  ['/edicao-video/fluxo', 'Fluxo de trabalho', 'M4 4h6v5H4zM14 15h6v5h-6zM7 9v4a2 2 0 002 2h5'],
+  ['/edicao-fotografia', 'Dep. de Fotografia', 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z'],
+  ['/casamentos', 'Casamentos', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  ['/portais-clientes', 'Portais', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['/freelancers', 'Equipa', 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 010 6M18 14.5c2 .8 3 2.8 3 5.5'],
+  ['/crm', 'CRM', 'M4 20h16M7 16V10M12 16V5M17 16v-4'],
+]
 
 // Estados do vídeo e quem os muda (ver lib/videoEstado.ts)
 const ESTADOS_INFO = [
-  { estado: 'Aguardar',   quem: 'Automático', cor: '#a1a1aa', quando: 'Ao nomear o editor.', onde: 'Quadro, coluna Por atribuir.', noivos: 'veem Aguardar; o download do editor fica bloqueado.' },
-  { estado: 'Em Edição',  quem: 'Editor',     cor: '#fb923c', quando: 'O editor começa (ou a RL pede alterações).', onde: 'Painel do Editor.', noivos: 'veem que o filme já está a ser editado.' },
-  { estado: 'Em Revisão', quem: 'Editor',     cor: '#93c5fd', quando: 'O editor envia o link de revisão.', onde: 'Painel do Editor › Para Revisão.', noivos: 'veem Em Revisão (a RL está a ver).' },
-  { estado: 'Finalizado', quem: 'RL',         cor: '#c4b5fd', quando: 'A RL aprova o filme.', onde: 'Este departamento, cartão Aprovar.', noivos: 'veem Finalizado; o editor recebe o Ticket de Aprovação.' },
-  { estado: 'Entregue',   quem: 'RL',         cor: '#4ade80', quando: 'A RL envia o filme aos noivos (já ou com estreia marcada).', onde: 'Este departamento, cartão Entregar (link e estreia).', noivos: 'recebem o email; com estreia, o ticket com a data e uma contagem decrescente no portal.' },
+  { estado: 'Aguardar',   quem: 'Automático', cor: '#b5ada0', quando: 'Ao nomear o editor.', onde: 'Quadro, coluna Por atribuir.', noivos: 'veem Aguardar; o download do editor fica bloqueado.' },
+  { estado: 'Em Edição',  quem: 'Editor',     cor: '#dba27c', quando: 'O editor começa (ou a RL pede alterações).', onde: 'Painel do Editor.', noivos: 'veem que o filme já está a ser editado.' },
+  { estado: 'Em Revisão', quem: 'Editor',     cor: '#a9b8c4', quando: 'O editor envia o link de revisão.', onde: 'Painel do Editor › Para Revisão.', noivos: 'veem Em Revisão (a RL está a ver).' },
+  { estado: 'Finalizado', quem: 'RL',         cor: '#c3afd0', quando: 'A RL aprova o filme.', onde: 'Este departamento, cartão Aprovar.', noivos: 'veem Finalizado; o editor recebe o Ticket de Aprovação.' },
+  { estado: 'Entregue',   quem: 'RL',         cor: '#9db58b', quando: 'A RL envia o filme aos noivos (já ou com estreia marcada).', onde: 'Este departamento, cartão Entregar (link e estreia).', noivos: 'recebem o email; com estreia, o ticket com a data e uma contagem decrescente no portal.' },
 ]
 
-const OURO = '#C9A84C'
+const OURO = '#d8be93'
 const FASES = ['Por atribuir', 'Aguardar', 'Em Edição', 'Em Revisão', 'Finalizado', 'Entregue'] as const
 type Fase = typeof FASES[number]
+type Filtro = Fase | 'todos' | 'curso' | 'perto' | 'atrasados'
 const ATIVAS: Fase[] = ['Aguardar', 'Em Edição', 'Em Revisão', 'Finalizado']
 const COR_FASE: Record<Fase, string> = {
-  'Por atribuir': '#f87171', 'Aguardar': '#a1a1aa', 'Em Edição': '#fb923c',
-  'Em Revisão': '#93c5fd', 'Finalizado': '#c4b5fd', 'Entregue': '#4ade80',
+  'Por atribuir': '#e3a090', 'Aguardar': '#b5ada0', 'Em Edição': '#dba27c',
+  'Em Revisão': '#a9b8c4', 'Finalizado': '#c3afd0', 'Entregue': '#9db58b',
 }
 
 type Editor = { id: string; nome: string; foto_url: string | null }
@@ -285,6 +300,7 @@ export default function EdicaoVideoPage() {
 
   // Filtro do quadro pelo nome dos noivos (ou referência), sem acentos nem maiúsculas
   const [busca, setBusca] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('todos')
   const semAcentos = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   const termo = semAcentos(busca.trim())
   const passa = (p: Projeto) => !termo || semAcentos(`${p.cliente ?? ''} ${p.referencia ?? ''}`).includes(termo)
@@ -300,12 +316,23 @@ export default function EdicaoVideoPage() {
   const abertos = projetos.filter(p => p.fase !== 'Entregue' && p.fase !== 'Sem registo')
   const semRegisto = projetos.filter(p => p.fase === 'Sem registo').sort((a, b) => b.data.localeCompare(a.data))
   const kpis = [
-    { label: 'Por atribuir', valor: porFase.get('Por atribuir')!.length, cor: COR_FASE['Por atribuir'] },
-    { label: 'Em edição', valor: porFase.get('Em Edição')!.length + porFase.get('Aguardar')!.length, cor: COR_FASE['Em Edição'] },
-    { label: 'Em revisão', valor: porFase.get('Em Revisão')!.length, cor: COR_FASE['Em Revisão'] },
-    { label: 'Prazo < 30 dias', valor: abertos.filter(p => p.diasPrazo >= 0 && p.diasPrazo < 30).length, cor: '#fbbf24' },
-    { label: 'Atrasados', valor: abertos.filter(p => p.diasPrazo < 0).length, cor: '#f87171' },
+    { k: 'Por atribuir' as Filtro, label: 'Por atribuir', valor: porFase.get('Por atribuir')!.length, cor: COR_FASE['Por atribuir'] },
+    { k: 'curso' as Filtro, label: 'Em edição', valor: porFase.get('Em Edição')!.length + porFase.get('Aguardar')!.length, cor: COR_FASE['Em Edição'] },
+    { k: 'Em Revisão' as Filtro, label: 'Em revisão', valor: porFase.get('Em Revisão')!.length, cor: COR_FASE['Em Revisão'] },
+    { k: 'perto' as Filtro, label: 'Prazo < 30 dias', valor: abertos.filter(p => p.diasPrazo >= 0 && p.diasPrazo < 30).length, cor: '#e6c98f' },
+    { k: 'atrasados' as Filtro, label: 'Atrasados', valor: abertos.filter(p => p.diasPrazo < 0).length, cor: '#e3a090' },
   ]
+
+  // Filtro do quadro: uma fase, em curso (Aguardar + Em Edição), prazo perto ou atrasados
+  const noFiltro = (p: Projeto, k: Filtro) =>
+    k === 'todos' ? true
+    : k === 'curso' ? p.fase === 'Aguardar' || p.fase === 'Em Edição'
+    : k === 'perto' ? p.fase !== 'Entregue' && p.diasPrazo >= 0 && p.diasPrazo < 30
+    : k === 'atrasados' ? p.fase !== 'Entregue' && p.diasPrazo < 0
+    : p.fase === k
+  const noQuadro = projetos.filter(p => p.fase !== 'Sem registo')
+  const listaDe = (f: Fase) => (porFase.get(f) ?? []).filter(p => passa(p) && noFiltro(p, filtro))
+  const colunas = FASES.filter(f => filtro === 'todos' || filtro === f || listaDe(f).length > 0)
 
   const cargas = (dados?.editores ?? []).map(e => {
     const meus = abertos.filter(p => p.editorIds.includes(e.id) && ATIVAS.includes(p.fase as Fase))
@@ -314,161 +341,155 @@ export default function EdicaoVideoPage() {
   }).sort((a, b) => a.ativos - b.ativos)
 
   return (
-    <main className="min-h-screen bg-[#070707] text-white font-cond overflow-x-clip">
-      {/* ── Topo ── */}
-      <section className="relative overflow-hidden border-b border-white/[0.06]">
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 60% 70% at 85% 10%, rgba(201,168,76,0.12), transparent 70%)' }} />
-        <div className="absolute inset-0 pointer-events-none opacity-60"
-          style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)', backgroundSize: '26px 26px', maskImage: 'radial-gradient(ellipse 70% 80% at 70% 20%, #000 20%, transparent 75%)', WebkitMaskImage: 'radial-gradient(ellipse 70% 80% at 70% 20%, #000 20%, transparent 75%)' }} />
-        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-24 pb-12">
-          <p className="text-[13px] font-bold tracking-[0.5em] uppercase" style={{ color: OURO }}>Produção · Departamento</p>
-          <h1 className="mt-3 font-bold uppercase leading-[0.9] text-[52px] sm:text-[88px] lg:text-[110px]">Edição de vídeo</h1>
-          <div className="mt-5 flex items-center gap-4">
-            <span className="w-12 h-px" style={{ background: OURO }} />
-            <span className="text-sm tracking-[0.22em] uppercase text-white/60">Editores, casamentos em curso e o nosso esquema de trabalho</span>
-          </div>
-          <Link href="/edicao-video/fluxo" target="_blank" rel="noopener" className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#C9A84C]/45 bg-[#0e0e0e]/90 px-5 py-2.5 text-[15px] font-semibold text-white shadow-[0_0_28px_-12px_rgba(201,168,76,0.6)] hover:border-[#C9A84C]/80">
-            Fluxo de trabalho <span style={{ color: OURO }}>↗</span>
-          </Link>
+    <main className="crm-v ft vd">
+      <div className="ft-fundo" aria-hidden />
+      <RailCrm ativo="/edicao-video" itens={RAIL} />
 
-          <p className="mt-12 text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Ponto de situação</p>
-          <h2 className="mt-1 text-3xl sm:text-[34px] font-semibold">Vídeos em curso</h2>
-          <p className="mt-2 text-sm text-white/45">Quantos casamentos estão em cada fase e quantos têm o prazo de entrega perto ou já passado.</p>
-          <div className="mt-6 grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {kpis.map(k => (
-              <div key={k.label} className="rounded-[18px] border border-white/[0.08] bg-[#111111]/85 backdrop-blur-md px-4 py-3.5" style={{ borderLeft: `2px solid ${k.cor}` }}>
-                <p className="text-[10px] tracking-[0.25em] uppercase text-white/45">{k.label}</p>
-                <p className="mt-1 text-[34px] font-thin leading-none tabular-nums" style={{ color: k.valor ? k.cor : 'rgba(255,255,255,.35)' }}>{dados ? k.valor : '–'}</p>
-              </div>
-            ))}
+      <div className="cv-wrap">
+        {/* ── TOPO ── */}
+        <header className="cv-top">
+          <div className="cv-brand">
+            <span className="cv-logo">✳</span>
+            <div>
+              <h1>Edição de vídeo</h1>
+              <p>Produção · <b>Departamento</b></p>
+            </div>
           </div>
+          <div className="cv-sp" />
+          <Link href="/edicao-video/fluxo" target="_blank" rel="noopener" className="cv-btn ouro">Fluxo de trabalho ↗</Link>
+          <div className="cv-user"><span>RM</span><div><b>Rui M.</b><small>RL Photo.Video</small></div></div>
+        </header>
+
+        {/* ── Abertura: a câmara fica à vista à direita ── */}
+        <section className="ft-hero">
+          <h2>Editores, casamentos em curso e o nosso esquema de trabalho</h2>
+          <p>Quantos casamentos estão em cada fase e quantos têm o prazo de entrega perto ou já passado.</p>
+        </section>
+
+        {erro && <p className="ft-erro">Não foi possível carregar os dados. Atualiza a página.</p>}
+
+        {/* ── Ponto de situação: carregar num número filtra o quadro ── */}
+        <div className="ft-kpis">
+          {kpis.map(k => (
+            <button key={k.label} type="button" className="cv-panel ft-kpi" onClick={() => {
+              setFiltro(k.k)
+              document.getElementById('quadro')?.scrollIntoView({ behavior: 'smooth' })
+            }}>
+              <span className="cv-ponto"><i style={{ background: k.cor }} />{k.label}</span>
+              <b style={{ color: k.valor ? k.cor : undefined }}>{dados ? k.valor : '–'}</b>
+            </button>
+          ))}
         </div>
-      </section>
 
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 flex flex-col gap-16">
-        {erro && <p className="text-red-400 text-sm">Não foi possível carregar os dados. Atualiza a página.</p>}
+        <div className="ft-duas">
+          {/* ── Equipa ── */}
+          <section className="cv-panel">
+            <div className="cv-ph"><h2>Quem está a editar</h2></div>
+            <p className="cv-nota">Ordenados do mais livre para o mais ocupado: o primeiro é o melhor candidato para o próximo casamento.</p>
+            <div className="ft-equipa">
+              {cargas.map(({ e, ativos, atrasados, prox }) => (
+                <Link key={e.id} href={`/painel-editor?freelancer=${e.id}`} className="ft-membro">
+                  <span className="ft-av">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {e.foto_url ? <img src={e.foto_url} alt="" /> : primeiro(e.nome).charAt(0)}
+                  </span>
+                  <span className="ft-membro-n">
+                    <b>{e.nome}</b>
+                    <small>{prox ? <>Próximo prazo: <span className={prox.diasPrazo < 0 ? 'text-[#e3a090]' : 'text-white/70'}>{prox.cliente} · {prox.diasPrazo < 0 ? `${-prox.diasPrazo} dias atrasado` : `${prox.diasPrazo} dias`}</span></> : 'Sem projetos ativos'}</small>
+                    {atrasados > 0 && <em>{atrasados} atrasado{atrasados > 1 ? 's' : ''}</em>}
+                    {(dados?.porPagar[e.id] ?? 0) > 0 && <em className="pagar">{eur(dados!.porPagar[e.id])} por pagar</em>}
+                  </span>
+                  <span className="ft-membro-v"><b style={ativos ? undefined : { color: 'var(--tx3)' }}>{ativos}</b><small>ativos</small></span>
+                  <span className="cv-sq" aria-hidden>›</span>
+                </Link>
+              ))}
+            </div>
+          </section>
 
-        {/* ── Estados do vídeo: quem muda o quê (regras em lib/videoEstado.ts) ── */}
-        <section>
-          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Portal dos noivos</p>
-          <h2 className="mt-1 text-3xl sm:text-[34px] font-semibold">Estados do vídeo: quem faz o quê</h2>
-          <p className="mt-2 text-sm text-white/45">O estado aparece aos noivos no portal (Estado das Entregas, linha do vídeo). Só este departamento e o Painel do Editor o mudam; a ficha do evento apenas mostra.</p>
-          <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {ESTADOS_INFO.map((e, i) => (
-              <li key={e.estado} className="relative rounded-[22px] border border-white/[0.08] bg-[#111111]/85 backdrop-blur-md p-5" style={{ borderLeft: `2px solid ${e.cor}` }}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-thin tabular-nums text-white/40">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.2em] uppercase" style={{ color: e.cor, background: `${e.cor}1f`, border: `1px solid ${e.cor}55` }}>{e.quem}</span>
-                </div>
-                <p className="mt-3 text-[22px] font-semibold leading-tight">{e.estado}</p>
-                <p className="mt-2 text-[13px] text-white/70 leading-snug"><span className="text-white/40">Quando: </span>{e.quando}</p>
-                <p className="mt-1.5 text-[13px] text-white/70 leading-snug"><span className="text-white/40">Onde: </span>{e.onde}</p>
-                <p className="mt-3 pt-3 border-t border-white/[0.06] text-[12.5px] italic leading-snug" style={{ color: '#d8be93' }}>Noivos: {e.noivos}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* ── Equipa ── */}
-        <section>
-          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Equipa de edição</p>
-          <h2 className="mt-1 text-3xl sm:text-[34px] font-semibold">Quem está a editar</h2>
-          <p className="mt-2 text-sm text-white/45">Ordenados do mais livre para o mais ocupado: o primeiro é o melhor candidato para o próximo casamento.</p>
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {cargas.map(({ e, ativos, atrasados, prox }) => (
-              <Link key={e.id} href={`/painel-editor?freelancer=${e.id}`}
-                className="group rounded-[22px] border border-white/[0.08] bg-[#111111]/90 p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A84C]/45 hover:shadow-[0_0_40px_-18px_rgba(201,168,76,0.6)]"
-                style={{ borderLeft: `2px solid ${OURO}` }}>
-                <div className="w-14 h-14 rounded-full overflow-hidden flex-none border border-[#C9A84C]/40 bg-[#C9A84C]/10 flex items-center justify-center text-lg" style={{ color: OURO }}>
-                  {e.foto_url ? <img src={e.foto_url} alt="" className="w-full h-full object-cover" /> : primeiro(e.nome).charAt(0)}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-lg font-semibold truncate">{e.nome}</p>
-                  <p className="text-xs text-white/45 mt-0.5">
-                    {prox ? <>Próximo prazo: <span className={prox.diasPrazo < 0 ? 'text-red-400' : 'text-white/70'}>{prox.cliente} · {prox.diasPrazo < 0 ? `${-prox.diasPrazo} dias atrasado` : `${prox.diasPrazo} dias`}</span></> : 'Sem projetos ativos'}
-                  </p>
-                </div>
-                <div className="text-right flex-none">
-                  <p className="text-[34px] font-thin leading-none tabular-nums" style={{ color: ativos ? OURO : 'rgba(255,255,255,.35)' }}>{ativos}</p>
-                  <p className="text-[10px] tracking-[0.2em] uppercase text-white/40">ativos</p>
-                  {atrasados > 0 && <p className="text-[10px] tracking-[0.15em] uppercase text-red-400 mt-1">{atrasados} atrasado{atrasados > 1 ? 's' : ''}</p>}
-                  {(dados?.porPagar[e.id] ?? 0) > 0 && <p className="text-[10px] tracking-[0.15em] uppercase text-amber-300 mt-1">{eur(dados!.porPagar[e.id])} por pagar</p>}
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Ranking: qualidade dos filmes por editor ── */}
-        <section>
-          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Qualidade</p>
-          <h2 className="mt-1 text-3xl sm:text-[34px] font-semibold">Ranking dos editores</h2>
-          <p className="mt-2 text-sm text-white/45">Média das notas da RL na aprovação (ritmo, cor, áudio e história, de 1 a 5) e da nota que os noivos dão ao filme no portal.</p>
-          {dados && !dados.ranking.length && (
-            <p className="mt-6 rounded-[18px] border border-white/[0.08] bg-[#111111]/85 p-5 text-sm text-white/45">Ainda não há filmes avaliados. A partir de agora, cada aprovação pede as quatro notas e o ranking vai-se construindo.</p>
-          )}
-          {!!dados?.ranking.length && (
-            <ol className="mt-6 flex flex-col gap-3">
-              {dados.ranking.map((r, i) => (
-                <li key={r.id} className="rounded-[22px] border border-white/[0.08] bg-[#111111]/90 p-4 sm:p-5 flex flex-wrap items-center gap-4" style={{ borderLeft: `2px solid ${i === 0 ? OURO : 'rgba(255,255,255,.15)'}` }}>
-                  <span className="w-8 text-[28px] font-thin tabular-nums" style={{ color: i === 0 ? OURO : 'rgba(255,255,255,.4)' }}>{i + 1}</span>
-                  <div className="min-w-[160px] flex-1">
-                    <p className="text-lg font-semibold">{r.nome}</p>
-                    <p className="text-xs text-white/45">{r.filmes} filme{r.filmes === 1 ? '' : 's'} avaliado{r.filmes === 1 ? '' : 's'} · {r.nNoivos} nota{r.nNoivos === 1 ? '' : 's'} dos noivos</p>
+          {/* ── Ranking: qualidade dos filmes por editor ── */}
+          <section className="cv-panel">
+            <div className="cv-ph"><h2>Ranking dos editores</h2></div>
+            <p className="cv-nota">Média das notas da RL na aprovação (ritmo, cor, áudio e história, de 1 a 5) e da nota que os noivos dão ao filme no portal.</p>
+            {dados && !dados.ranking.length && (
+              <p className="cv-vazio">Ainda não há filmes avaliados. A partir de agora, cada aprovação pede as quatro notas e o ranking vai-se construindo.</p>
+            )}
+            <ol className="vd-rank">
+              {(dados?.ranking ?? []).map((r, i) => (
+                <li key={r.id} className={i === 0 ? 'um' : ''}>
+                  <div className="vd-rank-t">
+                    <span>{i + 1}</span>
+                    <div>
+                      <b>{r.nome}</b>
+                      <small>{r.filmes} filme{r.filmes === 1 ? '' : 's'} avaliado{r.filmes === 1 ? '' : 's'} · {r.nNoivos} nota{r.nNoivos === 1 ? '' : 's'} dos noivos</small>
+                    </div>
+                    <p><small>RL</small>{r.rl ?? '–'}</p>
+                    <p><small>Noivos</small>{r.noivos ?? '–'}</p>
                   </div>
-                  <div className="flex gap-3 text-center">
+                  <div className="vd-crit">
                     {CRITERIOS.map(([k, l]) => (
-                      <div key={k} className="w-14"><p className="text-[10px] tracking-[0.15em] uppercase text-white/40">{l}</p><p className="text-[15px] font-semibold text-white/80">{r[k] ?? '–'}</p></div>
+                      <div key={k}>
+                        <p>{l}<b>{r[k] ?? '–'}</b></p>
+                        <div className="cv-bar"><i style={{ width: `${((r[k] ?? 0) / 5) * 100}%` }} /></div>
+                      </div>
                     ))}
-                  </div>
-                  <div className="flex gap-4 text-right">
-                    <div><p className="text-[10px] tracking-[0.2em] uppercase text-white/40">RL</p><p className="text-[26px] font-thin leading-none" style={{ color: OURO }}>{r.rl ?? '–'}</p></div>
-                    <div><p className="text-[10px] tracking-[0.2em] uppercase text-white/40">Noivos</p><p className="text-[26px] font-thin leading-none" style={{ color: OURO }}>{r.noivos ?? '–'}</p></div>
                   </div>
                 </li>
               ))}
             </ol>
-          )}
-        </section>
+          </section>
+        </div>
 
         {/* ── Quadro por fases ── */}
-        <section>
-          <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Quadro de trabalho</p>
-          <h2 className="mt-1 text-3xl sm:text-[34px] font-semibold">Casamentos em edição</h2>
-          <p className="mt-2 text-sm text-white/45">O editor põe Em Edição (desbloqueia o download) e Em Revisão (envia o link). A RL aprova (Finalizado) e entrega o filme aos noivos (Entregue). O prazo conta 180 dias úteis desde o casamento.</p>
-          <div className="mt-6 relative max-w-md">
-            <input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar noivos…"
-              className="w-full rounded-full border border-white/[0.1] bg-[#111111]/90 pl-11 pr-4 py-2.5 text-[15px] text-white placeholder:text-white/30 outline-none focus:border-[#C9A84C]/60 focus:shadow-[0_0_28px_-12px_rgba(201,168,76,0.6)]" />
-            <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke={OURO} strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <section id="quadro" className="ft-quadro">
+          <div className="cv-filtros">
+            <h2 className="cv-h2">Casamentos em edição</h2>
+            <label className="cv-search vd-busca">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar noivos…" aria-label="Procurar noivos" />
+            </label>
+            <div className="cv-chips">
+              {([
+                { k: 'todos', l: 'Todos', cor: OURO },
+                ...FASES.map(f => ({ k: f, l: f, cor: COR_FASE[f] })),
+                { k: 'perto', l: 'Prazo < 30 dias', cor: '#e6c98f' },
+                { k: 'atrasados', l: 'Atrasados', cor: '#e3a090' },
+              ] as { k: Filtro; l: string; cor: string }[]).map(c => {
+                const on = filtro === c.k || (filtro === 'curso' && (c.k === 'Aguardar' || c.k === 'Em Edição'))
+                return (
+                  <button key={c.k} type="button" onClick={() => setFiltro(c.k)} className={`cv-chip ft-chip${on ? ' on' : ''}`}>
+                    <i style={{ background: c.cor }} />{c.l} <b>{dados ? noQuadro.filter(p => noFiltro(p, c.k)).length : '–'}</b>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <div className="mt-6 flex gap-4 overflow-x-auto pb-4 snap-x">
-            {FASES.map(f => {
-              const lista = (porFase.get(f) ?? []).filter(passa)
+          <p className="cv-dica">O editor põe Em Edição (desbloqueia o download) e Em Revisão (envia o link). A RL aprova (Finalizado) e entrega o filme aos noivos (Entregue). O prazo conta 180 dias úteis desde o casamento.</p>
+          <div className={colunas.length > 1 ? 'ft-colunas' : ''}>
+            {!colunas.length && <p className="cv-panel cv-vazio">Nada aqui.</p>}
+            {colunas.map(f => {
+              const lista = listaDe(f)
               return (
-                <div key={f} className="snap-start flex-none w-[290px] flex flex-col gap-3">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.2em] uppercase text-white/75">
-                      <i className="w-2 h-2 rounded-full" style={{ background: COR_FASE[f], boxShadow: `0 0 8px ${COR_FASE[f]}` }} />{f}
-                    </span>
-                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[12px] font-semibold text-white/70">{lista.length}</span>
+                <div key={f} className={`cv-panel ft-col${colunas.length > 1 ? '' : ' larga'}`} style={{ borderTopColor: COR_FASE[f] }}>
+                  <div className="ft-col-h">
+                    <i style={{ background: COR_FASE[f], boxShadow: `0 0 8px ${COR_FASE[f]}` }} /><h3>{f}</h3><span>{lista.length}</span>
                   </div>
                   {!dados && <div className="h-28 rounded-[18px] bg-white/[0.03] animate-pulse" />}
-                  {dados && !lista.length && <p className="text-xs text-white/25 px-1">Nada aqui.</p>}
+                  {dados && !lista.length && <p className="cv-vazio">Nada aqui.</p>}
                   {lista.map(p => (
-                    <div key={p.id} className="rounded-[18px] border border-white/[0.08] bg-[#111111]/90 p-4 flex flex-col gap-3" style={{ borderLeft: `2px solid ${COR_FASE[f]}` }}>
+                    <div key={p.id} className="ft-cartao" style={{ borderLeftColor: COR_FASE[f] }}>
                       <div>
                         <p className="font-semibold leading-snug">{p.cliente || p.referencia}</p>
                         <p className="text-[11px] text-white/40 mt-0.5">{fmt(p.data)}{p.local ? ` · ${p.local}` : ''}</p>
                       </div>
                       {f !== 'Entregue' && (
-                        <p className={`text-[12px] font-semibold tracking-[0.08em] ${p.diasPrazo < 0 ? 'text-red-400' : p.diasPrazo < 30 ? 'text-amber-300' : 'text-white/55'}`}>
+                        <p className={`text-[12px] font-semibold tracking-[0.08em] ${p.diasPrazo < 0 ? 'text-[#e3a090]' : p.diasPrazo < 30 ? 'text-[#e6c98f]' : 'text-white/55'}`}>
                           {p.diasPrazo < 0 ? `Atrasado ${-p.diasPrazo} dias` : `Prazo em ${p.diasPrazo} dias`} · {fmt(p.prazo)}
                         </p>
                       )}
                       {f === 'Por atribuir' || trocar === p.id ? (
                         <div className="flex gap-2">
                           <select key={`${p.id}-${p.editores.join()}`} disabled={aGravar === p.id || !p.referencia} defaultValue="" onChange={e => atribuir(p, e.target.value)}
-                            className="min-w-0 flex-1 rounded-xl border border-[#C9A84C]/40 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#C9A84C]">
+                            className="min-w-0 flex-1 rounded-xl border border-[#d8be93]/40 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#d8be93]">
                             <option value="" disabled>{aGravar === p.id ? 'A gravar…' : f === 'Por atribuir' ? 'Atribuir editor…' : 'Novo editor…'}</option>
                             {cargas.filter(({ e }) => !p.editorIds.includes(e.id)).map(({ e, ativos }) => <option key={e.id} value={e.nome}>{e.nome} ({ativos} ativos)</option>)}
                           </select>
@@ -485,13 +506,13 @@ export default function EdicaoVideoPage() {
                         </div>
                       )}
                       {!p.entregas.teaser && p.diaTeaser >= 0 && p.diaTeaser <= 60 && f !== 'Entregue' && (
-                        <p className={`text-[11px] font-semibold tracking-[0.1em] uppercase ${p.diaTeaser > p.teaserDias ? 'text-red-400' : p.diaTeaser >= p.teaserDias - 2 ? 'text-amber-300' : 'text-[#4ade80]'}`}>
+                        <p className={`text-[11px] font-semibold tracking-[0.1em] uppercase ${p.diaTeaser > p.teaserDias ? 'text-[#e3a090]' : p.diaTeaser >= p.teaserDias - 2 ? 'text-[#e6c98f]' : 'text-[#9db58b]'}`}>
                           {p.diaTeaser > p.teaserDias ? `Teaser atrasado ${p.diaTeaser - p.teaserDias} dias` : `Teaser · dia ${p.diaTeaser} de ${p.teaserDias}`}
                         </p>
                       )}
                       <div className="flex flex-wrap gap-1.5">
                         {([['teaser', 'Teaser'], ['sde', 'SDE'], ['prewedding', 'Pré-wedding'], ['filme', 'Filme']] as const).map(([k, l]) => (
-                          <span key={k} className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase ${p.entregas[k] ? 'border-[#4ade80]/40 bg-[#4ade80]/10 text-[#4ade80]' : 'border-white/10 text-white/30'}`}>
+                          <span key={k} className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase ${p.entregas[k] ? 'border-[#9db58b]/40 bg-[#9db58b]/10 text-[#9db58b]' : 'border-white/10 text-white/30'}`}>
                             {p.entregas[k] ? '✓ ' : ''}{l}
                           </span>
                         ))}
@@ -518,7 +539,7 @@ export default function EdicaoVideoPage() {
                           <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/40">Material para o editor</p>
                           {materialAtual(p)?.link && materiais[p.id] === undefined ? (
                             <div className="flex items-center justify-between gap-2">
-                              <a href={materialAtual(p)!.link} target="_blank" rel="noopener noreferrer" className="truncate text-[12px] font-semibold text-[#4ade80] hover:underline">✓ Link de download enviado</a>
+                              <a href={materialAtual(p)!.link} target="_blank" rel="noopener noreferrer" className="truncate text-[12px] font-semibold text-[#9db58b] hover:underline">✓ Link de download enviado</a>
                               <button type="button" onClick={() => setMateriais(m => ({ ...m, [p.id]: materialAtual(p)?.link ?? '' }))}
                                 className="shrink-0 rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase text-white/45 hover:text-white">Alterar</button>
                             </div>
@@ -526,58 +547,58 @@ export default function EdicaoVideoPage() {
                             <div className="flex gap-2">
                               <input type="url" placeholder="Link de download (WeTransfer, Drive…)" value={materiais[p.id] ?? ''}
                                 onChange={e => setMateriais(m => ({ ...m, [p.id]: e.target.value }))}
-                                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-[12px] text-white outline-none focus:border-[#C9A84C]/60" />
+                                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-[12px] text-white outline-none focus:border-[#d8be93]/60" />
                               <button type="button" disabled={aGravar === p.id || !(materiais[p.id] ?? '').trim()} onClick={() => guardarMaterial(p)}
-                                className="shrink-0 rounded-full border border-[#C9A84C]/50 bg-[#C9A84C]/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.1em] uppercase text-white hover:bg-[#C9A84C]/25 disabled:opacity-40">{aGravar === p.id ? '…' : 'Guardar'}</button>
+                                className="shrink-0 rounded-full border border-[#d8be93]/50 bg-[#d8be93]/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.1em] uppercase text-white hover:bg-[#d8be93]/25 disabled:opacity-40">{aGravar === p.id ? '…' : 'Guardar'}</button>
                             </div>
                           )}
                           {f === 'Aguardar' && (
-                            <p className="text-[11px] text-white/45">Para fazer o download, o editor tem de pôr o vídeo <span className="text-[#fb923c] font-semibold">Em Edição</span>.</p>
+                            <p className="text-[11px] text-white/45">Para fazer o download, o editor tem de pôr o vídeo <span className="text-[#dba27c] font-semibold">Em Edição</span>.</p>
                           )}
                         </div>
                       )}
                       {f === 'Em Revisão' && (
-                        <div className="flex flex-col gap-2 rounded-xl border border-[#93c5fd]/25 bg-[#93c5fd]/[0.06] p-3">
+                        <div className="flex flex-col gap-2 rounded-xl border border-[#a9b8c4]/25 bg-[#a9b8c4]/[0.06] p-3">
                           {p.revisao?.link
-                            ? <a href={p.revisao.link} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-[#93c5fd] hover:underline">▶ Ver a versão para revisão</a>
+                            ? <a href={p.revisao.link} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold text-[#a9b8c4] hover:underline">▶ Ver a versão para revisão</a>
                             : <>
                                 <p className="text-[11px] text-white/45">O editor ainda não enviou o link de revisão.</p>
                                 <button type="button" disabled={aGravar === p.id} onClick={() => setAvaliar({ id: p.id, semLink: true, notas: {}, texto: '' })}
-                                  className="rounded-full border border-[#4ade80]/40 bg-[#4ade80]/[0.08] px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#4ade80] hover:bg-[#4ade80]/20 disabled:opacity-40">✓ Marcar Finalizado</button>
+                                  className="rounded-full border border-[#9db58b]/40 bg-[#9db58b]/[0.08] px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#9db58b] hover:bg-[#9db58b]/20 disabled:opacity-40">✓ Marcar Finalizado</button>
                               </>}
                           {p.revisao?.status === 'Requer Alterações' && p.revisao.feedback && (
-                            <p className="text-[11px] text-amber-300/80 whitespace-pre-line">Pedido: {p.revisao.feedback}</p>
+                            <p className="text-[11px] text-[#e6c98f]/80 whitespace-pre-line">Pedido: {p.revisao.feedback}</p>
                           )}
                           {p.revisao?.link && (
                             <div className="flex gap-2">
                               <button type="button" disabled={aGravar === p.id} onClick={() => setAvaliar({ id: p.id, semLink: false, notas: {}, texto: '' })}
-                                className="flex-1 rounded-full border border-[#4ade80]/50 bg-[#4ade80]/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#4ade80] hover:bg-[#4ade80]/20 disabled:opacity-40">✓ Aprovar</button>
+                                className="flex-1 rounded-full border border-[#9db58b]/50 bg-[#9db58b]/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#9db58b] hover:bg-[#9db58b]/20 disabled:opacity-40">✓ Aprovar</button>
                               <button type="button" disabled={aGravar === p.id} onClick={() => decidir(p, 'Requer Alterações')}
-                                className="flex-1 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-amber-300 hover:bg-amber-300/20 disabled:opacity-40">✎ Alterações</button>
+                                className="flex-1 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#e6c98f] hover:bg-amber-300/20 disabled:opacity-40">✎ Alterações</button>
                             </div>
                           )}
                         </div>
                       )}
                       {avaliar?.id === p.id && (
-                        <div className="flex flex-col gap-2.5 rounded-xl border border-[#4ade80]/30 bg-[#4ade80]/[0.05] p-3">
-                          <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#4ade80]">Avaliar antes de aprovar</p>
+                        <div className="flex flex-col gap-2.5 rounded-xl border border-[#9db58b]/30 bg-[#9db58b]/[0.05] p-3">
+                          <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#9db58b]">Avaliar antes de aprovar</p>
                           {CRITERIOS.map(([k, l]) => (
                             <div key={k} className="flex items-center justify-between gap-2">
                               <span className="text-[12px] text-white/70">{l}</span>
                               <span className="flex gap-1">
                                 {[1, 2, 3, 4, 5].map(n => (
                                   <button key={n} type="button" onClick={() => setAvaliar(a => a && ({ ...a, notas: { ...a.notas, [k]: n } }))}
-                                    className={`w-6 h-6 rounded-full border text-[11px] font-semibold ${(avaliar.notas[k] ?? 0) >= n ? 'border-[#C9A84C] bg-[#C9A84C]/25 text-white' : 'border-white/15 text-white/40 hover:border-white/40'}`}>{n}</button>
+                                    className={`w-6 h-6 rounded-full border text-[11px] font-semibold ${(avaliar.notas[k] ?? 0) >= n ? 'border-[#d8be93] bg-[#d8be93]/25 text-white' : 'border-white/15 text-white/40 hover:border-white/40'}`}>{n}</button>
                                 ))}
                               </span>
                             </div>
                           ))}
                           <textarea rows={2} placeholder="Notas para o editor (opcional)" value={avaliar.texto}
                             onChange={e => setAvaliar(a => a && ({ ...a, texto: e.target.value }))}
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-[12px] text-white outline-none focus:border-[#C9A84C]/60" />
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-[12px] text-white outline-none focus:border-[#d8be93]/60" />
                           <div className="flex gap-2">
                             <button type="button" disabled={aGravar === p.id} onClick={() => confirmarAprovacao(p)}
-                              className="flex-1 rounded-full border border-[#4ade80]/50 bg-[#4ade80]/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#4ade80] hover:bg-[#4ade80]/20 disabled:opacity-40">{aGravar === p.id ? 'A aprovar…' : '✓ Aprovar'}</button>
+                              className="flex-1 rounded-full border border-[#9db58b]/50 bg-[#9db58b]/10 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-[#9db58b] hover:bg-[#9db58b]/20 disabled:opacity-40">{aGravar === p.id ? 'A aprovar…' : '✓ Aprovar'}</button>
                             <button type="button" onClick={() => setAvaliar(null)}
                               className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-semibold tracking-[0.1em] uppercase text-white/50 hover:text-white">Cancelar</button>
                           </div>
@@ -585,22 +606,22 @@ export default function EdicaoVideoPage() {
                       )}
                       {(f === 'Finalizado' || f === 'Entregue') && p.avaliacao && (
                         <p className="text-[11px] text-white/55">
-                          {mediaRL(p.avaliacao) !== null && <>Nota RL <b className="text-[#C9A84C]">★ {mediaRL(p.avaliacao)}</b></>}
-                          {p.avaliacao.nota_noivos ? <> · Noivos <b className="text-[#C9A84C]">★ {p.avaliacao.nota_noivos}</b></> : null}
+                          {mediaRL(p.avaliacao) !== null && <>Nota RL <b className="text-[#d8be93]">★ {mediaRL(p.avaliacao)}</b></>}
+                          {p.avaliacao.nota_noivos ? <> · Noivos <b className="text-[#d8be93]">★ {p.avaliacao.nota_noivos}</b></> : null}
                         </p>
                       )}
                       {f === 'Finalizado' && (
-                        <div className="flex flex-col gap-2 rounded-xl border border-[#C9A84C]/30 bg-[#C9A84C]/[0.06] p-3">
+                        <div className="flex flex-col gap-2 rounded-xl border border-[#d8be93]/30 bg-[#d8be93]/[0.06] p-3">
                           <input type="url" placeholder="Link do filme (Vimeo / YouTube)" defaultValue={p.filmeUrl ?? ''}
                             onChange={e => setLinks(l => ({ ...l, [p.id]: e.target.value }))}
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#C9A84C]/60" />
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#d8be93]/60" />
                           <label className="flex flex-col gap-1">
                             <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-white/45">Estreia (opcional): dia e hora</span>
                             <input type="datetime-local" value={estreias[p.id] ?? ''} onChange={e => setEstreias(s => ({ ...s, [p.id]: e.target.value }))}
-                              className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#C9A84C]/60 [color-scheme:dark]" />
+                              className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#d8be93]/60 [color-scheme:dark]" />
                           </label>
                           <button type="button" disabled={aGravar === p.id} onClick={() => entregar(p)}
-                            className="rounded-full border border-[#C9A84C]/60 bg-[#C9A84C]/15 px-3 py-2 text-[11px] font-semibold tracking-[0.15em] uppercase text-white hover:bg-[#C9A84C]/30 disabled:opacity-40">
+                            className="rounded-full border border-[#d8be93]/60 bg-[#d8be93]/15 px-3 py-2 text-[11px] font-semibold tracking-[0.15em] uppercase text-white hover:bg-[#d8be93]/30 disabled:opacity-40">
                             {aGravar === p.id ? 'A enviar…' : estreias[p.id] ? 'Marcar estreia →' : 'Enviar filme aos noivos →'}
                           </button>
                         </div>
@@ -611,7 +632,7 @@ export default function EdicaoVideoPage() {
                           {novoLink[p.id] === undefined ? (
                             <div className="flex items-center justify-between gap-2">
                               {p.filmeUrl
-                                ? <a href={p.filmeUrl} target="_blank" rel="noopener noreferrer" className="truncate text-[12px] font-semibold text-[#4ade80] hover:underline">▶ {p.filmeUrl.replace(/^https?:\/\/(www\.)?/i, '')}</a>
+                                ? <a href={p.filmeUrl} target="_blank" rel="noopener noreferrer" className="truncate text-[12px] font-semibold text-[#9db58b] hover:underline">▶ {p.filmeUrl.replace(/^https?:\/\/(www\.)?/i, '')}</a>
                                 : <span className="text-[12px] text-white/40">Sem link guardado</span>}
                               <button type="button" onClick={() => setNovoLink(l => ({ ...l, [p.id]: p.filmeUrl ?? '' }))}
                                 className="shrink-0 rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase text-white/45 hover:text-white">Trocar</button>
@@ -620,10 +641,10 @@ export default function EdicaoVideoPage() {
                             <>
                               <input type="url" autoFocus placeholder="Novo link do filme (Vimeo / YouTube)" value={novoLink[p.id]}
                                 onChange={e => setNovoLink(l => ({ ...l, [p.id]: e.target.value }))}
-                                className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#C9A84C]/60" />
+                                className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[12px] text-white outline-none focus:border-[#d8be93]/60" />
                               <div className="flex gap-2">
                                 <button type="button" disabled={aGravar === p.id} onClick={() => trocarLink(p)}
-                                  className="flex-1 rounded-full border border-[#C9A84C]/45 bg-[#C9A84C]/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-white hover:bg-[#C9A84C]/25 disabled:opacity-40">{aGravar === p.id ? 'A guardar…' : 'Guardar'}</button>
+                                  className="flex-1 rounded-full border border-[#d8be93]/45 bg-[#d8be93]/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-white hover:bg-[#d8be93]/25 disabled:opacity-40">{aGravar === p.id ? 'A guardar…' : 'Guardar'}</button>
                                 <button type="button" onClick={() => setNovoLink(({ [p.id]: _, ...resto }) => resto)}
                                   className="rounded-full border border-white/15 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-white/50 hover:text-white">Cancelar</button>
                               </div>
@@ -638,7 +659,7 @@ export default function EdicaoVideoPage() {
                             <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/40">Partilhar com a equipa</p>
                             {partilhar?.id !== p.id && (
                               <button type="button" onClick={() => setPartilhar({ id: p.id, ids: p.partilhas })}
-                                className="shrink-0 rounded-full border border-[#C9A84C]/45 bg-[#C9A84C]/10 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase text-white hover:bg-[#C9A84C]/25">
+                                className="shrink-0 rounded-full border border-[#d8be93]/45 bg-[#d8be93]/10 px-3 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase text-white hover:bg-[#d8be93]/25">
                                 ↗ Partilhar{p.partilhas.length ? ` · ${p.partilhas.length}` : ''}
                               </button>
                             )}
@@ -657,7 +678,7 @@ export default function EdicaoVideoPage() {
                                   return (
                                     <button key={m.id} type="button" title={m.status ?? ''}
                                       onClick={() => setPartilhar(s => s && ({ ...s, ids: on ? s.ids.filter(x => x !== m.id) : [...s.ids, m.id] }))}
-                                      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${on ? 'border-[#C9A84C] bg-[#C9A84C]/25 text-white' : 'border-white/15 text-white/50 hover:text-white hover:border-white/35'}`}>
+                                      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${on ? 'border-[#d8be93] bg-[#d8be93]/25 text-white' : 'border-white/15 text-white/50 hover:text-white hover:border-white/35'}`}>
                                       {on ? '✓ ' : ''}{m.nome}
                                     </button>
                                   )
@@ -665,7 +686,7 @@ export default function EdicaoVideoPage() {
                               </div>
                               <div className="flex gap-2">
                                 <button type="button" disabled={aGravar === p.id} onClick={() => guardarPartilha(p)}
-                                  className="flex-1 rounded-full border border-[#C9A84C]/50 bg-[#C9A84C]/15 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-white hover:bg-[#C9A84C]/30 disabled:opacity-40">{aGravar === p.id ? 'A guardar…' : `Guardar (${partilhar.ids.length})`}</button>
+                                  className="flex-1 rounded-full border border-[#d8be93]/50 bg-[#d8be93]/15 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-white hover:bg-[#d8be93]/30 disabled:opacity-40">{aGravar === p.id ? 'A guardar…' : `Guardar (${partilhar.ids.length})`}</button>
                                 <button type="button" onClick={() => setPartilhar(null)}
                                   className="rounded-full border border-white/15 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-white/50 hover:text-white">Cancelar</button>
                               </div>
@@ -679,11 +700,11 @@ export default function EdicaoVideoPage() {
                           <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/40">Pagamento ao editor</p>
                           {p.pagamentos.map(pg => (
                             <div key={pg.id} className="flex items-center justify-between gap-2">
-                              <span className={`text-[13px] font-semibold ${pg.pago ? 'text-[#4ade80]' : 'text-amber-300'}`}>
+                              <span className={`text-[13px] font-semibold ${pg.pago ? 'text-[#9db58b]' : 'text-[#e6c98f]'}`}>
                                 {eur(pg.valor)} · {pg.pago ? `Pago${pg.dataPago ? ` a ${fmt(pg.dataPago)}` : ''}` : 'Por pagar'}
                               </span>
                               <button type="button" disabled={aGravar === p.id} onClick={() => marcarPago(p, pg, !pg.pago)}
-                                className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase disabled:opacity-40 ${pg.pago ? 'border-white/15 text-white/45 hover:text-white' : 'border-[#4ade80]/45 bg-[#4ade80]/10 text-[#4ade80] hover:bg-[#4ade80]/20'}`}>
+                                className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase disabled:opacity-40 ${pg.pago ? 'border-white/15 text-white/45 hover:text-white' : 'border-[#9db58b]/45 bg-[#9db58b]/10 text-[#9db58b] hover:bg-[#9db58b]/20'}`}>
                                 {pg.pago ? 'Desfazer' : '✓ Pago'}
                               </button>
                             </div>
@@ -692,9 +713,9 @@ export default function EdicaoVideoPage() {
                             <div className="flex gap-2">
                               <input inputMode="decimal" placeholder="Valor €" value={valores[p.id] ?? ''}
                                 onChange={e => setValores(v => ({ ...v, [p.id]: e.target.value }))}
-                                className="w-24 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-[12px] text-white outline-none focus:border-[#C9A84C]/60" />
+                                className="w-24 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 text-[12px] text-white outline-none focus:border-[#d8be93]/60" />
                               <button type="button" disabled={aGravar === p.id} onClick={() => registarPagamento(p)}
-                                className="flex-1 rounded-full border border-[#C9A84C]/45 bg-[#C9A84C]/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-white hover:bg-[#C9A84C]/25 disabled:opacity-40">Registar</button>
+                                className="flex-1 rounded-full border border-[#d8be93]/45 bg-[#d8be93]/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase text-white hover:bg-[#d8be93]/25 disabled:opacity-40">Registar</button>
                             </div>
                           )}
                         </div>
@@ -715,7 +736,7 @@ export default function EdicaoVideoPage() {
                         </ol>
                       </details>
                       <div className="flex gap-3 text-[11px] font-semibold tracking-[0.15em] uppercase">
-                        <Link href={`/eventos-2026/${p.fichaId}`} className="text-[#C9A84C]/80 hover:text-[#C9A84C]">Ficha →</Link>
+                        <Link href={`/eventos-2026/${p.fichaId}`} className="text-[#d8be93]/80 hover:text-[#d8be93]">Ficha →</Link>
                         {p.portalId && p.referencia && <Link href={`/portal-cliente/ref/${encodeURIComponent(p.referencia)}`} className="text-white/45 hover:text-white">Portal →</Link>}
                       </div>
                     </div>
@@ -726,8 +747,28 @@ export default function EdicaoVideoPage() {
           </div>
         </section>
 
+        {/* ── Estados do vídeo: quem muda o quê (regras em lib/videoEstado.ts) ── */}
+        <section className="cv-panel cv-bloco">
+          <div className="cv-ph"><h2>Estados do vídeo: quem faz o quê</h2></div>
+          <p className="cv-nota">O estado aparece aos noivos no portal (Estado das Entregas, linha do vídeo). Só este departamento e o Painel do Editor o mudam; a ficha do evento apenas mostra.</p>
+          <ol className="ft-fases">
+            {ESTADOS_INFO.map((e, i) => (
+              <li key={e.estado} className="cv-tile">
+                <div className="ft-fase-t">
+                  <span style={{ color: e.cor, borderColor: e.cor }}>{i + 1}</span>
+                  <b>{e.estado}</b>
+                  <em>{e.quem}</em>
+                </div>
+                <p>{e.quando}</p>
+                <p className="vd-onde">Onde: {e.onde}</p>
+                <p className="ft-noivos">Noivos: {e.noivos}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         {semRegisto.length > 0 && (
-          <details className="rounded-[22px] border border-white/[0.08] bg-[#111111]/70 px-5 py-4 -mt-8">
+          <details className="cv-panel cv-bloco">
             <summary className="cursor-pointer text-[12px] font-semibold tracking-[0.2em] uppercase text-white/60">
               Sem registo, prazo já passou ({semRegisto.length})
             </summary>
@@ -735,7 +776,7 @@ export default function EdicaoVideoPage() {
             <ul className="mt-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5 text-sm">
               {semRegisto.map(p => (
                 <li key={p.id} className="flex justify-between gap-3 border-b border-white/[0.05] py-1.5">
-                  <Link href={`/eventos-2026/${p.fichaId}`} className="truncate text-white/75 hover:text-[#C9A84C]">{p.cliente || p.referencia}</Link>
+                  <Link href={`/eventos-2026/${p.fichaId}`} className="truncate text-white/75 hover:text-[#d8be93]">{p.cliente || p.referencia}</Link>
                   <span className="text-white/35 flex-none">{fmt(p.data)}</span>
                 </li>
               ))}
@@ -747,16 +788,16 @@ export default function EdicaoVideoPage() {
       {semPortal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm" onClick={() => setSemPortal(null)}>
           <div role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}
-            className="w-full max-w-md rounded-[22px] border border-[#C9A84C]/40 bg-[#111111] p-7 text-center shadow-[0_0_60px_-20px_rgba(201,168,76,0.7)]">
+            className="w-full max-w-md rounded-[22px] border border-[#d8be93]/40 bg-[#111111] p-7 text-center shadow-[0_0_60px_-20px_rgba(216,190,147,0.7)]">
             <p className="text-[11px] font-semibold tracking-[0.3em] uppercase" style={{ color: OURO }}>Sem portal</p>
             <p className="mt-3 text-[22px] font-semibold leading-tight">{semPortal.nome} não tem portal</p>
             <p className="mt-3 text-[14px] text-white/65 leading-relaxed">
-              {semPortal.estreia ? 'A estreia ficou marcada' : 'O filme ficou entregue'} e o vídeo passou a <span className="text-[#4ade80] font-semibold">Entregue</span>.
+              {semPortal.estreia ? 'A estreia ficou marcada' : 'O filme ficou entregue'} e o vídeo passou a <span className="text-[#9db58b] font-semibold">Entregue</span>.
               A equipa com quem foi partilhado já o vê na pasta Vídeos.
               Os noivos não recebem email nem ticket: envia-lhes o link por outro meio.
             </p>
             <button type="button" autoFocus onClick={() => setSemPortal(null)}
-              className="mt-6 rounded-full border border-[#C9A84C]/60 bg-[#C9A84C]/15 px-8 py-2.5 text-[12px] font-semibold tracking-[0.18em] uppercase text-white hover:bg-[#C9A84C]/30">Entendi</button>
+              className="mt-6 rounded-full border border-[#d8be93]/60 bg-[#d8be93]/15 px-8 py-2.5 text-[12px] font-semibold tracking-[0.18em] uppercase text-white hover:bg-[#d8be93]/30">Entendi</button>
           </div>
         </div>
       )}

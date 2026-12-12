@@ -505,3 +505,41 @@
   .ft .ft-col{flex-basis:84vw}
   .ft .ft-col.larga{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ── /edicao-video (mesma base da Fotografia, câmara de cinema ao fundo) ── */
+.vd.ft,.vd .ft-fundo{background:#020307}
+.vd .ft-fundo::before{right:0;top:-29vh;height:132vh;background-image:url('/video/camara.webp')}
+.vd .ft-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.vd .ft-membro small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd .ft-membro em{margin-right:10px}
+.vd .ft-membro em.pagar{color:#e6c98f}
+.vd .vd-rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.vd .vd-rank li{padding:14px 16px;border-radius:18px;background:var(--tile);border:1px solid var(--linha)}
+.vd .vd-rank li.um{border-color:rgba(216,190,147,.45);background:rgba(216,190,147,.07)}
+.vd .vd-rank-t{display:flex;align-items:center;gap:13px}
+.vd .vd-rank-t>span{width:30px;height:30px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;color:var(--tx2);background:rgba(255,255,255,.06)}
+.vd .vd-rank li.um .vd-rank-t>span{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+.vd .vd-rank-t>div{flex:1;min-width:0}
+.vd .vd-rank-t b{font-size:14px;font-weight:600}
+.vd .vd-rank small{display:block;font-size:11px;font-weight:400;color:var(--tx3)}
+.vd .vd-rank-t>p{font-size:21px;font-weight:600;line-height:1.15;text-align:right;color:var(--ouro)}
+.vd .vd-crit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:13px}
+.vd .vd-crit p{display:flex;justify-content:space-between;font-size:11px;color:var(--tx2)}
+.vd .vd-crit b{font-weight:600;color:var(--tx)}
+.vd .vd-crit .cv-bar{margin-top:6px;height:4px}
+.vd .vd-busca{height:36px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--linha);flex:0 1 230px!important}
+.vd .vd-onde{margin-top:6px;color:var(--tx3)!important}
+.vd .ft-fases{grid-template-columns:repeat(5,minmax(0,1fr))}
+.vd .ft-cartao button.w-6{padding:0;border-radius:50%;font-size:11px}
+.vd .ft-cartao .flex.gap-1\.5>button.flex-1{font-size:11px;padding:7px 2px}
+.vd [role=dialog]{background:rgba(18,14,10,.97)!important}
+@media (max-width:1100px){
+  .vd .ft-fundo::before{right:50%;top:-16vh;height:112vh}
+  .vd .ft-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vd .ft-fases{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .vd .ft-kpis,.vd .vd-crit{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vd .ft-fases{grid-template-columns:minmax(0,1fr)}
+  .vd .cv-brand h1{font-size:22px}
+}
