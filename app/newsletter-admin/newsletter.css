@@ -83,6 +83,7 @@
 /* Janela de envio */
 .nl .nl-fundo{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(6,5,3,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .nl .nl-janela{width:100%;max-width:500px;padding:28px;border-radius:26px;background:#17130e;border:1px solid rgba(216,190,147,.25);box-shadow:0 40px 90px -20px #000}
+.nl .nl-janela[role=dialog]>div{background:none} /* anula o fundo que o .ft põe nas janelas */
 .nl .nl-janela h2{font-size:23px;font-weight:600}
 .nl .nl-janela p{margin-top:10px;font-size:14px;line-height:1.6;color:var(--tx2)}
 .nl .nl-janela p b{font-weight:600;color:var(--tx)}

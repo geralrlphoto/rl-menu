@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ehIdExtra } from '@/lib/editoriaisEntregas'
 
-// Botão + do cartão de um editorial: abre uma janela ao centro para mudar a senha e gerir os vídeos
+// Botão Senha e entregas do cartão de um editorial: abre uma janela ao centro para mudar a senha e gerir os vídeos
 // a entregar: título, formato e link de cada um, acrescentar vídeos novos e remover os que não vão
 // existir (gravado em /api/editorial/admin).
 
@@ -101,109 +101,74 @@ export default function EditorialAdminButton({ slug, nome }: { slug: string; nom
 
   const visiveis = videos.filter(v => !v.oculto)
   const feitas = visiveis.filter(v => v.link.trim()).length
-  const campo = 'bg-white/[0.05] border border-white/10 rounded-xl px-3 py-2 text-white text-xs outline-none focus:border-[#C9A84C]/40 placeholder:text-white/20'
 
   return (
     <>
-      <button type="button" onClick={abrir} aria-label="Senha e entregas"
-        className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-lg leading-none transition-all hover:bg-[#C9A84C] hover:text-black"
-        style={{ color: '#C9A84C', border: '1px solid rgba(201,168,76,0.4)' }}>
-        +
-      </button>
+      <button type="button" onClick={abrir} className="pc-copiar">Senha e entregas</button>
 
       {aberto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4" onClick={e => { if (e.target === e.currentTarget) setAberto(false) }}>
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setAberto(false)} />
-          <div className="relative w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#0d0d0d] p-6 shadow-2xl">
-            <div className="flex items-start justify-between mb-5">
-              <div>
-                <p className="text-[10px] tracking-[0.35em] uppercase" style={{ color: 'rgba(201,168,76,0.7)' }}>Editorial</p>
-                <h2 className="font-playfair font-black text-xl text-white mt-1">{nome}</h2>
-              </div>
-              <button onClick={() => setAberto(false)} className="text-white/30 hover:text-white/60 transition-colors text-xl leading-none">✕</button>
+        <div className="pc-fundo" onClick={e => { if (e.target === e.currentTarget) setAberto(false) }}>
+          <div className="pc-janela larga" role="dialog" aria-modal="true" aria-label={`Senha e entregas: ${nome}`}>
+            <div className="pc-jcab">
+              <div><h2>{nome}</h2><p>Senha e entregas</p></div>
+              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar">✕</button>
             </div>
 
-            {estado === 'a-carregar' && <p className="text-white/40 text-sm animate-pulse tracking-widest text-center py-8">A carregar…</p>}
-            {estado === 'erro' && <p className="text-xs text-red-400/80 py-4">{msg}</p>}
+            {estado === 'a-carregar' && <p className="pc-espera">A carregar…</p>}
+            {estado === 'erro' && <p className="pc-erro">{msg}</p>}
 
             {(estado === 'pronto' || estado === 'a-gravar' || estado === 'gravado') && (
-              <div className="space-y-6">
-                {/* Senha */}
-                <section>
-                  <p className="text-[10px] tracking-widest text-white/40 uppercase mb-2">Senha de acesso</p>
-                  <p className="text-xs text-white/30 mb-2">A senha atual não se pode ver (fica guardada cifrada). Para mudar, escreve uma nova ou usa a sugerida; ao gravar, as pessoas com a senha antiga deixam de entrar.</p>
-                  <div className="flex gap-2">
-                    <input value={senha} onChange={e => setSenha(e.target.value.toUpperCase())} placeholder="Nova senha (deixar vazio = manter)"
-                      className="flex-1 min-w-0 bg-white/[0.05] border border-white/10 rounded-xl px-4 py-2.5 text-white font-mono text-sm tracking-widest outline-none focus:border-[#C9A84C]/40 placeholder:text-white/20 placeholder:tracking-normal" />
-                    <button type="button" onClick={() => setSenha(sugerida)}
-                      className="shrink-0 px-3 rounded-xl border border-white/10 text-white/50 text-[10px] tracking-widest uppercase hover:text-white/80">Gerar</button>
-                  </div>
-                  {senhaGravada && (
-                    <p className="mt-2 text-xs text-green-400">Senha nova gravada: <span className="font-mono tracking-widest text-white">{senhaGravada}</span> (copia-a agora)</p>
-                  )}
-                </section>
+              <>
+                <h3>Senha de acesso</h3>
+                <p className="pc-nota">A senha atual não se pode ver. Para a mudar, escreve uma nova ou usa a sugerida. Ao gravar, quem tiver a antiga deixa de entrar.</p>
+                <div className="pc-linha" style={{ marginTop: 10 }}>
+                  <input value={senha} onChange={e => setSenha(e.target.value.toUpperCase())} aria-label="Nova senha" placeholder="Vazio mantém a atual" className="pc-campo" />
+                  <button type="button" onClick={() => setSenha(sugerida)} className="cv-btn">Sugerir</button>
+                </div>
+                {senhaGravada && <p className="pc-ok">Senha nova gravada: <b>{senhaGravada}</b>. Copia-a agora.</p>}
 
-                {/* Vídeos */}
-                <section>
-                  <div className="flex items-baseline justify-between mb-2">
-                    <p className="text-[10px] tracking-widest text-white/40 uppercase">Vídeos a entregar</p>
-                    <p className="text-[10px] tracking-widest text-white/30">{feitas} de {visiveis.length} entregues</p>
-                  </div>
-                  <div className="space-y-5">
-                    {grupos.map(g => {
-                      const doGrupo = videos.filter(v => v.grupo === g.parceiro)
-                      const removidos = doGrupo.filter(v => v.oculto)
-                      return (
-                        <div key={g.parceiro}>
-                          <p className="text-[11px] tracking-[0.25em] uppercase mb-2" style={{ color: 'rgba(201,168,76,0.7)' }}>{g.parceiro} · {g.sub}</p>
-                          <div className="space-y-2">
-                            {doGrupo.filter(v => !v.oculto).map(v => (
-                              <div key={v.id} className="rounded-xl border border-white/[0.06] p-2.5 space-y-1.5">
-                                <div className="flex items-center gap-2">
-                                  <input value={v.nome} onChange={e => mudar(v.id, { nome: e.target.value })} placeholder={v.padraoNome ?? 'Título do vídeo'}
-                                    aria-label="Título do vídeo" className={`${campo} flex-1 min-w-0 font-semibold`} />
-                                  <input value={v.formato} onChange={e => mudar(v.id, { formato: e.target.value })} placeholder="Formato"
-                                    aria-label="Formato" className={`${campo} w-28 shrink-0`} />
-                                  <button type="button" onClick={() => remover(v)} aria-label="Remover vídeo" title="Remover vídeo"
-                                    className="shrink-0 w-7 h-7 rounded-full text-white/30 hover:text-red-400 hover:bg-white/5 text-sm">✕</button>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <input value={v.link} onChange={e => mudar(v.id, { link: e.target.value })} placeholder="https://… (Drive, WeTransfer, Vimeo)"
-                                    aria-label="Link do vídeo" className={`${campo} flex-1 min-w-0`} />
-                                  <span className={`shrink-0 text-[10px] tracking-wider ${v.link.trim() ? 'text-green-400' : 'text-white/25'}`}>{v.link.trim() ? 'Disponível' : 'Aguardar'}</span>
-                                </div>
-                              </div>
-                            ))}
-                            <button type="button" onClick={() => acrescentar(g.parceiro)}
-                              className="w-full py-2 rounded-xl border border-dashed border-[#C9A84C]/30 text-[11px] tracking-widest uppercase hover:bg-[#C9A84C]/10 transition-all"
-                              style={{ color: 'rgba(201,168,76,0.8)' }}>
-                              + Adicionar vídeo
-                            </button>
-                            {removidos.length > 0 && (
-                              <p className="text-[11px] text-white/30">
-                                Removidos: {removidos.map((v, k) => (
-                                  <span key={v.id}>{k > 0 && ', '}{v.nome || v.padraoNome}{' '}
-                                    <button type="button" onClick={() => mudar(v.id, { oculto: false })} className="underline hover:text-white/60">repor</button>
-                                  </span>
-                                ))}
-                              </p>
-                            )}
+                <h3>Vídeos a entregar <small>{feitas} de {visiveis.length} entregues</small></h3>
+                {grupos.map(g => {
+                  const doGrupo = videos.filter(v => v.grupo === g.parceiro)
+                  const removidos = doGrupo.filter(v => v.oculto)
+                  return (
+                    <div key={g.parceiro}>
+                      <h4>{g.parceiro} <small>{g.sub}</small></h4>
+                      {doGrupo.filter(v => !v.oculto).map(v => (
+                        <div key={v.id} className="pc-video">
+                          <div className="pc-linha">
+                            <input value={v.nome} onChange={e => mudar(v.id, { nome: e.target.value })} placeholder={v.padraoNome ?? 'Título do vídeo'} aria-label="Título do vídeo" className="pc-campo" />
+                            <input value={v.formato} onChange={e => mudar(v.id, { formato: e.target.value })} placeholder="Formato" aria-label="Formato" className="pc-campo formato" />
+                            <button type="button" onClick={() => remover(v)} aria-label={`Remover ${v.nome || 'vídeo'}`} className="pc-tirar">✕</button>
+                          </div>
+                          <div className="pc-linha">
+                            <input value={v.link} onChange={e => mudar(v.id, { link: e.target.value })} placeholder="Link do Drive, WeTransfer ou Vimeo" aria-label="Link do vídeo" className="pc-campo" />
+                            <span className={`pc-estado ${v.link.trim() ? 'ok' : ''}`}>{v.link.trim() ? 'Disponível' : 'Aguardar'}</span>
                           </div>
                         </div>
-                      )
-                    })}
-                  </div>
-                </section>
+                      ))}
+                      <button type="button" onClick={() => acrescentar(g.parceiro)} className="pc-mais">Adicionar vídeo</button>
+                      {removidos.length > 0 && (
+                        <p className="pc-removidos">
+                          Removidos: {removidos.map((v, k) => (
+                            <span key={v.id}>{k > 0 && ', '}{v.nome || v.padraoNome}{' '}
+                              <button type="button" onClick={() => mudar(v.id, { oculto: false })}>repor</button>
+                            </span>
+                          ))}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
 
-                {msg && <p className="text-xs text-red-400/80">{msg}</p>}
-                <div className="flex gap-3 pt-1">
-                  <button onClick={() => setAberto(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/40 text-sm hover:text-white/60 transition-all">Fechar</button>
-                  <button onClick={gravar} disabled={estado === 'a-gravar'}
-                    className="flex-1 py-2.5 rounded-xl bg-[#C9A84C] text-black font-bold text-sm hover:bg-[#C9A84C]/80 transition-all disabled:opacity-40">
-                    {estado === 'a-gravar' ? 'A gravar…' : estado === 'gravado' ? '✓ Gravado' : 'Gravar'}
+                {msg && <p className="pc-erro">{msg}</p>}
+                <div className="pc-botoes">
+                  <button type="button" onClick={() => setAberto(false)} className="cv-btn">Fechar</button>
+                  <button type="button" onClick={gravar} disabled={estado === 'a-gravar'} className="cv-btn ouro">
+                    {estado === 'a-gravar' ? 'A gravar…' : estado === 'gravado' ? 'Gravado ✓' : 'Gravar'}
                   </button>
                 </div>
-              </div>
+              </>
             )}
           </div>
         </div>
