@@ -20,15 +20,15 @@ export type EntregaAtraso = {
 }
 
 const COR_TIPO: Record<string, string> = {
-  'Galeria Online':   '#60a5fa',
-  'Fotos p/ Seleção': '#34d399',
-  'Fotos Finais':     '#f472b6',
-  'Edição de fotos':  '#fbbf24',
-  'Vídeo':            '#a78bfa',
+  'Galeria Online':   '#d8be93',
+  'Fotos p/ Seleção': '#cdb286',
+  'Fotos Finais':     '#ecdcbc',
+  'Edição de fotos':  '#c9ab78',
+  'Vídeo':            '#d8be93',
 }
-const VERMELHO = '#f87171'
-const LARANJA  = '#fb923c'
-const VERDE    = '#4ade80'
+const VERMELHO = '#e0a99e'
+const LARANJA  = '#e6c98f'
+const VERDE    = '#b3c9a2'
 
 // Botão "+" nos cartões Entregas e Vídeos: abre uma gaveta à direita com duas
 // secções, Em atraso (vermelho) e a terminar (laranja). Cada linha leva à ficha.
@@ -88,7 +88,7 @@ export function EntregasDrawer({ itens, titulo = 'Entregas', avisoTitulo = 'Term
   const porResolver = itens.filter(i => !feitos.includes(chave(i)))
   const temAtraso = porResolver.some(i => i.estado === 'atraso')
   // O + segue o dourado suave dos cartões
-  const corBotao = '#C9A84C'
+  const corBotao = '#d8be93'
   const tipos = Array.from(new Set(porResolver.map(i => i.tipo)))
   const visiveis = filtro ? porResolver.filter(i => i.tipo === filtro) : porResolver
   const atrasos = visiveis.filter(i => i.estado === 'atraso').sort((a, b) => b.dias - a.dias)
@@ -118,7 +118,7 @@ export function EntregasDrawer({ itens, titulo = 'Entregas', avisoTitulo = 'Term
           <p className="font-cond font-medium text-[20px] leading-tight text-white truncate mt-1">{it.nome}</p>
           <p className="font-cond text-[12px] text-white/35 mt-0.5">{it.ref}</p>
         </div>
-        {it.href && <span className="text-white/25 group-hover:text-[#C9A84C] group-hover:translate-x-0.5 transition-all">→</span>}
+        {it.href && <span className="text-white/25 group-hover:text-[#d8be93] group-hover:translate-x-0.5 transition-all">→</span>}
       </>
     )
     const linhaCls = 'flex items-center gap-4 pl-4 pr-5 pt-4 pb-2'
@@ -131,7 +131,7 @@ export function EntregasDrawer({ itens, titulo = 'Entregas', avisoTitulo = 'Term
     const mensagem = `Olá boas tudo bem?\n\nOlha ${artigo} ${tipoTxt} de ${it.nome}${it.ref ? ` (${it.ref})` : ''}: ${prazoTxt}.\n\nConsegues tratar disto? Obrigado.`
     return (
       // O cartão não é o link: os botões não podem viver dentro de uma âncora.
-      <div key={key} className="group relative rounded-[22px] border border-white/[0.08] bg-[#141414] transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.18] overflow-hidden"
+      <div key={key} className="gv-cartao group relative rounded-[22px] border border-white/[0.08] bg-[#141414] transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.18] overflow-hidden"
         style={{ borderLeft: `2px solid ${cor}` }}>
         {it.href ? (
           <Link href={it.href} onClick={() => setAberto(false)} className={linhaCls}>{conteudo}</Link>
@@ -197,7 +197,7 @@ export function EntregasDrawer({ itens, titulo = 'Entregas', avisoTitulo = 'Term
             style={{ background: 'rgba(5,4,3,0.6)', backdropFilter: 'blur(3px)', opacity: aberto ? 1 : 0, pointerEvents: aberto ? 'auto' : 'none' }} />
 
           <aside
-            className="fixed top-0 right-0 z-[91] h-[100dvh] flex flex-col"
+            className="gv fixed top-0 right-0 z-[91] h-[100dvh] flex flex-col"
             style={{
               width: 'min(460px, 100vw)',
               background: '#0b0b0b',
@@ -210,10 +210,10 @@ export function EntregasDrawer({ itens, titulo = 'Entregas', avisoTitulo = 'Term
 
             {/* Cabeçalho */}
             <div className="relative px-6 pt-7 pb-5 border-b border-white/[0.08] overflow-hidden">
-              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(90% 120% at 0% 0%, rgba(201,168,76,0.10), transparent 60%)' }} />
+              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(90% 120% at 0% 0%, rgba(216,190,147,0.10), transparent 60%)' }} />
               <div className="relative flex items-start justify-between gap-4">
                 <div>
-                  <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Prioridade</p>
+                  <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#d8be93]">Prioridade</p>
                   <h2 className="font-cond font-bold text-[40px] leading-none text-white mt-2">{titulo}</h2>
                   <div className="flex flex-wrap gap-2 mt-4 font-cond text-[13px]">
                     <span className="rounded-full px-3 py-1" style={{ color: VERMELHO, background: `${VERMELHO}1a` }}>{porResolver.filter(i => i.estado === 'atraso').length} em atraso</span>

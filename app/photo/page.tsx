@@ -18,6 +18,9 @@ import { LogoWfolio } from '@/app/components/LogoWfolio'
 import RelogioHero from './RelogioHero'
 import TempoSolLua from './TempoSolLua'
 import PesquisaRapida from './PesquisaRapida'
+import '../crm/crm-vidro.css'
+import './photo-vidro.css'
+import MenuVivo, { type Area } from './MenuVivo'
 import PedidoReuniaoCard, { type PedidoReuniao } from './PedidoReuniaoCard'
 
 // Server-render por request — não tenta gerar estaticamente no build.
@@ -1015,32 +1018,36 @@ export default async function PhotoDashboard() {
 
 
 
+  // ── Menu: descrição e linha viva de cada área, com números já lidos acima ──
+  const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+  const prazosVigiar = avisos5 + atrasados
+  const reforcosFalta = adjudicacaoFalta.filter(a => !a.futura).length
+  const leadsAtivas = waDados.leads.length
+  const INFO_MENU: Record<string, Pick<Area, 'sub' | 'vivo' | 'foco'>> = {
+    'MENU GERAL': { sub: 'Casamentos, tarefas, calendário e equipa',
+      vivo: prazosVigiar > 0 ? plural(prazosVigiar, 'prazo a vigiar', 'prazos a vigiar') : 'Prazos em dia' },
+    'MENU CLIENTES': { sub: 'Álbuns, portais e fotografias', foco: 'center 64%',
+      vivo: proximo && proximoInfo ? `${(proximo.cliente ?? '').trim() || proximo.referencia} · ${proximoInfo.dias === 0 ? 'hoje' : proximoInfo.dias === 1 ? 'amanhã' : `faltam ${proximoInfo.dias} dias`}` : null },
+    'MENU FINANÇAS': { sub: 'Pagamentos, registos e orçamentos',
+      vivo: reforcosFalta > 0 ? plural(reforcosFalta, 'reforço em falta', 'reforços em falta')
+        : contratosLista.length > 0 ? plural(contratosLista.length, 'contrato por assinar', 'contratos por assinar') : null },
+    'APRESENTAÇÕES': { sub: 'As apresentações da RL' },
+    'LINKS DO SITE': { sub: 'Os endereços do site da RL' },
+    'CRM': { sub: 'Leads, reuniões e propostas',
+      vivo: leadsAtivas > 0 ? plural(leadsAtivas, 'lead ativa', 'leads ativas') : null },
+  }
+  const areasMenu: Area[] = allItems.map(i => ({
+    id: String(i.id), href: i.href, img: i.img, titulo: tituloMenu(i.name),
+    ...(INFO_MENU[i.name] ?? { sub: '' }),
+  }))
+
   return (
-    <main className={`min-h-screen bg-[#0b0b0b] flex flex-col`}>
+    <main className="crm-v ph-v flex flex-col">
+      {/* Foto dos noivos, fixa por trás dos painéis em vidro */}
+      <div className="ph-fundo" aria-hidden />
 
       {/* ── Hero: saudação, pulso do estúdio e prioridades ─────────────────── */}
-      <section className="relative overflow-hidden shrink-0">
-        {/* Foto esbatida a preto e branco, pontilhado e anéis finos ao centro */}
-        <div className="absolute inset-0 bg-cover bg-[center_35%] grayscale opacity-[0.22]"
-          style={{ backgroundImage: "url('/casamentos-2028.webp')" }} />
-        <div className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse 55% 50% at 55% 38%, rgba(201,168,76,0.10), transparent 70%)' }} />
-        <div className="absolute inset-0 opacity-40"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px)',
-            backgroundSize: '26px 26px',
-            maskImage: 'radial-gradient(ellipse 70% 60% at 50% 42%, #000 25%, transparent 75%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 42%, #000 25%, transparent 75%)',
-          }} />
-        <svg className="pointer-events-none absolute left-[55%] top-[40%] -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] opacity-[0.09]"
-          viewBox="0 0 100 100" fill="none" stroke="#C9A84C" strokeWidth="0.1" aria-hidden>
-          <circle cx="50" cy="50" r="18" />
-          <circle cx="50" cy="50" r="30" strokeDasharray="0.5 1.2" />
-          <circle cx="50" cy="50" r="44" />
-        </svg>
-        <div className="absolute inset-0"
-          style={{ background: 'linear-gradient(to bottom, #0b0b0b 0%, rgba(11,11,11,0.45) 20%, rgba(11,11,11,0.55) 65%, #0b0b0b 100%)' }} />
-
+      <section className="ph-hero relative shrink-0">
         <div className="absolute top-4 right-4 z-10 flex items-start gap-4">
           {/* Tempo em Palmela com o arco do sol / lua */}
           <div className="hidden md:block mt-2">
@@ -1058,7 +1065,7 @@ export default async function PhotoDashboard() {
           {/* Frase do dia, logo por baixo do relógio */}
           <div className="relative -mt-4 mb-12 lg:mb-14">
             <div className="absolute inset-x-0 -inset-y-6 pointer-events-none" style={{
-              backgroundImage: 'radial-gradient(rgba(201,168,76,0.16) 1px, transparent 1px)', backgroundSize: '18px 18px',
+              backgroundImage: 'radial-gradient(rgba(216,190,147,0.16) 1px, transparent 1px)', backgroundSize: '18px 18px',
               maskImage: 'radial-gradient(ellipse 60% 70% at 50% 50%, #000 25%, transparent 75%)',
               WebkitMaskImage: 'radial-gradient(ellipse 60% 70% at 50% 50%, #000 25%, transparent 75%)',
             }} />
@@ -1072,32 +1079,32 @@ export default async function PhotoDashboard() {
             {/* Saudação */}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
-                <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">
+                <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#d8be93]">
                   RL Photo.Video · Menu interno
                 </p>
                 <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] backdrop-blur-md pl-3 pr-2.5 py-1.5 font-cond text-[13px] text-white/85">
                   <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-white/80" fill="currentColor" aria-hidden><path d="M21 3 3 10.5l7.5 2.6L13 21z" /></svg>
                   <span>Palmela, PT</span>
-                  <span className="w-2.5 h-2.5 rounded-full border-2 border-[#C9A84C]" />
+                  <span className="w-2.5 h-2.5 rounded-full border-2 border-[#d8be93]" />
                 </span>
               </div>
 
               <h1 className="font-cond font-bold text-white text-[44px] sm:text-[68px] leading-[1.02] tracking-[-0.01em] mt-5">
-                {saudacao}, <span className="text-[#C9A84C]">Rui</span>
+                {saudacao}, <span className="text-[#d8be93]">Rui</span>
               </h1>
               <p className="font-cond font-light text-white/60 text-lg sm:text-xl leading-relaxed mt-6 max-w-xl">
                 Entregas, agenda e tarefas num só sítio. Do primeiro contacto à última fotografia.
               </p>
 
-              <div className="flex flex-wrap items-center gap-2.5 mt-7">
+              <div className="ph-botoes flex flex-wrap items-center gap-2.5 mt-7">
                 <Link href="/calendario"
-                  className="group inline-flex items-center gap-2 rounded-full bg-[#0e0e0e]/90 backdrop-blur-md font-cond font-semibold text-[15px] text-white px-5 py-2.5 transition-all border border-[#C9A84C]/45 hover:border-[#C9A84C]/80 shadow-[0_0_28px_-12px_rgba(201,168,76,0.6)]">
+                  className="group inline-flex items-center gap-2 rounded-full bg-[#0e0e0e]/90 backdrop-blur-md font-cond font-semibold text-[15px] text-white px-5 py-2.5 transition-all border border-[#d8be93]/45 hover:border-[#d8be93]/80 shadow-[0_0_28px_-12px_rgba(216,190,147,0.6)]">
                   Abrir calendário
-                  <span className="text-[#C9A84C] transition-transform group-hover:translate-x-1">→</span>
+                  <span className="text-[#d8be93] transition-transform group-hover:translate-x-1">→</span>
                 </Link>
                 <Link href="/crm"
                   className="inline-flex items-center gap-2 rounded-full bg-[#0e0e0e]/90 backdrop-blur-md font-cond font-semibold text-[15px] text-white px-5 py-2.5 transition-all border border-white/[0.14] hover:border-white/30">
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#C9A84C]" fill="currentColor" aria-hidden>
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#d8be93]" fill="currentColor" aria-hidden>
                     <path d="M10 2.5l1.6 4.9 4.9 1.6-4.9 1.6L10 15.5l-1.6-4.9L3.5 9l4.9-1.6zM18 13l.9 2.6 2.6.9-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9z" />
                   </svg>
                   Abrir o CRM
@@ -1107,9 +1114,9 @@ export default async function PhotoDashboard() {
 
               {proximo && proximoInfo && (
                 <Link href={`/eventos-2026/${proximo.id}`}
-                  className="group mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 max-w-xl rounded-[16px] border border-[#C9A84C]/30 bg-[#111111]/80 backdrop-blur-md px-4 py-3 shadow-[0_0_36px_-18px_rgba(201,168,76,0.5)] transition-all duration-300 hover:border-[#C9A84C]/55">
+                  className="ph-vidro ph-proximo group mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 max-w-xl rounded-[16px] border border-[#d8be93]/30 bg-[#111111]/80 backdrop-blur-md px-4 py-3 shadow-[0_0_36px_-18px_rgba(216,190,147,0.5)] transition-all duration-300 hover:border-[#d8be93]/55">
                   <div className="min-w-0 flex-1 basis-full sm:basis-0">
-                    <p className="font-cond text-[10px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]/85">{proximoInfo.tipo}</p>
+                    <p className="font-cond text-[10px] font-medium tracking-[0.2em] uppercase text-[#d8be93]/85">{proximoInfo.tipo}</p>
                     <p className="font-cond font-semibold text-white text-[16px] leading-tight sm:truncate mt-0.5">
                       {(proximo.cliente ?? '').trim() || proximo.referencia}
                     </p>
@@ -1121,27 +1128,27 @@ export default async function PhotoDashboard() {
                     <div className="[&_p]:mt-0 [&_p]:text-[11px]">
                       <TempoChip local={proximo.local} data={proximo.data_evento} />
                     </div>
-                    <span className="rounded-full border border-[#C9A84C]/35 bg-[#C9A84C]/10 px-2.5 py-0.5 font-cond text-[12px] font-semibold text-[#C9A84C]">
+                    <span className="rounded-full border border-[#d8be93]/35 bg-[#d8be93]/10 px-2.5 py-0.5 font-cond text-[12px] font-semibold text-[#d8be93]">
                       {proximoInfo.dias === 0 ? 'Hoje' : proximoInfo.dias === 1 ? 'Amanhã' : `Faltam ${proximoInfo.dias} dias`}
                     </span>
-                    <span className="text-white/30 group-hover:text-[#C9A84C] group-hover:translate-x-0.5 transition-all">→</span>
+                    <span className="text-white/30 group-hover:text-[#d8be93] group-hover:translate-x-0.5 transition-all">→</span>
                   </div>
                 </Link>
               )}
             </div>
 
             {/* Pulso do estúdio */}
-            <aside className="rounded-[22px] border border-[#C9A84C]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(201,168,76,0.5)]">
+            <aside className="ph-vidro ph-pulso rounded-[22px] border border-[#d8be93]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(216,190,147,0.5)]">
               <p className="flex items-center gap-2 font-cond text-[11px] font-semibold tracking-[0.12em] uppercase text-white/85">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#C9A84C] shadow-[0_0_8px_#C9A84C]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#d8be93] shadow-[0_0_8px_#d8be93]" />
                 Pulso do estúdio · 30 dias
               </p>
               <div className="grid grid-cols-2 mt-3">
                 {[
-                  { rotulo: 'Esta semana', valor: totalCasamentosSemana, unidade: totalCasamentosSemana === 1 ? 'casamento' : 'casamentos', badge: `${totalCasamentos30} em 30d`, cor: '#C9A84C' },
-                  { rotulo: 'Reuniões', valor: totalReunioes30, unidade: 'marcadas', badge: '30d', cor: '#C9A84C' },
-                  { rotulo: 'WhatsApp', valor: waPorEnviar, unidade: 'por enviar', badge: 'hoje', cor: waPorEnviar > 0 ? '#4ade80' : 'rgba(255,255,255,0.4)' },
-                  { rotulo: 'Prazos', valor: avisos5 + atrasados, unidade: 'a vigiar', badge: atrasados > 0 ? `${atrasados} atraso` : '5d', cor: atrasados > 0 ? '#f87171' : avisos5 > 0 ? '#fb923c' : 'rgba(255,255,255,0.4)' },
+                  { rotulo: 'Esta semana', valor: totalCasamentosSemana, unidade: totalCasamentosSemana === 1 ? 'casamento' : 'casamentos', badge: `${totalCasamentos30} em 30d`, cor: '#d8be93' },
+                  { rotulo: 'Reuniões', valor: totalReunioes30, unidade: 'marcadas', badge: '30d', cor: '#d8be93' },
+                  { rotulo: 'WhatsApp', valor: waPorEnviar, unidade: 'por enviar', badge: 'hoje', cor: waPorEnviar > 0 ? '#b3c9a2' : 'rgba(255,255,255,0.4)' },
+                  { rotulo: 'Prazos', valor: avisos5 + atrasados, unidade: 'a vigiar', badge: atrasados > 0 ? `${atrasados} atraso` : '5d', cor: atrasados > 0 ? '#d8a59b' : avisos5 > 0 ? '#e6c98f' : 'rgba(255,255,255,0.4)' },
                 ].map((s, i) => (
                   <div key={s.rotulo}
                     className={`py-3 ${i % 2 === 0 ? 'pr-4 border-r border-white/[0.07]' : 'pl-4'} ${i < 2 ? 'border-b border-white/[0.07]' : ''}`}>
@@ -1163,7 +1170,7 @@ export default async function PhotoDashboard() {
           {/* Prioridades: quatro cartões ligados por uma linha fina */}
           <div className="relative mt-14 lg:mt-16">
             <div className="hidden lg:block absolute left-0 right-0 top-1/2 h-px bg-white/[0.08]" />
-            <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="ph-prios relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {prioridades.map(p => {
                 if ('tarefas' in p && p.tarefas) return <TarefasCard key="tarefas" contratos={contratosLista} />
                 const avisoN = 'aviso' in p ? (p.aviso as number) : 0
@@ -1173,11 +1180,11 @@ export default async function PhotoDashboard() {
                 return (
                   <div key={p.rotulo} className="relative">
                     <Link href={p.href}
-                      className="group block h-full rounded-[22px] border border-[#C9A84C]/20 bg-[#111111]/85 backdrop-blur-md pl-5 pr-12 py-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A84C]/45"
-                      style={{ borderLeft: `2px solid rgba(201,168,76,${ativo ? 0.7 : 0.35})` }}>
+                      className="group block h-full rounded-[22px] border border-[#d8be93]/20 bg-[#111111]/85 backdrop-blur-md pl-5 pr-12 py-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#d8be93]/45"
+                      style={{ borderLeft: `2px solid rgba(216,190,147,${ativo ? 0.7 : 0.35})` }}>
                       <div className="flex items-center gap-3.5">
                         <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-cond font-semibold text-lg"
-                          style={{ color: ativo ? '#C9A84C' : 'rgba(201,168,76,0.6)', background: ativo ? 'rgba(201,168,76,0.14)' : 'rgba(201,168,76,0.06)' }}>
+                          style={{ color: ativo ? '#d8be93' : 'rgba(216,190,147,0.6)', background: ativo ? 'rgba(216,190,147,0.14)' : 'rgba(216,190,147,0.06)' }}>
                           {p.n}
                         </span>
                         <span className="font-cond font-medium text-white text-[21px] leading-tight">{p.rotulo}</span>
@@ -1186,7 +1193,7 @@ export default async function PhotoDashboard() {
                         {p.n === 0 && avisoN === 0 ? 'Tudo em dia' : p.sub}
                       </p>
                       {avisoN > 0 && (
-                        <p className="font-cond text-[13px] font-medium mt-1.5 pl-[54px] text-[#C9A84C]/85">
+                        <p className="font-cond text-[13px] font-medium mt-1.5 pl-[54px] text-[#d8be93]/85">
                           {avisoN} {'avisoTexto' in p ? p.avisoTexto : ''}
                         </p>
                       )}
@@ -1200,7 +1207,7 @@ export default async function PhotoDashboard() {
                         <EntregasDrawer itens={itensGaveta}
                           titulo={'titulo' in p ? p.titulo : undefined}
                           avisoTitulo={'avisoTexto' in p && p.avisoTexto ? `Termina em ${p.avisoTexto.replace('a terminar em ', '')}` : undefined}
-                          extra={'titulo' in p && p.titulo === 'Vídeos' ? <VideosDrawer carregarAoAbrir rotulo="Vídeos em edição" /> : undefined} />
+                          extra={'titulo' in p && p.titulo === 'Vídeos' ? <VideosDrawer vidro carregarAoAbrir rotulo="Vídeos em edição" /> : undefined} />
                       </div>
                     )}
                   </div>
@@ -1238,7 +1245,7 @@ export default async function PhotoDashboard() {
               return (
               <a key={r.label} href={r.href} target={r.href.startsWith('/') ? undefined : '_blank'} rel="noopener noreferrer"
                 title={r.label} aria-label={r.label}
-                className="shrink-0 rounded-full flex items-center justify-center border border-white/[0.12] shadow-[0_8px_24px_-10px_rgba(0,0,0,0.8)] transition-transform duration-300 ease-out hover:scale-125 hover:shadow-[0_0_30px_-6px_rgba(201,168,76,0.55)]"
+                className="shrink-0 rounded-full flex items-center justify-center border border-white/[0.12] shadow-[0_8px_24px_-10px_rgba(0,0,0,0.8)] transition-transform duration-300 ease-out hover:scale-125 hover:shadow-[0_0_30px_-6px_rgba(216,190,147,0.55)]"
                 style={{ background: r.bg, width: `calc(clamp(46px, 12vw, 68px) * ${escala})`, height: `calc(clamp(46px, 12vw, 68px) * ${escala})` }}>
                 <span className="flex items-center justify-center scale-[0.68] sm:scale-100"><span className="flex items-center justify-center" style={{ transform: `scale(${escala * 1.15})` }}>{r.logo}</span></span>
               </a>
@@ -1252,7 +1259,7 @@ export default async function PhotoDashboard() {
       <section className="max-w-6xl w-full mx-auto px-5 sm:px-10 pt-8">
         <div className="flex flex-wrap items-end gap-x-5 gap-y-2 mb-5">
           <div>
-            <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Agenda</p>
+            <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#d8be93]">Agenda</p>
             <h2 className="font-cond font-semibold text-white text-3xl sm:text-[34px] leading-tight mt-1">Próximos 30 dias</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2 pb-1.5 font-cond text-[13px]">
@@ -1274,35 +1281,34 @@ export default async function PhotoDashboard() {
           <div className="flex items-center gap-4 pb-1.5">
             <ReporEscondidos n={ocultos.size} />
             <span className="hidden sm:inline font-cond text-[12px] text-white/30">desliza →</span>
-            <Link href="/calendario" className="font-cond text-[13px] text-white/60 hover:text-[#C9A84C] transition-colors">
+            <Link href="/calendario" className="font-cond text-[13px] text-white/60 hover:text-[#d8be93] transition-colors">
               Calendário →
             </Link>
           </div>
         </div>
 
         <div className="relative">
-          {/* Esbatido na ponta direita: indica que há mais para a frente */}
-          <div className="pointer-events-none absolute right-0 top-0 bottom-3 w-16 z-10 bg-gradient-to-l from-[#0b0b0b] to-transparent" />
+          {/* A ponta direita esbate-se (máscara no CSS): indica que há mais para a frente */}
 
-          <div className="agenda-scroll flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth">
+          <div className="agenda-scroll ph-dias flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth">
             {semana.map((d, i) => {
               const cheio = d.eventos.length > 0 || d.reunioes.length > 0 || d.whatsapp.length > 0 || d.preparacoes.length > 0 || d.briefingEquipa.length > 0 || d.adjudicacao.length > 0 || d.blog
               return (
                 <div key={d.iso} className="snap-start shrink-0 w-[150px] sm:w-[158px] flex flex-col">
                   {/* Mês por cima do primeiro dia e de cada dia 1 */}
-                  <p className="h-5 font-cond text-[11px] font-medium tracking-[0.18em] uppercase text-[#C9A84C]/75 pl-1">
+                  <p className="h-5 font-cond text-[11px] font-medium tracking-[0.18em] uppercase text-[#d8be93]/75 pl-1">
                     {d.novoMes ? d.mesLongo : ''}
                   </p>
                   <div
-                    className="flex-1 rounded-[18px] border px-3 py-3 min-h-[124px] flex flex-col bg-[#141414]/90"
+                    className="flex-1 rounded-[18px] border px-3 py-3 min-h-[124px] flex flex-col ph-vidro"
                     style={{
-                      borderColor: i === 0 ? 'rgba(201,168,76,0.55)' : cheio ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.05)',
-                      borderLeft: `2px solid ${i === 0 ? '#C9A84C' : cheio ? 'rgba(201,168,76,0.45)' : 'rgba(255,255,255,0.05)'}`,
-                      boxShadow: i === 0 ? '0 0 40px -18px rgba(201,168,76,0.6)' : undefined,
+                      borderColor: i === 0 ? 'rgba(216,190,147,0.55)' : cheio ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.05)',
+                      borderLeft: `2px solid ${i === 0 ? '#d8be93' : cheio ? 'rgba(216,190,147,0.45)' : 'rgba(255,255,255,0.05)'}`,
+                      boxShadow: i === 0 ? '0 0 40px -18px rgba(216,190,147,0.6)' : undefined,
                     }}>
                     <div className="flex items-baseline justify-between">
                       <span className="font-cond text-[12px] font-medium"
-                        style={{ color: i === 0 ? '#C9A84C' : d.fimDeSemana ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.4)' }}>
+                        style={{ color: i === 0 ? '#d8be93' : d.fimDeSemana ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.4)' }}>
                         {d.rotulo}
                       </span>
                       <span className="font-cond font-semibold text-[22px] leading-none" style={{ color: cheio ? '#fff' : 'rgba(255,255,255,0.3)' }}>
@@ -1316,7 +1322,7 @@ export default async function PhotoDashboard() {
                       {d.eventos.map((e: any) => (
                         <AgendaItem key={e.id} chave={chaveEvento(e)}>
                         <Link href={`/eventos-2026/${e.id}`}
-                          className="group block rounded-lg px-2 py-1.5 bg-white/[0.03] hover:bg-[#C9A84C]/10 border border-white/[0.05] hover:border-[#C9A84C]/35 transition-all">
+                          className="group block rounded-lg px-2 py-1.5 bg-white/[0.03] hover:bg-[#d8be93]/10 border border-white/[0.05] hover:border-[#d8be93]/35 transition-all">
                           <p className="text-[11px] text-white/85 group-hover:text-white leading-tight truncate uppercase tracking-wide">
                             {(e.cliente ?? '').trim() || e.referencia}
                           </p>
@@ -1332,9 +1338,9 @@ export default async function PhotoDashboard() {
                         /* Marcada no link público /marcar: WhatsApp com a confirmação e o link do Meet */
                         <AgendaItem key={`r-${r.id}`} chave={chaveReuniao(r)}>
                         <div className="rounded-lg px-2 py-1.5 border border-dashed"
-                          style={{ borderColor: 'rgba(201,168,76,0.3)', background: 'rgba(201,168,76,0.04)' }}>
+                          style={{ borderColor: 'rgba(216,190,147,0.3)', background: 'rgba(216,190,147,0.04)' }}>
                           <Link href="/calendario" title={r.publica.assunto} className="group block">
-                            <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: 'rgba(201,168,76,0.8)' }}>
+                            <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: 'rgba(216,190,147,0.8)' }}>
                               Reunião {String(r.reuniao_hora ?? '').slice(0, 5)} · Link
                             </p>
                             <p className="text-[11px] text-white/80 group-hover:text-white leading-tight truncate mt-0.5">{(r.nome ?? '').trim() || 'Sem nome'}</p>
@@ -1350,9 +1356,9 @@ export default async function PhotoDashboard() {
                       ) : (
                         <AgendaItem key={`r-${r.id}`} chave={chaveReuniao(r)}>
                         <Link href={r.href ?? `/crm/${r.id}`}
-                          className="group block rounded-lg px-2 py-1.5 border border-dashed transition-all hover:bg-[#C9A84C]/10"
-                          style={{ borderColor: 'rgba(201,168,76,0.3)', background: 'rgba(201,168,76,0.04)' }}>
-                          <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: 'rgba(201,168,76,0.8)' }}>
+                          className="group block rounded-lg px-2 py-1.5 border border-dashed transition-all hover:bg-[#d8be93]/10"
+                          style={{ borderColor: 'rgba(216,190,147,0.3)', background: 'rgba(216,190,147,0.04)' }}>
+                          <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: 'rgba(216,190,147,0.8)' }}>
                             Reunião{r.reuniao_hora ? ` ${String(r.reuniao_hora).slice(0, 5)}` : ''}
                           </p>
                           <p className="text-[11px] text-white/80 group-hover:text-white leading-tight truncate mt-0.5">
@@ -1365,9 +1371,9 @@ export default async function PhotoDashboard() {
                       {d.preparacoes.map((m: any) => (
                         <AgendaItem key={`p-${m.id}`} chave={chavePrep(m)}>
                         <Link href={`/eventos-2026/${m.evento_id}`}
-                          className="group block rounded-lg px-2 py-1.5 border border-dashed transition-all hover:bg-[#C9A84C]/10"
-                          style={{ borderColor: 'rgba(201,168,76,0.3)', background: 'rgba(201,168,76,0.04)' }}>
-                          <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: 'rgba(201,168,76,0.8)' }}>
+                          className="group block rounded-lg px-2 py-1.5 border border-dashed transition-all hover:bg-[#d8be93]/10"
+                          style={{ borderColor: 'rgba(216,190,147,0.3)', background: 'rgba(216,190,147,0.04)' }}>
+                          <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: 'rgba(216,190,147,0.8)' }}>
                             {m.tipo === 'prewedding' ? `Pré-wedding ${m.hora}` : `Preparação ${m.hora} · Vídeo`}
                           </p>
                           <p className="text-[11px] text-white/80 group-hover:text-white leading-tight truncate mt-0.5">
@@ -1382,8 +1388,8 @@ export default async function PhotoDashboard() {
                         <AgendaItem key={`be-${b.id}`} chave={chaveBriefingEquipa(b.id)}>
                         <Link href={`/eventos-2026/${b.id}`} title="Abrir a ficha para enviar o briefing à equipa"
                           className="group block rounded-lg px-2 py-1.5 border border-dashed transition-all hover:bg-amber-400/10"
-                          style={{ borderColor: b.futura ? 'rgba(251,191,36,0.15)' : 'rgba(251,191,36,0.45)', background: b.futura ? 'transparent' : 'rgba(251,191,36,0.05)' }}>
-                          <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: b.futura ? 'rgba(251,191,36,0.45)' : '#fbbf24' }}>
+                          style={{ borderColor: b.futura ? 'rgba(230,201,143,0.15)' : 'rgba(230,201,143,0.45)', background: b.futura ? 'transparent' : 'rgba(230,201,143,0.05)' }}>
+                          <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: b.futura ? 'rgba(230,201,143,0.45)' : '#e6c98f' }}>
                             Briefing à equipa{!b.futura && b.faltam >= 0 ? ` · ${b.faltam === 0 ? 'hoje' : b.faltam === 1 ? 'amanhã' : `faltam ${b.faltam}d`}` : ''}
                           </p>
                           <p className={`text-[11px] leading-tight truncate mt-0.5 ${b.futura ? 'text-white/45' : 'text-white/85 group-hover:text-white'}`}>{b.nome || 'Evento'}</p>
@@ -1394,9 +1400,9 @@ export default async function PhotoDashboard() {
                       {d.adjudicacao.map(a => (
                         <AgendaItem key={`adj-${a.id}`} chave={chaveAdjudicacao(a.id)}>
                         <div className="rounded-lg px-2 py-1.5 border border-dashed transition-all"
-                          style={{ borderColor: a.futura ? 'rgba(248,113,113,0.18)' : 'rgba(248,113,113,0.55)', background: a.futura ? 'transparent' : 'rgba(248,113,113,0.07)' }}>
+                          style={{ borderColor: a.futura ? 'rgba(216,165,155,0.18)' : 'rgba(216,165,155,0.55)', background: a.futura ? 'transparent' : 'rgba(216,165,155,0.07)' }}>
                           <Link href={`/financas?ref=${encodeURIComponent(a.ref)}`} title="Ainda não há reforço confirmado: abrir as finanças deste casamento" className="group block">
-                            <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: a.futura ? 'rgba(248,113,113,0.5)' : '#f87171' }}>
+                            <p className="text-[8px] tracking-[0.25em] uppercase" style={{ color: a.futura ? 'rgba(216,165,155,0.5)' : '#d8a59b' }}>
                               Reforço em falta{!a.futura && a.faltam >= 0 ? ` · ${a.faltam === 0 ? 'hoje' : a.faltam === 1 ? 'amanhã' : `faltam ${a.faltam}d`}` : ''}
                             </p>
                             <p className={`text-[11px] leading-tight truncate mt-0.5 ${a.futura ? 'text-white/45' : 'text-white/85 group-hover:text-white'}`}>{a.nome || 'Evento'}</p>
@@ -1422,8 +1428,8 @@ export default async function PhotoDashboard() {
                       {d.blog && (
                         <AgendaItem key={`blog-${d.iso}`} chave={chaveBlog(d.iso)}>
                         <Link href="/social-media/blog" title="Não há temas na fila do blog: escolher os temas da semana"
-                          className="group block rounded-lg px-2 py-1.5 border border-dashed border-[#C9A84C]/45 bg-[#C9A84C]/[0.06] hover:bg-[#C9A84C]/15 transition-all">
-                          <p className="text-[8px] tracking-[0.25em] uppercase text-[#C9A84C]">Blog</p>
+                          className="group block rounded-lg px-2 py-1.5 border border-dashed border-[#d8be93]/45 bg-[#d8be93]/[0.06] hover:bg-[#d8be93]/15 transition-all">
+                          <p className="text-[8px] tracking-[0.25em] uppercase text-[#d8be93]">Blog</p>
                           <p className="text-[11px] leading-tight mt-0.5 text-white/85 group-hover:text-white">Escolher temas</p>
                         </Link>
                         </AgendaItem>
@@ -1444,42 +1450,18 @@ export default async function PhotoDashboard() {
       {/* ── Menu ──────────────────────────────────────────────────────────── */}
       <section className="max-w-6xl w-full mx-auto px-5 sm:px-10 pt-14 pb-16">
         <div className="mb-5">
-          <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Navegação</p>
+          <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#d8be93]">Navegação</p>
           <h2 className="font-cond font-semibold text-white text-3xl sm:text-[34px] leading-tight mt-1">Menu</h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {allItems.map((item, i) => (
-            <Link key={item.id} href={item.href}
-              className="group relative overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#141414] hover:border-[#C9A84C]/45 hover:-translate-y-0.5 transition-all duration-300"
-              style={{ height: '132px', borderLeft: '2px solid rgba(201,168,76,0.45)' }}>
-              {/* Foto só na metade direita, a desvanecer para o cartão */}
-              <div className="absolute inset-y-0 right-0 w-3/5 bg-cover bg-center grayscale-[60%] opacity-50 group-hover:opacity-75 group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
-                style={{ backgroundImage: `url(${item.img})` }} />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/90 to-[#141414]/10" />
-              <div className="relative h-full flex items-center justify-between gap-4 px-5">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-cond font-semibold text-lg text-[#C9A84C] bg-[#C9A84C]/10">
-                    {i + 1}
-                  </span>
-                  <span className="font-cond font-medium text-[21px] leading-tight text-white/90 group-hover:text-white transition-colors truncate">
-                    {tituloMenu(item.name)}
-                  </span>
-                </div>
-                <span className="w-9 h-9 rounded-full border border-[#C9A84C]/40 bg-black/40 backdrop-blur text-[#C9A84C] flex items-center justify-center shrink-0 transition-all duration-300 group-hover:bg-[#C9A84C] group-hover:text-black">
-                  →
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <MenuVivo areas={areasMenu} />
       </section>
 
       {/* ── Relatório Diário Banner (primeira página de jornal) ─────────────── */}
-      <RelatorioDiarioBanner />
+      <div className="ph-relatorio"><RelatorioDiarioBanner /></div>
 
       {/* ── Redes Sociais ───────────────────────────────────────────────────── */}
-      <div className="border-t border-white/[0.06] bg-[#060606] px-6 py-5 flex items-center justify-center gap-2 sm:gap-4">
+      <div className="ph-redes border-t border-white/[0.06] px-6 py-5 flex items-center justify-center gap-2 sm:gap-4">
         <span className="text-[8px] tracking-[0.5em] text-white/15 uppercase mr-4 hidden sm:block">Redes</span>
         {[
           {
@@ -1499,7 +1481,7 @@ export default async function PhotoDashboard() {
           },
           {
             label: 'Website', href: 'https://www.rlprod.pt',
-            color: '#C9A84C',
+            color: '#d8be93',
             svg: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
           },
         ].map(r => (
@@ -1518,20 +1500,20 @@ export default async function PhotoDashboard() {
       </div>
 
       {/* Footer marquee */}
-      <div className="h-10 border-t border-white/[0.06] overflow-hidden flex items-center">
+      <div className="relative h-10 border-t border-white/[0.06] overflow-hidden flex items-center">
         <div className="flex animate-marquee whitespace-nowrap">
           {Array.from({ length: 8 }).map((_, i) => (
             <span key={i} className="text-[10px] tracking-[0.5em] text-white/15 uppercase mx-10">
-              RL <span className="text-[#C9A84C]/30">PHOTO</span>.VIDEO
-              <span className="mx-10 text-[#C9A84C]/20">✦</span>
+              RL <span className="text-[#d8be93]/30">PHOTO</span>.VIDEO
+              <span className="mx-10 text-[#d8be93]/20">✦</span>
             </span>
           ))}
         </div>
         <div className="flex animate-marquee whitespace-nowrap" aria-hidden>
           {Array.from({ length: 8 }).map((_, i) => (
             <span key={i} className="text-[10px] tracking-[0.5em] text-white/15 uppercase mx-10">
-              RL <span className="text-[#C9A84C]/30">PHOTO</span>.VIDEO
-              <span className="mx-10 text-[#C9A84C]/20">✦</span>
+              RL <span className="text-[#d8be93]/30">PHOTO</span>.VIDEO
+              <span className="mx-10 text-[#d8be93]/20">✦</span>
             </span>
           ))}
         </div>

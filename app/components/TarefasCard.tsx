@@ -18,8 +18,8 @@ type Tarefa = {
 }
 
 // Tudo em dourado suave, como os outros cartões do painel
-const VIOLETA = '#C9A84C'
-const VERMELHO = '#f87171'
+const VIOLETA = '#d8be93'
+const VERMELHO = '#e0a99e'
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
 function hojeISO() {
@@ -117,18 +117,18 @@ export function TarefasCard({ contratos = [] }: { contratos?: WaTarefa[] }) {
   return (
     <div className="relative">
       <Link href="/tarefas"
-        className="group block h-full rounded-[22px] border border-[#C9A84C]/20 bg-[#111111]/85 backdrop-blur-md pl-5 pr-12 py-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C9A84C]/45"
-        style={{ borderLeft: `2px solid rgba(201,168,76,${n > 0 ? 0.7 : 0.35})` }}>
+        className="group block h-full rounded-[22px] border border-[#d8be93]/20 bg-[#111111]/85 backdrop-blur-md pl-5 pr-12 py-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#d8be93]/45"
+        style={{ borderLeft: `2px solid rgba(216,190,147,${n > 0 ? 0.7 : 0.35})` }}>
         <div className="flex items-center gap-3.5">
           <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-cond font-semibold text-lg"
-            style={{ color: n > 0 ? VIOLETA : 'rgba(201,168,76,0.6)', background: n > 0 ? 'rgba(201,168,76,0.14)' : 'rgba(201,168,76,0.06)' }}>
+            style={{ color: n > 0 ? VIOLETA : 'rgba(216,190,147,0.6)', background: n > 0 ? 'rgba(216,190,147,0.14)' : 'rgba(216,190,147,0.06)' }}>
             {tarefas === null ? '·' : n}
           </span>
           <span className="font-cond font-medium text-white text-[21px] leading-tight">Tarefas</span>
         </div>
         <p className="font-cond text-[14px] text-white/50 leading-snug mt-3 pl-[54px]">{tarefas === null ? 'A carregar…' : n === 0 ? 'Tudo feito' : 'Por fazer'}</p>
         {temAtraso && (
-          <p className="font-cond text-[13px] font-medium mt-1.5 pl-[54px] text-[#C9A84C]/85">
+          <p className="font-cond text-[13px] font-medium mt-1.5 pl-[54px] text-[#d8be93]/85">
             {atrasadas.length} com prazo passado
           </p>
         )}
@@ -156,7 +156,7 @@ export function TarefasCard({ contratos = [] }: { contratos?: WaTarefa[] }) {
             className="fixed inset-0 z-[90] transition-opacity duration-300"
             style={{ background: 'rgba(5,4,3,0.6)', backdropFilter: 'blur(3px)', opacity: aberto ? 1 : 0, pointerEvents: aberto ? 'auto' : 'none' }} />
 
-          <aside className="fixed top-0 right-0 z-[91] h-[100dvh] flex flex-col"
+          <aside className="gv fixed top-0 right-0 z-[91] h-[100dvh] flex flex-col"
             style={{
               width: 'min(460px, 100vw)',
               background: '#0b0b0b',
@@ -169,10 +169,10 @@ export function TarefasCard({ contratos = [] }: { contratos?: WaTarefa[] }) {
 
             {/* Cabeçalho */}
             <div className="relative px-6 pt-7 pb-5 border-b border-white/[0.08] overflow-hidden">
-              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(90% 120% at 0% 0%, rgba(201,168,76,0.10), transparent 60%)' }} />
+              <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(90% 120% at 0% 0%, rgba(216,190,147,0.10), transparent 60%)' }} />
               <div className="relative flex items-start justify-between gap-4">
                 <div>
-                  <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Prioridade</p>
+                  <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#d8be93]">Prioridade</p>
                   <h2 className="font-cond font-bold text-[40px] leading-none text-white mt-2">Tarefas</h2>
                   <div className="flex flex-wrap gap-2 mt-4 font-cond text-[13px]">
                     <span className="rounded-full px-3 py-1" style={{ color: VIOLETA, background: `${VIOLETA}1a` }}>{n} por fazer</span>
@@ -198,7 +198,7 @@ export function TarefasCard({ contratos = [] }: { contratos?: WaTarefa[] }) {
 
               {/* Nova tarefa */}
               {separador === 'tarefas' && <form onSubmit={e => { e.preventDefault(); adicionar() }}
-                className="relative mt-5 rounded-[18px] border border-white/[0.08] bg-[#141414] p-4 flex flex-col gap-3"
+                className="gv-cartao relative mt-5 rounded-[18px] border border-white/[0.08] bg-[#141414] p-4 flex flex-col gap-3"
                 style={{ borderLeft: `2px solid ${VIOLETA}` }}>
                 <input ref={inputRef} value={titulo} onChange={e => setTitulo(e.target.value)}
                   placeholder="Nova tarefa…"
@@ -244,9 +244,9 @@ export function TarefasCard({ contratos = [] }: { contratos?: WaTarefa[] }) {
               )}
               {ordenadas.map(t => {
                 const d = t.data_prazo ? diasAte(t.data_prazo) : null
-                const corPrazo = d === null ? 'rgba(255,255,255,0.3)' : d < 0 ? VERMELHO : d <= 2 ? '#fb923c' : 'rgba(255,255,255,0.45)'
+                const corPrazo = d === null ? 'rgba(255,255,255,0.3)' : d < 0 ? VERMELHO : d <= 2 ? '#e6c98f' : 'rgba(255,255,255,0.45)'
                 return (
-                  <div key={t.id} className="group relative flex items-center gap-3.5 rounded-[20px] border border-white/[0.08] bg-[#141414] pl-4 pr-4 py-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.18]"
+                  <div key={t.id} className="gv-cartao group relative flex items-center gap-3.5 rounded-[20px] border border-white/[0.08] bg-[#141414] pl-4 pr-4 py-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.18]"
                     style={{ borderLeft: `2px solid ${d !== null && d < 0 ? VERMELHO : VIOLETA}` }}>
                     {/* Concluir — só tarefas normais; as mensagens dos noivos respondem-se em /tarefas */}
                     {t._is_noivos_msg ? (
@@ -290,7 +290,7 @@ export function TarefasCard({ contratos = [] }: { contratos?: WaTarefa[] }) {
 
             <div className="px-6 py-4 border-t border-white/[0.08]">
               <Link href="/tarefas" onClick={() => setAberto(false)}
-                className="font-cond text-[14px] text-white/50 hover:text-[#C9A84C] transition-colors">
+                className="font-cond text-[14px] text-white/50 hover:text-[#d8be93] transition-colors">
                 Abrir página das tarefas →
               </Link>
             </div>

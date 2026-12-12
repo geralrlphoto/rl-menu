@@ -87,7 +87,7 @@ function porAno(lista: VideoEvento[], crescente: boolean) {
 const OCULTOS_KEY = 'videos_drawer_ocultos'
 
 // carregarAoAbrir: só lê /api/videos-estados quando a gaveta abre (no /photo, para não gastar egress a cada visita)
-export function VideosDrawer({ carregarAoAbrir = false, rotulo = 'Vídeos' }: { carregarAoAbrir?: boolean; rotulo?: string } = {}) {
+export function VideosDrawer({ carregarAoAbrir = false, rotulo = 'Vídeos', vidro = false }: { carregarAoAbrir?: boolean; rotulo?: string; vidro?: boolean } = {}) {
   const [aberto, setAberto] = useState(false)
   const [montado, setMontado] = useState(false)
   const [videos, setVideos] = useState<VideoEvento[]>([])
@@ -197,7 +197,7 @@ Actualiza a ficha do evento e o portal dos noivos.`)) return
       // O cartão não é um link: o <Link> principal e o link do editor não podem
       // estar aninhados, e os botões também têm de ficar fora da âncora.
       <div key={`${estado}-${e.id}`}
-        className="group relative rounded-xl border border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04] transition-all overflow-hidden">
+        className="gv-cartao group relative rounded-xl border border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04] transition-all overflow-hidden">
         <span className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full" style={{ background: cor }} />
 
         <Link
@@ -318,7 +318,7 @@ Actualiza a ficha do evento e o portal dos noivos.`)) return
             style={{ background: 'rgba(5,4,3,0.6)', backdropFilter: 'blur(3px)', opacity: aberto ? 1 : 0, pointerEvents: aberto ? 'auto' : 'none' }} />
 
           <aside
-            className="fixed top-0 right-0 z-[96] h-[100dvh] flex flex-col"
+            className={`${vidro ? 'gv ' : ''}fixed top-0 right-0 z-[96] h-[100dvh] flex flex-col`}
             style={{
               width: 'min(460px, 100vw)',
               background: '#0b0b0b',

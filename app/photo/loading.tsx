@@ -1,33 +1,36 @@
-/* Loading state para /photo — mostrado instantaneamente quando o user
-   clica no brand selector, enquanto o server component faz as 8 fetches
-   (Supabase CRM + 7 Notion DBs). Sem isto o browser fica parado em /
-   até o /photo terminar (5-15s). */
+/* Aparece logo que se abre o /photo, enquanto o servidor junta os dados.
+   Usa a foto dos noivos e o vidro da página, com os blocos nos mesmos sítios,
+   para a passagem para o painel não dar um salto. */
+
+import '../crm/crm-vidro.css'
+import './photo-vidro.css'
 
 export default function PhotoLoading() {
   return (
-    <main className="min-h-screen bg-[#0a0805] flex flex-col items-center justify-center gap-6 p-8">
-      {/* Pulse / shimmer central */}
-      <div className="relative w-16 h-16">
-        <div className="absolute inset-0 rounded-full border border-white/10" />
-        <div className="absolute inset-0 rounded-full border-t-2 border-white/60 animate-spin" />
-      </div>
-
-      <div className="text-center">
-        <p className="text-[9px] tracking-[0.5em] text-white/30 uppercase mb-2">RL Photo · Video</p>
-        <p className="text-sm text-white/40">A carregar o teu painel…</p>
-      </div>
-
-      {/* Skeleton de cards à frente */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-8 w-full max-w-3xl opacity-30">
-        {[1,2,3,4,5,6].map(i => (
-          <div key={i} className="aspect-[3/2] rounded-md border border-white/[0.06] bg-white/[0.015] overflow-hidden">
-            <div className="h-2/3 bg-gradient-to-b from-white/[0.03] to-transparent" />
-            <div className="px-3 py-2">
-              <div className="h-2 w-1/2 rounded bg-white/10 mb-1.5" />
-              <div className="h-1.5 w-1/3 rounded bg-white/5" />
-            </div>
+    <main className="crm-v ph-v" aria-busy="true">
+      <div className="ph-fundo" aria-hidden />
+      <div className="pl">
+        <div className="pl-topo">
+          <i style={{ width: 290, height: 96, maxWidth: '80vw' }} />
+          <p role="status">A carregar o teu painel…</p>
+        </div>
+        <div className="pl-meio" aria-hidden>
+          <div>
+            <i style={{ width: 210, height: 14 }} />
+            <i style={{ width: 'min(380px, 85%)', height: 52 }} />
+            <i style={{ width: 'min(480px, 100%)', height: 16 }} />
+            <i style={{ width: 'min(400px, 90%)', height: 44 }} />
           </div>
-        ))}
+          <div className="ph-vidro pl-painel"><i /><i /><i /><i /></div>
+        </div>
+        <div className="pl-cartoes" aria-hidden>
+          {[0, 1, 2, 3].map(k => (
+            <div key={k} className="ph-vidro">
+              <i style={{ width: 40, height: 40, borderRadius: '50%', flexShrink: 0 }} />
+              <i style={{ flex: 1, height: 18, marginTop: 11 }} />
+            </div>
+          ))}
+        </div>
       </div>
     </main>
   )
