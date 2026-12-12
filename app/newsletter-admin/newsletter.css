@@ -1,0 +1,115 @@
+/* Newsletter em vidro: base em crm-vidro.css e menu-vidro.css; aqui só o que é próprio. */
+.nl .cv-wrap{z-index:auto} /* para a janela de envio tapar tudo */
+.nl .cv-panel{background:rgba(15,12,9,.84);backdrop-filter:none;-webkit-backdrop-filter:none}
+.nl .fn-fundo::after{background:linear-gradient(180deg,rgba(8,6,4,.55),rgba(8,6,4,.76) 40%,rgba(8,6,4,.9))}
+.nl .cv-btn{font-size:13px;letter-spacing:0;white-space:nowrap}
+.nl .cv-btn:disabled{opacity:.45;pointer-events:none}
+.nl .cv-brand p{text-transform:none;letter-spacing:0;font-size:13px}
+.nl .cv-tl{font-size:12.5px;color:var(--tx2)}
+.nl .cv-vazio{font-size:13.5px;color:var(--tx2)}
+.nl .cv-h2 small{margin-left:5px;font-size:14px;font-weight:500;color:var(--tx2)}
+.nl .nl-bloco{margin-bottom:14px}
+.nl .nl-nota{margin-top:6px;max-width:90ch;font-size:13.5px;line-height:1.6;color:var(--tx2)}
+.nl .nl-botoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.nl .nl-aviso{padding:12px 16px;border-radius:16px;font-size:13.5px;line-height:1.5;color:var(--ouro);background:rgba(29,24,17,.92);border:1px solid rgba(216,190,147,.25)}
+.nl .cv-panel .nl-aviso{margin-top:14px}
+.nl .nl-toast{align-self:center;font-size:13px;color:#a6cfa0}
+.nl .nl-campo{width:100%;min-height:44px;padding:10px 14px;border-radius:14px;font:inherit;font-size:14px;line-height:1.5;color:var(--tx);background-color:rgba(255,255,255,.05);border:1px solid var(--linha);outline:0;color-scheme:dark}
+.nl .nl-campo:focus{border-color:rgba(216,190,147,.6)}
+.nl .nl-campo:disabled{opacity:.75}
+.nl .nl-campo::placeholder{color:var(--tx3)}
+.nl .nl-campo option{background:#17130e;color:#f3ede2}
+.nl textarea.nl-campo{resize:vertical}
+
+/* Lista */
+.nl .nl-topo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:14px}
+.nl .nl-prox{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:20px 22px;border-radius:24px;color:#1a140c;background:linear-gradient(150deg,#f0e3c8,#d8be93);box-shadow:0 16px 40px -20px rgba(216,190,147,.6);transition:filter .2s}
+.nl .nl-prox:hover{filter:brightness(1.05)}
+.nl .nl-prox small{padding:4px 11px;border-radius:20px;font-size:12px;font-weight:600;color:#f3ede2;background:#1a140c}
+.nl .nl-prox b{font-size:21px;font-weight:600;line-height:1.25}
+.nl .nl-prox span{font-size:13.5px}
+.nl .nl-prox em{margin-top:5px;font-size:13.5px;font-style:normal;font-weight:600}
+.nl .nl-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.nl .nl-nums .cv-tile{display:flex;flex-direction:column;justify-content:center}
+.nl .nl-nums .cv-tl{white-space:normal;line-height:1.35}
+.nl .nl-nums .cv-tv{font-size:30px}
+.nl .nl-cab{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin:28px 4px 12px}
+.nl .nl-cab p{font-size:13.5px;color:var(--tx2)}
+.nl .nl-grelha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nl .nl-cartao{display:flex;flex-direction:column;gap:5px;padding:16px 18px;border-radius:20px;transition:border-color .2s}
+.nl .nl-cartao:hover{border-color:rgba(216,190,147,.45)}
+.nl .nl-prox:focus-visible,.nl .nl-cartao:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+.nl .nl-cartao small{font-size:12.5px;color:var(--tx2)}
+.nl .nl-cartao b{font-size:16px;font-weight:600;line-height:1.35}
+.nl .nl-cartao span{font-size:12.5px;line-height:1.5;color:var(--tx2)}
+.nl .nl-cartao .falta{color:var(--ouro)}
+
+/* Subscritores */
+.nl .nl-junta{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;margin-top:14px}
+.nl .nl-barra{background:rgba(15,12,9,.84);margin-bottom:14px}
+.nl .nl-barra .nl-campo{flex:1 1 220px;width:auto}
+.nl .nl-barra .cv-chip b{margin-left:3px;font-weight:600;opacity:.7}
+.nl .nl-tabela{width:100%;border-collapse:collapse;font-size:13.5px}
+.nl .nl-tabela th{padding:6px 12px 12px;text-align:left;font-size:12.5px;font-weight:500;color:var(--tx2)}
+.nl .nl-tabela td{padding:10px 12px;border-top:1px solid var(--linha)}
+.nl .nl-tabela .email{overflow-wrap:anywhere}
+.nl .nl-tabela .leve{color:var(--tx2);white-space:nowrap}
+.nl .nl-tabela .acao{text-align:right}
+.nl .nl-tabela .acao button{padding:8px 4px;font-size:13px;color:#e3a090}
+.nl .nl-tabela .acao button:hover{text-decoration:underline;text-underline-offset:4px}
+.nl .nl-est{display:inline-block;padding:4px 11px;border-radius:20px;font-size:12px;font-weight:500;white-space:nowrap;color:var(--ouro);border:1px solid rgba(216,190,147,.35)}
+.nl .nl-est.ok{color:#a6cfa0;border-color:transparent;background:rgba(166,207,160,.13)}
+.nl .nl-est.nao{color:#e3a090;border-color:transparent;background:rgba(227,160,144,.14)}
+
+/* Editor */
+.nl .nl-stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:14px}
+.nl .nl-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.nl .nl-campos{margin-bottom:14px}
+.nl .nl-etq{display:block;margin-top:14px}
+.nl .nl-etq>span{display:block;margin-bottom:6px;font-size:13px;font-weight:500}
+.nl .nl-etq small{margin-left:8px;font-size:12px;font-weight:400;color:var(--tx2)}
+.nl .nl-dois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nl .nl-sec{margin-top:14px;padding-top:14px;border-top:1px solid var(--linha)}
+.nl .nl-sec>div{display:flex;gap:8px;margin-bottom:8px}
+.nl .nl-sec .num{width:62px;flex-shrink:0;text-align:center;color:var(--ouro)}
+.nl .nl-sec button{flex-shrink:0;width:40px;border-radius:14px;color:var(--tx2)}
+.nl .nl-sec button:hover{color:#e3a090;background:var(--tile)}
+.nl .nl-campos>.cv-btn{margin-top:14px}
+.nl .nl-ver{position:sticky;top:16px}
+.nl .nl-ver-cab{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.nl .nl-ver-cab p{margin-top:3px;font-size:13px;color:var(--tx2)}
+.nl .nl-ver iframe{display:block;width:100%;height:calc(100vh - 130px);min-height:480px;border:0;border-radius:16px;background:#0c0907}
+
+/* Janela de envio */
+.nl .nl-fundo{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:16px;overflow-y:auto;background:rgba(6,5,3,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.nl .nl-janela{width:100%;max-width:500px;padding:28px;border-radius:26px;background:#17130e;border:1px solid rgba(216,190,147,.25);box-shadow:0 40px 90px -20px #000}
+.nl .nl-janela h2{font-size:23px;font-weight:600}
+.nl .nl-janela p{margin-top:10px;font-size:14px;line-height:1.6;color:var(--tx2)}
+.nl .nl-janela p b{font-weight:600;color:var(--tx)}
+.nl .nl-opcao{display:flex;align-items:flex-start;gap:12px;margin-top:16px;padding:14px 16px;border-radius:16px;font-size:13px;line-height:1.5;color:var(--tx2);background:var(--tile);border:1px solid var(--linha);cursor:pointer}
+.nl .nl-opcao.on{border-color:rgba(216,190,147,.55)}
+.nl .nl-opcao input{width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:#d8be93}
+.nl .nl-opcao b{display:block;font-size:14px;font-weight:600;color:var(--tx)}
+.nl .nl-janela .nl-botoes{margin-top:22px}
+.nl .nl-janela .nl-botoes .cv-btn{flex:1;justify-content:center}
+
+@media (max-width:1100px){
+  .nl .nl-topo,.nl .nl-editor{grid-template-columns:minmax(0,1fr)}
+  .nl .nl-grelha{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nl .nl-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .nl .nl-ver{position:static}.nl .nl-ver iframe{height:640px}
+}
+@media (max-width:640px){
+  .nl .nl-campo{font-size:16px}
+  .nl .nl-grelha,.nl .nl-junta,.nl .nl-dois{grid-template-columns:minmax(0,1fr)}.nl .nl-dois{gap:0}
+  .nl .nl-nums,.nl .nl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nl .nl-junta .cv-btn{justify-content:center}
+  .nl .nl-ver-cab{flex-wrap:wrap}
+  .nl .nl-etq small{display:block;margin:2px 0 0}
+  .nl .nl-tabela thead,.nl .nl-tabela .origem{display:none}
+  .nl .nl-tabela tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 0;border-top:1px solid var(--linha)}
+  .nl .nl-tabela tr:first-child{border-top:0}
+  .nl .nl-tabela td{padding:0;border:0}.nl .nl-tabela td:empty{display:none}
+  .nl .nl-tabela .email,.nl .nl-tabela .nome{flex-basis:100%}.nl .nl-tabela .nome{color:var(--tx2)}
+  .nl .nl-tabela .acao{margin-left:auto}
+}
