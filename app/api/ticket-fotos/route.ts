@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { buildTicketHtml } from '@/lib/ticket-html'
-import { PRECO_FOTO, PORTES_PAPEL, calcularPortes } from '@/lib/precos-fotos'
+import { PRECO_FOTO, calcularPortes } from '@/lib/precos-fotos'
+import { podeUsarTicket } from '@/lib/ticketAcessoApi'
+import { emailValido } from '@/lib/emailSugestao'
 
 const FROM_EMAIL  = process.env.FROM_EMAIL ?? 'RL Photo.Video <geral@rlphotovideo.pt>'
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'geral.rlphoto@gmail.com'
@@ -32,6 +34,8 @@ async function sendEmail(payload: Record<string, any>) {
 // POST: cria um ticket de fotos/dia (sem comprovativo). Guarda em photo_orders
 //   (origem='ticket') e envia o pedido ao responsável + admin.
 export async function POST(req: NextRequest) {
+  const barrado = await podeUsarTicket(req)
+  if (barrado) return barrado
   const b = await req.json().catch(() => ({}))
   const nome = (b.nome ?? '').trim(), email = (b.email ?? '').trim(), telefone = (b.telefone ?? '').trim()
   const noivos = (b.noivos ?? '').trim(), data_casamento = (b.data_casamento ?? '').trim()
@@ -40,9 +44,9 @@ export async function POST(req: NextRequest) {
   const quantidade = parseInt(b.quantidade, 10) || 0
   const fotografias = (b.fotografias ?? '').trim() || null
   const mensagem = (b.mensagem ?? '').trim() || null
-  const responsavel = (b.responsavel ?? '').trim()
+  let responsavel = (b.responsavel ?? '').trim()
   const responsavel_id = (b.responsavel_id ?? '').trim() || null
-  const responsavel_email = (b.responsavel_email ?? '').trim()
+  let responsavel_email = (b.responsavel_email ?? '').trim()
   const mbway_conta = (b.mbway_conta ?? '').trim()
   const envio_auto = b.envio_auto === true
   const metodo = ['Numerário', 'MBWay', 'Multibanco'].includes(b.metodo_pagamento) ? b.metodo_pagamento : ''
@@ -50,6 +54,9 @@ export async function POST(req: NextRequest) {
   // ── Validação: todos obrigatórios ──
   if (!responsavel || !mbway_conta || !metodo || !nome || !email || !telefone || !noivos || !data_casamento || !quantidade) {
     return NextResponse.json({ ok: false, error: 'Preenche todos os campos obrigatórios.' }, { status: 400 })
+  }
+  if (!emailValido(email)) {
+    return NextResponse.json({ ok: false, error: 'O email do cliente não está correto.' }, { status: 400 })
   }
   if (formato === 'papel' && !morada) {
     return NextResponse.json({ ok: false, error: 'A morada é obrigatória para entrega em papel.' }, { status: 400 })
@@ -61,27 +68,25 @@ export async function POST(req: NextRequest) {
 
   const supabase = db()
   try {
+    // Associa o ticket ao membro que fez a venda (o "responsável"), para que
+    // apareça no "Ver Encomendas" do portal dele, filtrado por casamento.
+    // O nome e o email vêm sempre da ficha do membro, nunca do browser: assim o
+    // comprovativo só segue para o cliente e para alguém da equipa. Se faltar o id
+    // (página antiga em cache), procura pelo email e depois pelo nome.
+    const { data: fr, error: frErr } = await supabase.from('freelancers').select('id, nome, email')
+    if (frErr) throw new Error(frErr.message)
+    const igual = (a: unknown, b: string) => !!b && String(a ?? '').trim().toLowerCase() === b.toLowerCase()
+    const membro = (fr ?? []).find(f => responsavel_id && f.id === responsavel_id)
+      ?? (fr ?? []).find(f => igual(f.email, responsavel_email))
+      ?? (fr ?? []).find(f => igual(f.nome, responsavel))
+    if (!membro) return NextResponse.json({ ok: false, error: 'Escolhe outra vez o membro responsável.' }, { status: 400 })
+    responsavel = membro.nome
+    responsavel_email = String(membro.email ?? '').trim()
+
     const ano = new Date().getFullYear()
     const { data: counter, error: cErr } = await supabase.rpc('next_photo_order_counter', { p_year: ano })
     if (cErr) throw new Error(cErr.message)
     const pedido = `RL-${ano}-${String(counter).padStart(4, '0')}`
-
-    // Associa o ticket ao membro que fez a venda (o "responsável"), para que
-    // apareça no "Ver Encomendas" do portal dele, filtrado por casamento.
-    // Preferimos o id enviado pelo formulário; se faltar (ex.: bundle antigo em
-    // cache no browser), resolvemos aqui pelo email e depois pelo nome. Assim a
-    // encomenda fica sempre associada, sem depender do frontend.
-    let enviadoParaId: string | null = responsavel_id
-    let enviadoParaNome: string | null = responsavel_id ? responsavel : null
-    if (!enviadoParaId && (responsavel_email || responsavel)) {
-      const { data: fr } = await supabase.from('freelancers').select('id, nome, email')
-      const emailLc = responsavel_email.toLowerCase()
-      const nomeLc = responsavel.toLowerCase()
-      const match = (fr ?? []).find((f: any) =>
-        (emailLc && String(f.email ?? '').trim().toLowerCase() === emailLc)) ||
-        (fr ?? []).find((f: any) => nomeLc && String(f.nome ?? '').trim().toLowerCase() === nomeLc)
-      if (match) { enviadoParaId = match.id; enviadoParaNome = match.nome }
-    }
 
     const reg = {
       pedido, nome, email, telefone, noivos, data_casamento, morada, formato,
@@ -90,9 +95,9 @@ export async function POST(req: NextRequest) {
       origem: 'ticket', estado: 'Aguardar', comprovativo_url: null,
       // Só faz sentido em digital; o robô só apanha os digitais na mesma.
       envio_auto: envio_auto && formato === 'digital',
-      enviado_para_id: enviadoParaId,
-      enviado_para_nome: enviadoParaId ? (enviadoParaNome ?? responsavel) : null,
-      enviado_em: enviadoParaId ? new Date().toISOString() : null,
+      enviado_para_id: membro.id,
+      enviado_para_nome: membro.nome,
+      enviado_em: new Date().toISOString(),
     }
     const { error: insErr } = await supabase.from('photo_orders').insert(reg)
     if (insErr) throw new Error(insErr.message)

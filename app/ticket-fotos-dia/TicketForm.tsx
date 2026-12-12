@@ -2,148 +2,17 @@
 
 import { useEffect, useRef } from 'react'
 import { PRECO_FOTO, PORTES_PAPEL, PORTES_GRATIS_A_PARTIR_DE, TEXTO_PORTES } from '@/lib/precos-fotos'
-
-const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,200;0,300;0,400;1,200;1,300&family=Hanken+Grotesk:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap');
-:root{
-  --ink:#0b0a08; --ink-2:#100e0b; --g:#d8be93; --g-deep:#c8a866;
-  --tx:rgba(243,237,226,.92); --tx-mid:rgba(243,237,226,.6); --tx-dim:rgba(243,237,226,.4);
-  --line:rgba(243,237,226,.14); --line-soft:rgba(243,237,226,.08); --ok:#9fc6a0;
-  --fd:'Jost',sans-serif; --fb:'Hanken Grotesk',sans-serif; --fm:'Space Mono',monospace;
-  --ease:cubic-bezier(.16,1,.3,1); --pad:clamp(20px,5vw,80px);
-}
-.tkt *{margin:0;padding:0;box-sizing:border-box;}
-.tkt{background:var(--ink);color:var(--tx);font-family:var(--fb);line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased;}
-.tkt a{color:inherit;text-decoration:none;}
-.tkt .eyebrow{font-family:var(--fm);font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--g);display:inline-flex;gap:.8em;align-items:center;}
-.tkt .eyebrow::before{content:"";width:34px;height:1px;background:var(--g);opacity:.6;}
-.tkt .wrap{width:100%;max-width:1180px;margin:0 auto;padding-inline:var(--pad);}
-.tkt h1{font-family:var(--fd);font-weight:200;line-height:1.04;letter-spacing:-.02em;}
-.tkt .phero{padding:clamp(70px,12vh,120px) var(--pad) clamp(20px,4vh,40px);text-align:center;}
-.tkt .phero h1{font-size:clamp(36px,6vw,76px);}
-.tkt .phero h1 em{font-style:italic;color:var(--g);}
-.tkt .phero__sub{color:var(--tx-mid);max-width:54ch;margin:18px auto 0;line-height:1.7;font-size:clamp(14px,1.1vw,17px);}
-.tkt .info{display:grid;grid-template-columns:1fr;gap:16px;margin:clamp(20px,4vh,40px) 0 0;}
-@media(min-width:720px){.tkt .info{grid-template-columns:repeat(2,1fr);}}
-@media(min-width:1000px){.tkt .info{grid-template-columns:repeat(4,1fr);}}
-.tkt .icard{border:1px solid var(--line-soft);border-radius:10px;padding:24px 22px;background:var(--ink-2);}
-.tkt .icard .ic{font-family:var(--fm);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--g);}
-.tkt .icard .iv{font-family:var(--fd);font-weight:200;font-size:clamp(26px,3vw,38px);margin:12px 0 8px;line-height:1;}
-.tkt .icard .id{color:var(--tx-mid);font-size:13px;line-height:1.6;}
-
-.tkt .order{display:grid;grid-template-columns:1fr;gap:clamp(30px,4vw,56px);margin:clamp(30px,5vh,60px) 0 clamp(70px,10vh,120px);}
-@media(min-width:980px){.tkt .order{grid-template-columns:1.4fr .8fr;align-items:start;}}
-.tkt .form{display:grid;gap:30px;}
-.tkt .frow{display:grid;gap:30px;grid-template-columns:1fr;}
-@media(min-width:620px){.tkt .frow.two{grid-template-columns:1fr 1fr;}}
-.tkt .field label{font-family:var(--fm);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--g);display:block;margin-bottom:12px;}
-.tkt .field label .opt{color:var(--tx-dim);}
-.tkt .field input,.tkt .field textarea,.tkt .field select{width:100%;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--tx);
-  font-family:var(--fd);font-weight:300;font-size:clamp(16px,1.5vw,21px);padding:8px 0 13px;outline:none;transition:border-color .4s var(--ease);}
-.tkt .field select{cursor:pointer;color-scheme:dark;}
-.tkt .field select option{background:#15110b;color:var(--tx);}
-.tkt .field input::placeholder,.tkt .field textarea::placeholder{color:var(--tx-dim);}
-.tkt .field input.locked{color:var(--g);border-bottom-style:dashed;cursor:not-allowed;}
-.tkt .field input:focus,.tkt .field textarea:focus,.tkt .field select:focus{border-color:var(--g);}
-.tkt .field textarea{resize:none;min-height:60px;}
-
-.tkt .respbox{border:1px solid var(--g);border-radius:12px;padding:clamp(20px,3vw,28px);background:rgba(216,190,147,.05);display:grid;gap:24px;}
-.tkt .respbox .rh{font-family:var(--fm);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--g);}
-
-.tkt .seg{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.tkt .seg.three{grid-template-columns:1fr 1fr 1fr;}
-.tkt .seg label{display:block;cursor:pointer;border:1px solid var(--line-soft);border-radius:10px;padding:18px 20px;transition:.4s var(--ease);text-align:center;margin:0;}
-.tkt .seg .t{font-family:var(--fd);font-weight:300;font-size:18px;color:var(--tx);display:block;}
-.tkt .seg .d{font-family:var(--fm);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--tx-dim);margin-top:6px;}
-.tkt .seg label:hover{border-color:var(--line);}
-.tkt .seg label.on{border-color:var(--g);background:rgba(216,190,147,.06);}
-.tkt .seg label.on .t{color:var(--g);}
-
-.tkt .fotolist{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;}
-.tkt .fotorow{display:flex;align-items:center;gap:12px;}
-.tkt .fotorow .idx{font-family:var(--fm);font-size:11px;color:var(--tx-dim);width:30px;flex:none;}
-.tkt .fotorow input{flex:1;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--tx);font-family:var(--fd);font-weight:300;font-size:clamp(16px,1.4vw,20px);padding:6px 0 10px;outline:none;}
-.tkt .fotorow input:focus{border-color:var(--g);}
-.tkt .fotorow .rm{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--tx-mid);cursor:pointer;font-size:13px;}
-.tkt .fotorow .rm:hover{border-color:var(--g);color:var(--g);}
-.tkt .addfoto{font-family:var(--fm);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--g);background:transparent;border:1px solid var(--line);border-radius:40px;padding:12px 22px;cursor:pointer;}
-.tkt .addfoto:hover{border-color:var(--g);background:rgba(216,190,147,.06);}
-.tkt .qty-hint{font-family:var(--fm);font-size:11px;letter-spacing:.1em;color:var(--tx-mid);margin-top:14px;}
-.tkt .qty-hint b{color:var(--g);}
-
-.tkt .summary{border:1px solid var(--line-soft);border-radius:12px;background:var(--ink-2);padding:clamp(26px,3vw,36px);position:sticky;top:24px;}
-.tkt .summary h3{font-family:var(--fm);font-weight:400;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--g);}
-.tkt .sline{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:16px 0;border-bottom:1px solid var(--line-soft);}
-.tkt .sline:first-of-type{margin-top:18px;}
-.tkt .sline .k{color:var(--tx-mid);font-size:14px;}
-.tkt .sline .v{font-family:var(--fd);font-weight:300;font-size:18px;white-space:nowrap;}
-.tkt .sline .v.free{color:var(--ok);}
-.tkt .stotal{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:22px;margin-top:6px;}
-.tkt .stotal .k{font-family:var(--fm);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--tx);}
-.tkt .stotal .v{font-family:var(--fd);font-weight:200;font-size:clamp(34px,4vw,50px);color:var(--g);line-height:.9;}
-.tkt .btn{display:inline-flex;align-items:center;justify-content:center;gap:.9em;width:100%;font-family:var(--fm);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);padding:20px 38px;border:1px solid var(--g);border-radius:40px;background:var(--g);cursor:pointer;margin-top:26px;transition:opacity .3s;}
-.tkt .btn:disabled{opacity:.5;cursor:not-allowed;}
-.tkt .mbway{max-width:640px;margin:0 auto clamp(40px,8vh,90px);border:1px solid var(--g);border-radius:12px;padding:24px 26px;background:rgba(216,190,147,.05);text-align:center;}
-.tkt .mbway__h{font-family:var(--fm);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--g);}
-.tkt .mbway__num{font-family:var(--fd);font-weight:200;font-size:clamp(26px,3vw,34px);color:var(--tx);margin-top:10px;letter-spacing:.04em;}
-.tkt .mbway__name{font-family:var(--fb);font-size:13px;color:var(--tx-mid);margin-top:4px;}
-.tkt .note{font-family:var(--fm);font-size:10px;letter-spacing:.12em;color:var(--tx-dim);text-align:center;margin-top:16px;line-height:1.6;}
-.tkt .msg{font-family:var(--fm);font-size:11px;text-align:center;margin-top:14px;}
-.tkt .msg.err{color:#e9a3a3;} .tkt .msg.ok{color:var(--ok);}
-.tkt .sent{display:none;text-align:center;padding:clamp(40px,7vh,80px) var(--pad);}
-.tkt .sent.show{display:block;}
-.tkt .sent .mk{width:70px;height:70px;border:1px solid var(--g);border-radius:50%;display:grid;place-items:center;margin:0 auto 24px;color:var(--g);font-size:26px;}
-.tkt .sent h2{font-family:var(--fd);font-weight:200;font-size:clamp(28px,5vw,52px);}
-.tkt .sent h2 em{font-style:italic;color:var(--g);}
-.tkt .sent p{color:var(--tx-mid);max-width:46ch;margin:18px auto 0;line-height:1.7;}
-.tkt .sent .recap{font-family:var(--fm);font-size:12px;color:var(--g);margin-top:20px;}
-.tkt .cal-wrap{position:relative;}
-.tkt .cal-pop{position:absolute;z-index:60;top:calc(100% + 8px);left:0;width:290px;max-width:92vw;background:#15110b;border:1px solid var(--line);border-radius:14px;padding:14px;display:none;box-shadow:0 24px 60px rgba(0,0,0,.65);}
-.tkt .cal-pop.open{display:block;}
-.tkt .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.tkt .cal-nav{background:transparent;border:1px solid var(--line-soft);color:var(--g);font-size:16px;line-height:1;cursor:pointer;width:30px;height:30px;border-radius:8px;}
-.tkt .cal-nav:hover{border-color:var(--g);}
-.tkt .cal-title{font-family:var(--fd);font-weight:300;color:var(--tx);font-size:16px;}
-.tkt .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
-.tkt .cal-dow{font-family:var(--fm);font-size:9px;color:var(--tx-dim);text-align:center;padding:4px 0;text-transform:uppercase;}
-.tkt .cal-day{aspect-ratio:1;border:none;background:transparent;color:var(--tx);border-radius:9px;cursor:pointer;font-family:var(--fd);font-weight:300;font-size:14px;}
-.tkt .cal-day:hover{background:rgba(216,190,147,.14);}
-.tkt .cal-day.sel{background:var(--g);color:#0b0a08;}
-.tkt .cal-day.empty{visibility:hidden;cursor:default;}
-/* caixa de confirmação: resumo antes de enviar o pedido */
-.tkt .cfm{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.74);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
-.tkt .cfm.open{display:flex;}
-.tkt .cfm__box{width:100%;max-width:560px;max-height:calc(100vh - 32px);overflow:auto;background:var(--ink-2);border:1px solid var(--g);border-radius:14px;padding:clamp(22px,4vw,34px);box-shadow:0 30px 80px rgba(0,0,0,.6);}
-.tkt .cfm__h{font-family:var(--fm);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--g);}
-.tkt .cfm__t{font-family:var(--fd);font-weight:200;font-size:clamp(26px,4vw,36px);line-height:1.1;margin-top:12px;}
-.tkt .cfm__t em{font-style:italic;color:var(--g);}
-.tkt .cfm__sub{color:var(--tx-mid);font-size:14px;line-height:1.6;margin-top:10px;}
-.tkt .cfm__fl{font-family:var(--fm);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx-mid);margin-top:22px;}
-.tkt .cfm__fl b{color:var(--g);font-weight:400;}
-.tkt .cfm__fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
-.tkt .cfm__fotos span{font-family:var(--fm);font-size:14px;letter-spacing:.04em;color:var(--g);border:1px solid var(--g);border-radius:30px;padding:7px 14px;background:rgba(216,190,147,.06);}
-.tkt .cfm__fotos span i{font-style:normal;color:var(--tx-dim);font-size:10px;margin-right:6px;}
-.tkt .cfm__rows{margin-top:20px;border-top:1px solid var(--line-soft);}
-.tkt .cfm__row{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line-soft);font-size:14px;}
-.tkt .cfm__row .k{color:var(--tx-mid);flex:none;}
-.tkt .cfm__row .v{color:var(--tx);text-align:right;word-break:break-word;}
-.tkt .cfm__tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px;}
-.tkt .cfm__tot span{font-family:var(--fm);font-size:12px;letter-spacing:.18em;text-transform:uppercase;}
-.tkt .cfm__tot b{font-family:var(--fd);font-weight:200;font-size:clamp(30px,4vw,40px);color:var(--g);}
-.tkt .cfm__chk{display:flex;gap:12px;align-items:flex-start;cursor:pointer;margin-top:20px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;font-size:14px;line-height:1.5;color:var(--tx);}
-.tkt .cfm__chk input{width:18px;height:18px;flex:none;margin-top:1px;accent-color:#d8be93;cursor:pointer;}
-.tkt .cfm__chk.on{border-color:var(--g);background:rgba(216,190,147,.06);}
-.tkt .cfm__acts{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-top:20px;}
-.tkt .cfm__acts button{font-family:var(--fm);font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:17px 18px;border-radius:40px;cursor:pointer;border:1px solid var(--g);}
-.tkt .cfm__back{background:transparent;color:var(--g);}
-.tkt .cfm__ok{background:var(--g);color:var(--ink);}
-.tkt .cfm__ok:disabled{opacity:.4;cursor:not-allowed;}
-`
+import { emailValido, sugestaoEmail } from '@/lib/emailSugestao'
+import './ticket-vidro.css'
 
 const BODY = `
-<section class="phero" style="padding-bottom:clamp(10px,2vh,20px)">
-  <div class="r"><span class="eyebrow" style="justify-content:center">Responsável pela venda</span></div>
-  <div class="respbox r" style="max-width:640px;margin:24px auto 0;text-align:left;">
+<section class="abre">
+  <h2>Fotografias vendidas no dia</h2>
+  <p>Regista o pedido do cliente. Cada fotografia custa ${PRECO_FOTO}&euro;, em digital ou papel.</p>
+</section>
+
+<section class="vidro respbox">
+  <h3>Responsável pela venda</h3>
     <div class="frow two">
       <div class="field"><label>Membro responsável</label>
         <select id="t-resp"><option value="">— Seleciona o fotógrafo —</option></select>
@@ -157,39 +26,32 @@ const BODY = `
         </select>
       </div>
     </div>
-    <div class="field" style="margin-top:22px">
+    <div class="field">
       <label>Envio automático de fotos <span class="opt">(só para digital)</span></label>
       <div class="seg" id="segAuto">
         <label class="on" data-val="nao"><span class="t">Não</span><span class="d">Envio manual</span></label>
         <label data-val="sim"><span class="t">Sim</span><span class="d">O sistema envia sozinho</span></label>
       </div>
     </div>
-  </div>
-  <p class="phero__sub r" id="gateHint" style="margin-top:20px">Seleciona o responsável e a conta MB WAY para continuar.</p>
+  <p class="gate" id="gateHint">Seleciona o responsável e a conta MB WAY para continuar.</p>
 </section>
 
 <div id="formBody" style="display:none">
-<section class="phero" style="padding-top:clamp(20px,4vh,40px)">
-  <h1><em>Comprovativo</em></h1>
-  <p class="phero__sub">Preenche os dados do cliente, as fotografias e o pagamento. Cada fotografia custa <strong>5&euro;</strong>.</p>
-</section>
-
-<div class="wrap">
-  <div class="info">
-    <div class="icard"><div class="ic">Preço</div><div class="iv">5&euro;</div><div class="id">Por cada fotografia, em digital ou papel.</div></div>
-    <div class="icard"><div class="ic">Digital</div><div class="iv">15 dias</div><div class="id">Entrega por link de download, em alta resolução.</div></div>
-    <div class="icard"><div class="ic">Papel</div><div class="iv">30 dias</div><div class="id">Impressão e envio para a vossa morada por carta registada.</div></div>
-    <div class="icard"><div class="ic">Portes (papel)</div><div class="iv">+${PORTES_PAPEL}&euro;</div><div class="id">${TEXTO_PORTES}</div></div>
-  </div>
+<div class="info">
+  <div class="vidro icard"><div class="ic">Preço</div><div class="iv">${PRECO_FOTO}&euro;</div><div class="id">Por cada fotografia, em digital ou papel.</div></div>
+  <div class="vidro icard"><div class="ic">Digital</div><div class="iv">15 dias</div><div class="id">Entrega por link de download, em alta resolução.</div></div>
+  <div class="vidro icard"><div class="ic">Papel</div><div class="iv">30 dias</div><div class="id">Impressão e envio para a morada por carta registada.</div></div>
+  <div class="vidro icard"><div class="ic">Portes (papel)</div><div class="iv">+${PORTES_PAPEL}&euro;</div><div class="id">${TEXTO_PORTES}</div></div>
 </div>
 
-<section class="wrap">
+<section>
   <div class="order" id="orderBlock">
-    <form class="form" id="ticketForm" novalidate>
+    <form class="vidro form" id="ticketForm" novalidate>
+      <h3>Dados do pedido</h3>
 
       <div class="frow two">
         <div class="field"><label>Nome do cliente</label><input type="text" id="t-nome" placeholder="Nome do cliente"></div>
-        <div class="field"><label>Email</label><input type="email" id="t-email" placeholder="nome@email.pt"></div>
+        <div class="field"><label>Email</label><input type="email" id="t-email" placeholder="nome@email.pt" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><div class="aviso" id="avisoEmail" role="status"></div></div>
       </div>
       <div class="frow two">
         <div class="field"><label>Nome dos noivos</label><input type="text" id="t-noivos" placeholder="Ex.: Ana e André"></div>
@@ -212,9 +74,9 @@ const BODY = `
       </div>
 
       <div class="field">
-        <label>Fotografias <span class="opt">(escrevam o número de cada uma)</span></label>
+        <label>Fotografias <span class="opt">(escreve o número de cada uma; a linha seguinte abre sozinha)</span></label>
         <div class="fotolist" id="fotoList"></div>
-        <button type="button" class="addfoto" id="addFoto">+ Adicionar fotografia</button>
+        <button type="button" class="addfoto" id="addFoto">Fotografia seguinte</button>
         <div class="qty-hint" id="qtyHint"></div>
       </div>
 
@@ -230,7 +92,8 @@ const BODY = `
       <div class="field"><label>Mensagem <span class="opt">(opcional)</span></label><textarea id="t-msg" placeholder="Notas do pedido…"></textarea></div>
     </form>
 
-    <aside class="summary">
+    <aside class="lado">
+      <div class="vidro summary">
       <h3>Resumo do pedido</h3>
       <div class="sline"><div class="k">Fotografias <span id="recapFmt">Digital</span></div><div class="v"><span id="recapQtd">1</span> × 5&euro;</div></div>
       <div class="sline"><div class="k">Subtotal</div><div class="v" id="recapSub">5&euro;</div></div>
@@ -240,29 +103,28 @@ const BODY = `
       <p class="note" id="btnHint"></p>
       <p class="note">Envia ao cliente e ao responsável. Fica guardado em Pedidos de Fotos.</p>
       <p class="msg" id="formMsg"></p>
+      </div>
+      <div class="vidro mbway" id="mbwayBox">
+        <div class="mbway__h">Pagamento por MB WAY</div>
+        <div class="mbway__num" id="mbwayNum">&mdash;</div>
+        <div class="mbway__name" id="mbwayName"></div>
+      </div>
     </aside>
   </div>
 
-  <div class="mbway" id="mbwayBox">
-    <div class="mbway__h">Pagamento por MB WAY</div>
-    <div class="mbway__num" id="mbwayNum">&mdash;</div>
-    <div class="mbway__name" id="mbwayName"></div>
-  </div>
-
-  <div class="sent" id="sentBlock">
+  <div class="vidro sent" id="sentBlock">
     <div class="mk">✓</div>
-    <h2>Pedido <em>registado.</em></h2>
+    <h2>Pedido registado</h2>
     <p>O pedido foi enviado ao cliente e ao responsável, e ficou guardado em Pedidos de Fotos.</p>
     <div class="recap" id="sentRecap"></div>
-    <button type="button" class="btn" id="btnNovo" style="max-width:300px;margin:30px auto 0;">+ Novo pedido</button>
+    <button type="button" class="btn" id="btnNovo">+ Novo pedido</button>
   </div>
 </section>
 </div>
 
 <div class="cfm" id="cfm" role="dialog" aria-modal="true" aria-labelledby="cfmTitle">
   <div class="cfm__box">
-    <div class="cfm__h">Resumo da encomenda</div>
-    <h2 class="cfm__t" id="cfmTitle">Confirma os <em>números.</em></h2>
+    <h2 class="cfm__t" id="cfmTitle">Confirma os números</h2>
     <p class="cfm__sub">Revê com o cliente os números das fotografias antes de registar o pedido.</p>
     <div class="cfm__fl">Fotografias · <b id="cfmQtd"></b></div>
     <div class="cfm__fotos" id="cfmFotos"></div>
@@ -300,15 +162,35 @@ export default function TicketForm() {
     // Código postal PT: aceita 2900000 ou 2900-000 e devolve 2900-000 ('' se inválido)
     function cpNorm(v: string) { var d = (v || '').replace(/\D/g, ''); return d.length === 7 ? d.slice(0, 4) + '-' + d.slice(4) : '' }
     function metodo() { return (segM.querySelector('label.on') as HTMLElement).dataset.val! }
-    function rowCount() { return fotoList.querySelectorAll('.fotorow').length }
-    function n() { return Math.max(1, rowCount()) }
-    function fotosVal() { return Array.prototype.map.call(fotoList.querySelectorAll('.fotorow input'), function (i: any) { return i.value.trim() }).filter(Boolean).join('\n') }
+    // Só contam as linhas com número: a última fica sempre vazia, à espera da fotografia seguinte
+    function inputsFotos() { return Array.prototype.slice.call(fotoList.querySelectorAll('.fotorow input')) as HTMLInputElement[] }
+    function fotosVal() { return inputsFotos().map(i => i.value.trim()).filter(Boolean).join('\n') }
+    function n() { return Math.max(1, inputsFotos().filter(i => i.value.trim()).length) }
     function renumber() { Array.prototype.forEach.call(fotoList.querySelectorAll('.fotorow'), function (r: any, i: number) { r.querySelector('.idx').textContent = (i + 1) + '.' }) }
+    function linhaVazia() { var l = inputsFotos(); if (!l.length || l[l.length - 1].value.trim()) addRow() }
+    // Passa para a linha seguinte (Enter ou o botão, que serve os teclados sem Enter)
+    function seguinte(de?: HTMLInputElement) {
+      linhaVazia()
+      var l = inputsFotos(), i = de ? l.indexOf(de) : -1
+      var alvo = de && de.value.trim() ? l[i + 1] : l.find(x => !x.value.trim())
+      if (alvo) { alvo.focus(); alvo.scrollIntoView({ block: 'nearest' }) }
+    }
     function addRow() {
       var row = document.createElement('div'); row.className = 'fotorow'
-      row.innerHTML = '<span class="idx"></span><input type="text" inputmode="numeric" placeholder="Nº da fotografia"><button type="button" class="rm" aria-label="Remover">✕</button>'
-      ;(row.querySelector('.rm') as HTMLElement).addEventListener('click', function () { if (rowCount() <= 1) return; row.remove(); renumber(); update() })
-      ;(row.querySelector('input') as HTMLInputElement).addEventListener('input', update)
+      row.innerHTML = '<span class="idx"></span><input type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="Nº da fotografia"><button type="button" class="rm" aria-label="Remover">✕</button>'
+      ;(row.querySelector('.rm') as HTMLElement).addEventListener('click', function () { row.remove(); linhaVazia(); renumber(); update() })
+      var inp = row.querySelector('input') as HTMLInputElement
+      inp.addEventListener('input', function () { linhaVazia(); update() })
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); seguinte(inp) } })
+      // Colar uma lista (uma por linha, com vírgulas ou espaços) enche uma linha por número
+      inp.addEventListener('paste', function (e) {
+        var nums = (e.clipboardData?.getData('text') ?? '').split(/[\s,;]+/).filter(Boolean)
+        if (nums.length < 2 || nums.some(x => !/\d/.test(x))) return
+        e.preventDefault()
+        var l = inputsFotos(), livres = l.slice(l.indexOf(inp)).filter(x => x === inp || !x.value.trim())
+        nums.forEach(function (x) { var alvo = livres.shift(); if (!alvo) { addRow(); alvo = inputsFotos().slice(-1)[0] } alvo.value = x })
+        linhaVazia(); update(); seguinte()
+      })
       fotoList.appendChild(row); renumber()
     }
     function euro(x: number) { return (Number.isInteger(x) ? x : x.toFixed(2)) + '€' }
@@ -336,14 +218,13 @@ export default function TicketForm() {
       if (!resp.value) m.push('responsável')
       if (!mbwaySel.value) m.push('conta MB WAY')
       if (!gv('t-nome')) m.push('nome do cliente')
-      if (!gv('t-email')) m.push('email')
+      if (!gv('t-email')) m.push('email'); else if (!emailValido(gv('t-email'))) m.push('email correto')
       if (!gv('t-tel')) m.push('contacto')
       if (!gv('t-noivos')) m.push('nome dos noivos')
       if (!gv('t-data')) m.push('data do casamento')
       if (fmt() === 'papel' && !gv('t-morada')) m.push('morada')
       if (fmt() === 'papel' && !cpNorm(gv('t-cp'))) m.push('código postal')
-      var inputs = Array.prototype.slice.call(fotoList.querySelectorAll('.fotorow input')) as HTMLInputElement[]
-      if (inputs.length === 0 || inputs.some(i => !i.value.trim())) m.push('nº das fotografias')
+      if (!fotosVal()) m.push('nº das fotografias')
       if (!metodo()) m.push('método de pagamento')
       return m
     }
@@ -368,7 +249,7 @@ export default function TicketForm() {
       })
     }
     segWire(seg); segWire(segM); segWire(segAuto)
-    addFoto.addEventListener('click', function () { addRow(); update() })
+    addFoto.addEventListener('click', function () { seguinte() })
     addRow(); update()
 
     // O resto do formulário só fica disponível depois de escolher o
@@ -387,6 +268,24 @@ export default function TicketForm() {
       document.getElementById(id)!.addEventListener('input', syncBtn)
     })
     checkGate()
+
+    // Email: avisa logo ao sair do campo (formato errado) e propõe a correção do domínio
+    var emailInp = document.getElementById('t-email') as HTMLInputElement
+    var avisoEmail = document.getElementById('avisoEmail')!
+    function verEmail() {
+      avisoEmail.textContent = ''
+      var v = emailInp.value.trim()
+      if (!v) return
+      var sug = sugestaoEmail(v)
+      if (sug) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Corrigir'
+        b.addEventListener('click', function () { emailInp.value = sug!; verEmail(); syncBtn() })
+        var t = document.createElement('span'); t.textContent = 'Querias dizer ' + sug + '?'
+        avisoEmail.append(t, b)
+      } else if (!emailValido(v)) avisoEmail.textContent = 'Este email não está completo. Confirma com o cliente.'
+    }
+    emailInp.addEventListener('blur', verEmail)
+    emailInp.addEventListener('input', function () { if (avisoEmail.textContent) verEmail() })
 
     /* Calendário próprio em pt-PT (não abre se a data vier bloqueada do link) */
     function montarCalendario(inputId: string) {
@@ -448,12 +347,11 @@ export default function TicketForm() {
       syncBtn()
     } catch {}
 
-    fetch('/api/freelancers').then(r => r.json()).then(d => {
-      var membros = (d?.freelancers ?? []).filter((f: any) => ['FOTOGRAFO', 'VIDEOGRAFO'].includes(String(f.status || '').toUpperCase()))
-      if (membros.length === 0) membros = d?.freelancers ?? []
+    fetch('/api/ticket-membros').then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() }).then(d => {
+      var membros = d?.membros ?? []
       var sel = document.getElementById('t-resp') as HTMLSelectElement
-      membros.forEach((m: any) => { var o = document.createElement('option'); o.value = m.id; o.textContent = m.nome; o.dataset.email = m.email || ''; sel.appendChild(o) })
-    }).catch(() => {})
+      membros.forEach((m: any) => { var o = document.createElement('option'); o.value = m.id; o.textContent = m.nome; sel.appendChild(o) })
+    }).catch(() => { gateHint.textContent = 'Não foi possível carregar a lista de fotógrafos. Atualiza a página.' })
 
     /* Caixa de confirmação: o pedido só segue depois de confirmado o resumo */
     var confirmado = false
@@ -486,13 +384,13 @@ export default function TicketForm() {
       var respSel = document.getElementById('t-resp') as HTMLSelectElement
       var respOpt = respSel.selectedOptions[0]
       var responsavel = respOpt ? respOpt.textContent || '' : ''
-      var responsavel_email = respOpt ? (respOpt.dataset.email || '') : ''
       var mbway = g('t-mbway')
       var f = fmt(), q = n(), met = metodo()
       var nome = g('t-nome'), email = g('t-email'), noivos = g('t-noivos'), data = g('t-data'), tel = g('t-tel'), morada = g('t-morada'), msg = g('t-msg')
       var setMsg = (t: string, ok = false) => { var el = document.getElementById('formMsg')!; el.textContent = t; el.className = 'msg ' + (ok ? 'ok' : 'err') }
       if (!respSel.value || !mbway) { setMsg('Seleciona o responsável e a conta MB WAY.'); return }
       if (!nome || !email || !tel || !noivos || !data) { setMsg('Preenche todos os campos do cliente.'); return }
+      if (!emailValido(email)) { setMsg('O email do cliente não está correto.'); return }
       if (f === 'papel' && !morada) { setMsg('Indica a morada para entrega em papel.'); return }
       // Código postal obrigatório em papel (formato 0000-000); junta-se à morada
       var cp = cpNorm(g('t-cp'))
@@ -505,7 +403,7 @@ export default function TicketForm() {
       if (!confirmado) {
         setMsg('')
         abrirResumo(fotosVal().split('\n').filter(Boolean), [
-          ['Cliente', nome], ['Noivos', noivos], ['Data do casamento', data],
+          ['Cliente', nome], ['Email', email], ['Contacto', tel], ['Noivos', noivos], ['Data do casamento', data],
           ['Formato', f === 'papel' ? 'Papel' : 'Digital'],
           ...(f === 'papel' ? [['Morada', morada]] : []),
           ['Pagamento', met], ['Responsável', responsavel],
@@ -520,7 +418,7 @@ export default function TicketForm() {
       try {
         var res = await fetch('/api/ticket-fotos', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ responsavel, responsavel_id: respSel.value, responsavel_email, mbway_conta: mbway, metodo_pagamento: met, nome, email, telefone: tel, noivos, data_casamento: data, morada, formato: f, quantidade: q, subtotal: sub, portes, total, fotografias: fotosVal(), mensagem: msg, envio_auto: envioAuto() }),
+          body: JSON.stringify({ responsavel, responsavel_id: respSel.value, mbway_conta: mbway, metodo_pagamento: met, nome, email, telefone: tel, noivos, data_casamento: data, morada, formato: f, quantidade: q, subtotal: sub, portes, total, fotografias: fotosVal(), mensagem: msg, envio_auto: envioAuto() }),
           signal: ctrl.signal,
         })
         clearTimeout(to)
@@ -564,7 +462,7 @@ export default function TicketForm() {
       segM.querySelectorAll('label').forEach(l => l.classList.remove('on')); (segM.querySelector('label[data-val="Numerário"]') as HTMLElement).classList.add('on')
       fotoList.innerHTML = ''; addRow()
       var b = document.getElementById('btnSubmit') as HTMLButtonElement; b.textContent = 'Confirmar pedido'
-      document.getElementById('formMsg')!.textContent = ''
+      document.getElementById('formMsg')!.textContent = ''; avisoEmail.textContent = ''
       update()
       document.getElementById('sentBlock')!.classList.remove('show')
       document.getElementById('orderBlock')!.style.display = ''
@@ -573,9 +471,6 @@ export default function TicketForm() {
   }, [])
 
   return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div className="tkt" dangerouslySetInnerHTML={{ __html: BODY }} />
-    </>
+    <div className="tkt" dangerouslySetInnerHTML={{ __html: BODY }} />
   )
 }

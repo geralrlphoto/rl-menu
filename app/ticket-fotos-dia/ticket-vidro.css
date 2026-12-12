@@ -1,0 +1,171 @@
+/* Ticket Fotos/Dia: design em vidro do CRM. Página própria (a equipa abre-a no telemóvel,
+   sem sessão de admin), por isso não depende do crm-vidro.css */
+/* caminho relativo: vai em _next/static, porque /fonts/ pede sessão */
+@font-face{font-family:'RL Montserrat Ticket';src:url('../../public/fonts/Montserrat-var.ttf') format('truetype');font-weight:100 900;font-display:swap}
+.tk{--ouro:#d8be93;--tile:rgba(255,255,255,.035);--linha:rgba(255,255,255,.09);--ok:#9db58b;--mal:#e3a090;
+  --tx:#f3ede2;--tx2:rgba(243,237,226,.66);--tx3:rgba(243,237,226,.45);--cheio:linear-gradient(160deg,#ecdcbc,#d8be93);
+  position:relative;min-height:100vh;background:#000;color:var(--tx);font-family:'RL Montserrat Ticket',system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.tk *{box-sizing:border-box}
+.tk .tk-fundo{position:fixed;inset:0;pointer-events:none;overflow:hidden;background:#000}
+.tk .tk-fundo::before{content:"";position:absolute;right:4vw;top:-11vh;height:128vh;aspect-ratio:1334/2000;background:url('/fotografia/camara.webp') center/cover no-repeat;filter:brightness(.55);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 30%,#000 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 30%,#000 80%,transparent)}
+.tk .vidro{background:rgba(15,12,9,.78);border:1px solid var(--linha);border-radius:24px;backdrop-filter:blur(22px) saturate(1.1);-webkit-backdrop-filter:blur(22px) saturate(1.1);box-shadow:0 20px 50px -24px rgba(0,0,0,.7)}
+.tk-pag{position:relative;max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+.tk-topo{display:flex;align-items:center;gap:12px}
+.tk .tk-logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:20px;color:#1a140c;background:var(--cheio);box-shadow:0 6px 20px rgba(216,190,147,.3)}
+.tk-topo h1{font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.01em}
+.tk-topo p{margin-top:3px;font-size:12px;color:var(--ouro)}
+
+.tkt .abre{padding:clamp(34px,7vh,76px) 0 clamp(22px,4vh,38px)}
+.tkt .abre h2{max-width:16ch;font-size:clamp(30px,4vw,48px);font-weight:600;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+.tkt .abre p{margin-top:12px;max-width:46ch;color:var(--tx2)}
+.tkt h3{font-size:18px;font-weight:600}
+.tkt .respbox{padding:22px;display:grid;gap:20px}
+.tkt .gate{font-size:13px;color:var(--ouro)}
+
+.tkt .frow{display:grid;gap:18px}
+.tkt .field>label,.tkt .field>label .opt{font-size:12.5px;color:var(--tx2)}
+.tkt .field>label{display:block;margin-bottom:8px}
+.tkt .field>label .opt{color:var(--tx3)}
+.tk input:not([type=checkbox]),.tk select,.tk textarea{width:100%;min-height:50px;padding:12px 15px;border-radius:14px;font:inherit;font-size:16px;color:var(--tx);background-color:rgba(0,0,0,.36);border:1px solid var(--linha);outline:0;color-scheme:dark;transition:border-color .2s}
+.tk input:focus,.tk select:focus,.tk textarea:focus{border-color:rgba(216,190,147,.6)}
+.tk ::placeholder{color:var(--tx3);opacity:1}
+.tk option{background:#17130e;color:var(--tx)}
+.tkt textarea{resize:vertical;min-height:84px;display:block}
+.tkt input.locked{color:var(--ouro);border-style:dashed;cursor:not-allowed}
+
+.tkt .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tkt .seg.three{grid-template-columns:repeat(3,1fr)}
+.tkt .seg label{display:grid;place-content:center;min-height:62px;padding:10px 8px;text-align:center;border-radius:16px;cursor:pointer;background:var(--tile);border:1px solid var(--linha);transition:.2s}
+.tkt .seg.three label{min-height:52px}
+.tkt .seg label:hover{border-color:rgba(216,190,147,.45)}
+.tkt .seg .t{display:block;font-size:15px;font-weight:600}
+.tkt .seg .d{display:block;margin-top:2px;font-size:12px;color:var(--tx2)}
+.tkt .seg label.on{background:var(--cheio);border-color:transparent;color:#1a140c}
+.tkt .seg label.on .d{color:rgba(26,20,12,.72)}
+
+.tkt .info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.tkt .icard{padding:16px 18px;border-radius:20px}
+.tkt .icard .ic{font-size:12.5px;color:var(--tx2)}
+.tkt .icard .iv{margin:7px 0 6px;font-size:25px;font-weight:600;line-height:1;color:var(--ouro)}
+.tkt .icard .id{font-size:12px;color:var(--tx2)}
+
+.tkt .order{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
+.tkt .form{padding:22px;display:grid;gap:20px}
+.tkt .fotolist{display:grid;gap:10px;margin-bottom:12px}
+.tkt .fotorow{display:flex;align-items:center;gap:10px}
+.tkt .fotorow .idx{width:24px;flex:none;font-size:13px;color:var(--tx3);font-variant-numeric:tabular-nums}
+.tkt .fotorow .rm{flex:none;width:46px;height:46px;border-radius:14px;font-size:13px;color:var(--tx2);cursor:pointer;background:var(--tile);border:1px solid var(--linha)}
+.tkt .fotorow .rm:hover{color:var(--mal);border-color:rgba(227,160,144,.5)}
+.tkt .addfoto{min-height:46px;padding:0 20px;border-radius:14px;font:inherit;font-size:14px;font-weight:600;color:var(--ouro);cursor:pointer;background:rgba(216,190,147,.1);border:1px solid rgba(216,190,147,.35)}
+.tkt .addfoto:hover{background:rgba(216,190,147,.18)}
+.tkt .qty-hint{margin-top:12px;font-size:13px;color:var(--tx2)}
+.tkt .qty-hint b{color:var(--ouro)}
+
+.tkt .lado{display:grid;gap:12px;position:sticky;top:16px}
+.admin .tkt .lado{top:96px}
+.tkt .summary{padding:22px}
+.tkt .sline{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--linha)}
+.tkt .sline:first-of-type{margin-top:8px}
+.tkt .sline .k{color:var(--tx2)}
+.tkt .sline .v{font-weight:600;white-space:nowrap}
+.tkt .sline .v.free{color:var(--ok)}
+.tkt .stotal{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px}
+.tkt .stotal .k{font-weight:600}
+.tkt .stotal .v{font-size:38px;font-weight:600;line-height:1;color:var(--ouro);font-variant-numeric:tabular-nums}
+.tkt .btn,.tk .tk-btn{display:block;width:100%;min-height:54px;margin-top:18px;border:0;border-radius:16px;font:inherit;font-size:15px;font-weight:600;color:#1a140c;cursor:pointer;background:var(--cheio)}
+.tkt .btn:disabled,.tk .tk-btn:disabled{opacity:.42;cursor:not-allowed}
+.tkt .note{margin-top:12px;font-size:12px;color:var(--tx2)}
+.tkt .note:empty,.tkt .msg:empty{display:none}
+.tkt #btnHint{color:#e6c98f}
+.tkt .msg{margin-top:12px;font-size:13px}
+.tkt .msg.err{color:var(--mal)}.tkt .msg.ok{color:var(--ok)}
+.tkt .mbway{padding:18px 22px}
+.tkt .mbway__h,.tkt .mbway__name{font-size:12.5px;color:var(--tx2)}
+.tkt .mbway__num{margin:4px 0 2px;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+
+.tkt .sent{display:none;margin-top:12px;padding:clamp(34px,6vh,60px) 22px;text-align:center}
+.tkt .sent.show{display:block}
+.tkt .sent .mk{width:62px;height:62px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#1a140c;background:var(--ok)}
+.tkt .sent h2{font-size:28px;font-weight:600}
+.tkt .sent p{max-width:44ch;margin:10px auto 0;color:var(--tx2)}
+.tkt .sent .recap{margin-top:16px;font-weight:600;color:var(--ouro)}
+.tkt .sent .btn{max-width:300px;margin:26px auto 0}
+
+.tkt .cal-wrap{position:relative}
+.tkt .cal-pop{position:absolute;z-index:60;top:calc(100% + 8px);left:0;width:300px;max-width:100%;min-width:270px;padding:14px;border-radius:18px;display:none;background:#17130e;border:1px solid var(--linha);box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.tkt .cal-pop.open{display:block}
+.tkt .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tkt .cal-nav{width:38px;height:38px;border-radius:11px;font-size:17px;color:var(--ouro);cursor:pointer;background:var(--tile);border:1px solid var(--linha)}
+.tkt .cal-title{font-weight:600}
+.tkt .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.tkt .cal-dow{padding:4px 0;font-size:11px;text-align:center;color:var(--tx3)}
+.tkt .cal-day{aspect-ratio:1;border:0;border-radius:10px;font:inherit;color:var(--tx);background:none;cursor:pointer}
+.tkt .cal-day:hover{background:rgba(216,190,147,.16)}
+.tkt .cal-day.sel{font-weight:600;color:#1a140c;background:var(--ouro)}
+.tkt .cal-day.empty{visibility:hidden}
+
+/* caixa de confirmação: resumo antes de enviar o pedido */
+.tkt .cfm{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tkt .cfm.open{display:flex}
+.tkt .cfm__box{width:100%;max-width:540px;max-height:calc(100dvh - 28px);overflow:auto;padding:24px;border-radius:24px;background:#14100b;border:1px solid var(--linha)}
+.tkt .cfm__t{font-size:24px;font-weight:600}
+.tkt .cfm__sub{margin-top:6px;color:var(--tx2)}
+.tkt .cfm__fl{margin-top:18px;font-size:13px;color:var(--tx2)}
+.tkt .cfm__fl b{font-weight:600;color:var(--tx)}
+.tkt .cfm__fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tkt .cfm__fotos span{padding:8px 14px;border-radius:13px;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ouro);background:rgba(216,190,147,.1);border:1px solid rgba(216,190,147,.35)}
+.tkt .cfm__fotos span i{margin-right:7px;font-style:normal;font-size:12px;font-weight:500;color:var(--tx3)}
+.tkt .cfm__rows{margin-top:18px;border-top:1px solid var(--linha)}
+.tkt .cfm__row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--linha)}
+.tkt .cfm__row .k{flex:none;color:var(--tx2)}
+.tkt .cfm__row .v{text-align:right;overflow-wrap:anywhere}
+.tkt .cfm__tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px;font-weight:600}
+.tkt .cfm__tot b{font-size:32px;font-weight:600;line-height:1;color:var(--ouro)}
+.tkt .cfm__chk{display:flex;gap:12px;margin-top:18px;padding:14px 16px;border-radius:16px;cursor:pointer;background:var(--tile);border:1px solid var(--linha)}
+.tkt .cfm__chk input{width:22px;height:22px;flex:none;accent-color:#d8be93;color-scheme:dark}
+.tkt .cfm__chk.on{border-color:rgba(216,190,147,.5);background:rgba(216,190,147,.08)}
+.tkt .cfm__acts{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:16px}
+.tkt .cfm__acts button{min-height:52px;border-radius:16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--tx);background:var(--tile);border:1px solid var(--linha)}
+.tkt .cfm__acts .cfm__ok{color:#1a140c;background:var(--cheio);border-color:transparent}
+.tkt .cfm__ok:disabled{opacity:.4;cursor:not-allowed}
+
+/* palavra-passe (só admin), fechada no fim da página */
+.tk .tk-senha{margin-top:12px;padding:16px 22px;border-radius:20px}
+.tk-senha summary{cursor:pointer;font-weight:600}
+.tk-senha summary small{margin-left:8px;font-size:12px;font-weight:500;color:var(--ouro)}
+.tk-senha p{margin-top:10px;font-size:13px;color:var(--tx2)}
+.tk-senha>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tk .tk-senha input{flex:1 1 220px;width:auto}
+.tk-senha button{min-height:50px;padding:0 18px;border-radius:14px;font:inherit;font-weight:600;color:var(--tx);cursor:pointer;background:var(--tile);border:1px solid var(--linha)}
+.tk-senha button.ouro{color:#1a140c;background:var(--cheio)}
+.tk-senha button.apagar{color:var(--mal)}
+.tk-senha button:disabled{opacity:.4;cursor:default}
+.tk-senha .tk-msg{color:var(--ouro)}
+
+/* entrada com palavra-passe */
+.tk-entrada{display:grid;place-items:center;padding:20px}
+.tk-entrada form{position:relative;width:100%;max-width:380px;padding:30px 26px}
+.tk-entrada h1{margin-top:18px;font-size:26px;font-weight:600}
+.tk-entrada form p{margin:6px 0 18px;color:var(--tx2)}
+.tk-entrada form .tk-erro{margin:10px 0 0;color:var(--mal)}
+
+@media (min-width:620px){.tkt .frow.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+  .tk .tk-fundo::before{right:50%;transform:translateX(50%);filter:brightness(.35)}
+  .tkt .order{grid-template-columns:minmax(0,1fr)}
+  .tkt .lado{position:static}
+  .tkt .info{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:620px){
+  .tk-pag{padding:18px 12px 40px}
+  .tk-pag.admin .tk-topo{padding-left:56px}
+  .tkt .respbox,.tkt .form,.tkt .summary{padding:18px}
+  .tkt .icard{padding:14px}
+  .tkt .info{gap:8px}
+}
+
+/* aviso por baixo do email */
+.tkt .aviso{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px;font-size:13px;color:#e6c98f;overflow-wrap:anywhere}
+.tkt .aviso:empty{display:none}
+.tkt .aviso button{min-height:38px;padding:0 14px;border:0;border-radius:12px;font:inherit;font-weight:600;color:#1a140c;background:var(--cheio);cursor:pointer}

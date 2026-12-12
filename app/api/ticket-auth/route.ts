@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { COOKIE_TICKET, COOKIE_TICKET_DIAS, assinaturaTicket, senhaTicket } from '@/lib/ticketAcesso'
 
 const KEY = 'ticket_password'
 
@@ -12,16 +13,11 @@ function db() {
 function isAdmin(req: NextRequest) {
   return req.cookies.get('rl_auth')?.value === process.env.AUTH_SECRET
 }
-async function getPassword(supabase: ReturnType<typeof db>) {
-  const { data } = await supabase.from('app_config').select('value').eq('key', KEY).maybeSingle()
-  return (data?.value ?? '').trim()
-}
 
 // GET: devolve a password atual — só para admin (para "ver/alterar").
 export async function GET(req: NextRequest) {
   if (!isAdmin(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  const supabase = db()
-  const password = await getPassword(supabase)
+  const password = await senhaTicket()
   return NextResponse.json({ password, hasPassword: !!password })
 }
 
@@ -31,8 +27,16 @@ export async function POST(req: NextRequest) {
   const supabase = db()
 
   if (action === 'check') {
-    const stored = await getPassword(supabase)
-    return NextResponse.json({ ok: !stored || (password ?? '').trim() === stored })
+    const stored = await senhaTicket()
+    if (stored && String(password ?? '').trim() !== stored) {
+      await new Promise(r => setTimeout(r, 700)) // trava quem experimenta palavras-passe em série
+      return NextResponse.json({ ok: false })
+    }
+    const res = NextResponse.json({ ok: true })
+    if (stored) res.cookies.set(COOKIE_TICKET, assinaturaTicket(stored), {
+      httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: COOKIE_TICKET_DIAS * 86400,
+    })
+    return res
   }
 
   // save / delete — só admin

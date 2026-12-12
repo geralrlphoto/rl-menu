@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
-import { createClient } from '@supabase/supabase-js'
 import TicketAccess from './TicketAccess'
+import { COOKIE_TICKET, cookieTicketValido, senhaTicket } from '@/lib/ticketAcesso'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,15 +8,12 @@ export default async function TicketFotosDiaPage() {
   const c = await cookies()
   const isAdmin = c.get('rl_auth')?.value === process.env.AUTH_SECRET
 
-  let password = ''
+  // Se não der para ler a palavra-passe, pede-a na mesma: nunca fica acesso livre por engano
+  let password = '', comAcesso = isAdmin
   try {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
-    const { data } = await supabase.from('app_config').select('value').eq('key', 'ticket_password').maybeSingle()
-    password = (data?.value ?? '').trim()
+    password = await senhaTicket()
+    comAcesso = isAdmin || !password || cookieTicketValido(c.get(COOKIE_TICKET)?.value, password)
   } catch {}
 
-  return <TicketAccess isAdmin={isAdmin} hasPassword={!!password} adminPassword={isAdmin ? password : ''} />
+  return <TicketAccess isAdmin={isAdmin} comAcesso={comAcesso} adminPassword={isAdmin ? password : ''} />
 }

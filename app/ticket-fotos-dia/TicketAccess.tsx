@@ -1,17 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import TicketForm from './TicketForm'
+import './ticket-vidro.css'
 
-const GOLD = '#c8a866'
-
-export default function TicketAccess({ isAdmin, hasPassword, adminPassword }: { isAdmin: boolean; hasPassword: boolean; adminPassword: string }) {
-  const [authed, setAuthed] = useState(isAdmin || !hasPassword)
+export default function TicketAccess({ isAdmin, comAcesso, adminPassword }: { isAdmin: boolean; comAcesso: boolean; adminPassword: string }) {
+  const [authed, setAuthed] = useState(comAcesso)
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
   const [checking, setChecking] = useState(false)
-
-  useEffect(() => { if (!authed && typeof window !== 'undefined' && sessionStorage.getItem('ticketAuth') === 'true') setAuthed(true) }, [authed])
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault()
@@ -19,7 +16,7 @@ export default function TicketAccess({ isAdmin, hasPassword, adminPassword }: { 
     setChecking(true); setErr('')
     try {
       const d = await fetch('/api/ticket-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'check', password: pw }) }).then(r => r.json())
-      if (d?.ok) { try { sessionStorage.setItem('ticketAuth', 'true') } catch {}; setAuthed(true) }
+      if (d?.ok) setAuthed(true) // o servidor deixou o cookie que abre a página e os registos
       else setErr('Palavra-passe incorreta.')
     } catch { setErr('Erro. Tenta novamente.') }
     setChecking(false)
@@ -28,21 +25,15 @@ export default function TicketAccess({ isAdmin, hasPassword, adminPassword }: { 
   // ── Ecrã de acesso (não-admin sem sessão) ──
   if (!authed) {
     return (
-      <main className="min-h-screen text-white flex items-center justify-center px-6" style={{ background: '#0b0a08' }}>
-        <form onSubmit={entrar} className="w-full max-w-sm text-center">
-          <p className="text-[10px] tracking-[0.4em] uppercase text-[#c8a866]/70 font-semibold">RL Photo · Video</p>
-          <h1 className="text-3xl font-light mt-3" style={{ fontFamily: 'Georgia, serif' }}>
-            Ticket <span className="italic" style={{ color: GOLD }}>Fotos/Dia</span>
-          </h1>
-          <p className="text-[13px] text-white/45 mt-3">Introduz a palavra-passe de acesso.</p>
-          <input type="password" value={pw} onChange={e => setPw(e.target.value)} autoFocus placeholder="Palavra-passe"
-            className="w-full mt-6 bg-black/30 border border-white/15 rounded-xl px-4 py-3 text-[14px] text-white text-center placeholder:text-white/30 focus:outline-none focus:border-[#c8a866]/50" />
-          {err && <p className="text-[12px] text-red-300 mt-3">{err}</p>}
-          <button type="submit" disabled={!pw || checking}
-            className="w-full mt-5 py-3 rounded-xl text-[13px] font-bold tracking-wider uppercase transition-all disabled:opacity-40"
-            style={{ background: GOLD, color: '#0b0a08' }}>
-            {checking ? 'A verificar…' : 'Entrar'}
-          </button>
+      <main className="tk tk-entrada">
+        <div className="tk-fundo" aria-hidden />
+        <form onSubmit={entrar} className="vidro">
+          <span className="tk-logo">✳</span>
+          <h1>Ticket Fotos/Dia</h1>
+          <p>Introduz a palavra-passe de acesso.</p>
+          <input type="password" value={pw} onChange={e => setPw(e.target.value)} autoFocus placeholder="Palavra-passe" aria-label="Palavra-passe" />
+          {err && <p className="tk-erro">{err}</p>}
+          <button type="submit" className="tk-btn" disabled={checking || !pw}>{checking ? 'A verificar…' : 'Entrar'}</button>
         </form>
       </main>
     )
@@ -50,14 +41,20 @@ export default function TicketAccess({ isAdmin, hasPassword, adminPassword }: { 
 
   // ── Acesso concedido → vai direto ao formulário ──
   return (
-    <>
-      {isAdmin && (
-        <div className="px-6 pt-6" style={{ background: '#0b0a08' }}>
-          <PasswordManager initial={adminPassword} />
-        </div>
-      )}
-      <TicketForm />
-    </>
+    <main className="tk">
+      <div className="tk-fundo" aria-hidden />
+      <div className={`tk-pag${isAdmin ? ' admin' : ''}`}>
+        <header className="tk-topo">
+          <span className="tk-logo">✳</span>
+          <div>
+            <h1>Ticket Fotos/Dia</h1>
+            <p>RL Photo.Video</p>
+          </div>
+        </header>
+        <TicketForm />
+        {isAdmin && <PasswordManager initial={adminPassword} />}
+      </div>
+    </main>
   )
 }
 
@@ -82,7 +79,7 @@ function PasswordManager({ initial }: { initial: string }) {
     setBusy(true); setMsg('')
     try {
       const d = await fetch('/api/ticket-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete' }) }).then(r => r.json())
-      if (d?.ok) { setVal(''); setStored(''); setMsg('Palavra-passe apagada — acesso livre.') } else setMsg('Erro ao apagar.')
+      if (d?.ok) { setVal(''); setStored(''); setMsg('Palavra-passe apagada. Acesso livre.') } else setMsg('Erro ao apagar.')
     } catch { setMsg('Erro de rede.') }
     setBusy(false)
   }
@@ -90,24 +87,16 @@ function PasswordManager({ initial }: { initial: string }) {
   const dirty = val.trim() !== stored
 
   return (
-    <div className="max-w-md mx-auto rounded-2xl border border-white/[0.08] p-5"
-      style={{ background: 'linear-gradient(158deg, rgba(255,255,255,0.025), rgba(200,168,102,0.02))' }}>
-      <p className="text-[11px] tracking-[0.3em] uppercase font-bold mb-1" style={{ color: GOLD }}>Palavra-passe de acesso</p>
-      <p className="text-[11px] text-white/40 mb-3">{stored ? 'Quem souber a palavra-passe acede a esta página.' : 'Sem palavra-passe — a página está de acesso livre.'}</p>
-      <div className="flex items-center gap-2">
-        <input type={show ? 'text' : 'password'} value={val} onChange={e => setVal(e.target.value)} placeholder="Definir palavra-passe"
-          className="flex-1 bg-black/30 border border-white/[0.1] rounded-lg px-3 py-2 text-[13px] text-white/90 placeholder:text-white/25 focus:outline-none focus:border-[#c8a866]/40" />
-        <button onClick={() => setShow(s => !s)} title={show ? 'Ocultar' : 'Ver'}
-          className="px-3 py-2 rounded-lg border border-white/10 text-white/55 hover:text-[#c8a866] hover:border-[#c8a866]/30 transition-all text-[12px]">{show ? 'Ocultar' : 'Ver'}</button>
+    <details className="vidro tk-senha">
+      <summary>Palavra-passe de acesso <small>{stored ? 'ativa' : 'acesso livre'}</small></summary>
+      <p>{stored ? 'Quem souber a palavra-passe acede a esta página.' : 'Sem palavra-passe, a página está de acesso livre.'}</p>
+      <div>
+        <input type={show ? 'text' : 'password'} value={val} onChange={e => setVal(e.target.value)} placeholder="Definir palavra-passe" aria-label="Palavra-passe de acesso" />
+        <button type="button" onClick={() => setShow(s => !s)}>{show ? 'Ocultar' : 'Ver'}</button>
+        <button type="button" className="ouro" onClick={save} disabled={!dirty || !val.trim() || busy}>Guardar</button>
+        <button type="button" className="apagar" onClick={apagar} disabled={!stored || busy}>Apagar</button>
       </div>
-      <div className="flex items-center gap-2 mt-3">
-        <button onClick={save} disabled={!dirty || !val.trim() || busy}
-          className="flex-1 py-2 rounded-lg text-[12px] font-bold tracking-wider uppercase transition-all disabled:opacity-40"
-          style={{ background: GOLD, color: '#0b0a08' }}>Guardar</button>
-        <button onClick={apagar} disabled={!stored || busy}
-          className="py-2 px-4 rounded-lg text-[12px] font-bold tracking-wider uppercase border border-red-500/30 text-red-300/85 hover:bg-red-500/10 transition-all disabled:opacity-30">Apagar</button>
-      </div>
-      {msg && <p className="text-[11px] text-[#c8a866]/90 mt-3">{msg}</p>}
-    </div>
+      {msg && <p className="tk-msg">{msg}</p>}
+    </details>
   )
 }
