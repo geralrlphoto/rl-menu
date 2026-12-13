@@ -1,0 +1,66 @@
+/* Armazenamento: base em crm/pagina-vidro.css (.pv); aqui só o que é próprio */
+.ar .cv-panel{padding:20px}
+.ar small{font-size:12.5px;line-height:1.5;color:var(--tx2);overflow-wrap:anywhere}
+.ar small.mau,.ar .cv-h2.mau{color:#e3a090}
+.ar h3{font-size:18px;font-weight:600;line-height:1.3}
+.ar .ar-cab{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.ar .ar-cab>:first-child{flex:1;min-width:min(240px,100%)}
+.ar .ar-cab p{overflow-wrap:anywhere}
+.ar .ar-cab b,.ar .ar-pasta b{font-weight:600}
+.ar .ar-copiar{min-height:32px;font-size:12px;color:var(--tx2)}
+.ar .ar-copiar:hover{color:var(--tx)}
+.ar .ar-copiar.ok{color:#a6cfa0;border-color:transparent;background:rgba(166,207,160,.13)}
+.ar .ar-cont{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12.5px;line-height:1.6;color:var(--tx2)}
+.ar .ar-cont b{font-weight:600;color:var(--tx)}
+
+.ar .ar-procura{display:grid;gap:10px;margin-bottom:14px}
+.ar .ar-procura .pv-campo{min-height:52px;font-size:16px}
+.ar .ar-backup .cv-btn{align-self:center}
+.ar .ar-vistas{margin:16px 0 12px}
+.ar .ar-tit{margin:28px 4px 12px}
+
+/* listas de pastas e ficheiros */
+.ar .ar-lista{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.ar .ar-lista>li{padding:14px 16px;border-radius:16px;font-size:14px;background:var(--tile);border:1px solid var(--linha)}
+.ar .ar-lista .pv-bts>span,.ar .ar-cab>span:not(.pv-tag){font-size:13px;color:var(--tx2)}
+.ar .ar-cam{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:8px}
+.ar .ar-cam p{min-width:0;font-size:13px;line-height:1.5;color:var(--tx2);overflow-wrap:anywhere}
+.ar .ar-pct{display:flex;align-items:center;gap:14px;margin:10px 0 4px}
+.ar .ar-pct .pv-barra{flex:1}
+.ar .ar-pct span{font-size:12.5px;white-space:nowrap;color:var(--tx2)}
+.ar .ar-tres{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+.ar .ar-conteudo h3{margin-top:26px;font-size:16px}
+
+/* discos */
+.ar .ar-discos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.ar .ar-disco{display:flex;flex-direction:column;gap:16px}
+.ar .ar-disco.on{border-color:rgba(216,190,147,.6)}
+.ar .ar-disco ul{list-style:none;margin:0;padding:12px 0 0;border-top:1px solid var(--linha);display:grid;gap:5px;font-size:13px;color:var(--tx2)}
+.ar .ar-disco li.mau{color:#e3a090}
+.ar .ar-disco>.pv-bts{margin-top:auto}
+.ar .ar-disco>.pv-bts .pv-nota{flex-basis:100%;margin-top:3px}
+.ar .ar-livre{margin-bottom:10px;font-size:13.5px;color:var(--tx2)}
+.ar .ar-livre b{margin-right:3px;font-size:25px;font-weight:600;color:var(--tx)}
+.ar .ar-disco .pv-barra{margin-bottom:8px}
+
+/* árvore de pastas */
+.ar .ar-conteudo{margin-top:14px;scroll-margin-top:20px}
+.ar .ar-pasta{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--linha)}
+.ar .ar-pasta>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:13px;padding:11px 4px;text-align:left;font:inherit;font-size:14.5px;color:inherit;background:none;border:0;cursor:pointer}
+.ar .ar-pasta>button:first-child:disabled{cursor:default}
+.ar .ar-pasta>button:first-child:not(:disabled):hover b{color:var(--ouro)}
+.ar .ar-pasta button>span{min-width:0}
+.ar .ar-pasta b{overflow-wrap:anywhere}
+.ar .ar-pasta i{flex-shrink:0;width:7px;height:7px;border:solid var(--ouro);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}
+.ar .ar-pasta [aria-expanded=true] i{transform:rotate(45deg)}
+.ar .ar-pasta i.sem{visibility:hidden}
+.ar .ar-tam{font-size:13px;white-space:nowrap;color:var(--tx2)}
+.ar .ar-rodape{max-width:95ch;margin:26px 4px 0}
+
+@media (max-width:1250px){.ar .ar-discos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){
+  .ar .ar-discos,.ar .ar-tres{grid-template-columns:minmax(0,1fr)}
+  .ar .cv-panel{padding:16px}
+  .ar .ar-pasta .ar-copiar{display:none}
+  .ar .ar-cam{align-items:flex-start;flex-direction:column;gap:6px}
+}

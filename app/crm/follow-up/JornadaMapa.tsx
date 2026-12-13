@@ -314,7 +314,7 @@ export default function JornadaMapa({ cfg = CFG_JORNADA }: { cfg?: CfgMapa }) {
     <div className="jr">
       <header className="top">
         <Link href={cfg.voltar.href} className="voltar">{cfg.voltar.label}</Link>
-        <div className="logo">RL <span>Photo Video</span></div>
+        {cfg.titulo ? <h1 className="logo">{cfg.titulo}</h1> : <div className="logo">RL <span>Photo Video</span></div>}
         <nav className="tabs" role="tablist" aria-label="Áreas da app">
           {SEPARADORES.map(([nome, fi]) => (
             <button key={nome} type="button" role="tab" className="tab" aria-selected={nome === sepAtivo}
@@ -385,7 +385,7 @@ export default function JornadaMapa({ cfg = CFG_JORNADA }: { cfg?: CfgMapa }) {
                   <span className="tx"><b>{p.titulo}</b><small>{p.sub}</small></span>
                   <span className="ic">{s === 'done' ? '✓' : s === 'miss' ? '!' : `${tdone(p)}/${p.tarefas.length}`}</span>
                   <span className="badges">
-                    {!!p.emails?.length && <span className="mb">✉️ {p.emails.length}</span>}
+                    {!!p.emails?.length && <span className="mb">{cfg.titulo ? 'Email' : '✉️'} {p.emails.length}</span>}
                     {!!p.mensagens?.length && <span className="mb wab">WA {p.mensagens.length}</span>}
                   </span>
                   {plus}

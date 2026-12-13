@@ -1,0 +1,60 @@
+/* Páginas da gestão em vidro que usam MolduraVidro: base em crm-vidro.css e menu-vidro.css; aqui o que partilham. */
+.pv .cv-wrap{z-index:auto}
+.pv .cv-panel,.pv .cv-filtros{background:rgba(15,12,9,.84);backdrop-filter:none;-webkit-backdrop-filter:none}
+.pv .fn-fundo::after{background:linear-gradient(180deg,rgba(8,6,4,.55),rgba(8,6,4,.76) 40%,rgba(8,6,4,.9))}
+.pv .cv-wrap>*{position:relative}
+.pv .cv-top{z-index:6}
+.pv .cv-btn{font-size:13px;letter-spacing:0;white-space:nowrap}
+.pv .cv-btn:disabled{opacity:.45;pointer-events:none}
+.pv .cv-brand p{text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx2)}
+.pv .cv-tl{font-size:12.5px;color:var(--tx2);white-space:normal;line-height:1.35}
+.pv .cv-vazio{font-size:13.5px;color:var(--tx2)}
+.pv .cv-chip{white-space:nowrap}
+.pv .cv-chip b{margin-left:4px;font-weight:600;opacity:.7}
+.pv .cv-h2 small{margin-left:6px;font-size:14px;font-weight:500;color:var(--tx2)}
+.pv .mau{color:#e3a090}
+.pv .bom{color:#a6cfa0}
+.pv .pv-v{margin-top:6px;font-size:27px;font-weight:600;line-height:1.1;white-space:nowrap}
+.pv .pv-nota{font-size:13px;line-height:1.6;color:var(--tx2)}
+.pv .pv-nota.mau{color:#e3a090}
+.pv .pv-nota.bom{color:#a6cfa0}
+
+/* campos */
+.pv .pv-campo{width:100%;min-width:0;min-height:44px;padding:10px 14px;border-radius:14px;font:inherit;font-size:14px;color:var(--tx);background:rgba(255,255,255,.05);border:1px solid var(--linha);outline:0;color-scheme:dark}
+.pv .pv-campo:focus{border-color:rgba(216,190,147,.6)}
+.pv .pv-campo::placeholder{color:var(--tx3)}
+.pv .pv-campo option{background:#17130e;color:#f3ede2}
+.pv textarea.pv-campo{display:block;line-height:1.55;resize:vertical}
+.pv .pv-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pv .pv-campos .toda{grid-column:1/-1}
+.pv .pv-campos label>span,.pv .pv-etq{display:block;margin-bottom:6px;font-size:12.5px;color:var(--tx2)}
+
+/* botões pequenos e etiquetas */
+.pv .pv-bts{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.pv .pv-bt{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 13px;border-radius:12px;font:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;color:var(--tx);background:rgba(255,255,255,.05);border:1px solid var(--linha);cursor:pointer;transition:.2s}
+.pv .pv-bt:hover{border-color:rgba(216,190,147,.5)}
+.pv .pv-bt.ouro{color:#1a140c;font-weight:600;background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent}
+.pv .pv-bt.wa{color:#a6cfa0;background:rgba(166,207,160,.09);border-color:rgba(166,207,160,.22)}
+.pv .pv-bt.wa:hover{border-color:rgba(166,207,160,.6)}
+.pv .pv-bt.mal:hover{color:#e3a090;border-color:rgba(227,160,144,.55)}
+.pv .pv-bt.so{width:36px;padding:0;color:var(--tx2)}
+.pv .pv-bt:disabled,.pv .pv-bt[aria-disabled=true]{opacity:.45;cursor:default}
+.pv .pv-bt svg{width:14px;height:14px;flex-shrink:0}
+.pv .pv-tag{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:500;line-height:1.4;color:var(--tx2);background:rgba(255,255,255,.06)}
+.pv .pv-tag.ouro{color:var(--ouro);background:rgba(216,190,147,.12)}
+.pv .pv-tag.bom{color:#a6cfa0;background:rgba(166,207,160,.13)}
+.pv .pv-tag.mau{color:#e3a090;background:rgba(227,160,144,.13)}
+
+.pv .pv-barra{height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.08)}
+.pv .pv-barra i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#b8975f,#ecdcbc)}
+.pv .pv-barra i.mau{background:#e3a090}
+.pv :is(a,button,summary,[role=button]):focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+
+@media (max-width:1100px){.pv .pv-campos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .pv .pv-campo{font-size:16px}
+  .pv .pv-campos{grid-template-columns:minmax(0,1fr)}
+  .pv .pv-bt{min-height:40px}
+  .pv .pv-bt.so{width:40px}
+  .pv .pv-v{font-size:23px}
+}

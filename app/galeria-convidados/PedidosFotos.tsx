@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { PRECO_FOTO, PORTES_PAPEL, calcularPortes } from '@/lib/precos-fotos'
+import { PRECO_FOTO, calcularPortes } from '@/lib/precos-fotos'
 import { whatsappLink } from '@/lib/crm'
+import Whats from '../crm/Whats'
 
 type Pedido = {
   id: string; pedido: string; nome: string; email: string; telefone: string
@@ -122,9 +123,8 @@ type Evento = { referencia: string; cliente: string; data_evento: string }
 type Fotografo = { id: string; nome: string }
 type Grupo = { key: string; noivos: string; data: string | null; ts: number; origem: 'ticket' | 'adquirir'; itens: Pedido[] }
 
-const GOLD = '#c8a866'
 const PER_PAGE = 12
-const eur = (n: any) => `${Number(n || 0).toFixed(2)} €`
+const eur = (n: any) => `${Number(n || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
 
 function maxCreated(g: Grupo): number {
   return g.itens.reduce((m, p) => Math.max(m, new Date(p.created_at).getTime() || 0), 0)
@@ -244,7 +244,7 @@ export default function PedidosFotos() {
       }).then(r => r.json())
       if (d.ok) {
         setPedidos(prev => prev.map(x => x.id === p.id ? { ...x, impressao_preparada_em: null } : x))
-        setTicketMsg({ id: p.id, ok: true, txt: 'Pedido — o robô prepara a pasta em breve.' })
+        setTicketMsg({ id: p.id, ok: true, txt: 'Pedido feito. O robô prepara a pasta em breve.' })
       } else {
         setTicketMsg({ id: p.id, ok: false, txt: d.error || 'Falha ao pedir a pasta' })
       }
@@ -267,7 +267,7 @@ export default function PedidosFotos() {
       }).then(r => r.json())
       if (d.ok) {
         setPedidos(prev => prev.map(x => x.id === p.id ? { ...x, estado: 'Aguardar', fotos_enviadas_em: null, envio_erro: null, envio_auto: true } : x))
-        setTicketMsg({ id: p.id, ok: true, txt: 'Marcado para envio — o robô envia em breve.' })
+        setTicketMsg({ id: p.id, ok: true, txt: 'Marcado para envio. O robô envia em breve.' })
       } else {
         setTicketMsg({ id: p.id, ok: false, txt: d.error || 'Falha ao marcar para envio' })
       }
@@ -499,29 +499,12 @@ export default function PedidosFotos() {
 
   const fmtDate = (iso: string) => { try { return new Date(iso).toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' }) } catch { return iso } }
   const optLabel = (e: Evento) => `${e.referencia}${e.cliente ? ` · ${e.cliente}` : ''}`
-  const inputCls = 'bg-black/30 border border-white/[0.1] rounded-lg px-3 py-2 text-[12px] text-white/90 placeholder:text-white/25 focus:outline-none focus:border-[#c8a866]/40'
 
   const editField = (label: string, key: string) => (
-    <label className="block">
-      <span className="text-[10px] tracking-widest uppercase text-white/40">{label}</span>
-      <input value={editForm[key] ?? ''} onChange={e => setEditForm(s => ({ ...s, [key]: e.target.value }))} className={inputCls + ' w-full mt-1'} />
+    <label>
+      <span>{label}</span>
+      <input value={editForm[key] ?? ''} onChange={e => setEditForm(s => ({ ...s, [key]: e.target.value }))} className="pv-campo" />
     </label>
-  )
-
-  const FmtBtn = ({ id, label, n }: { id: 'todas' | 'digital' | 'papel'; label: string; n: number }) => (
-    <button onClick={() => setFormato(id)}
-      className={`text-[12px] px-3 py-1.5 rounded-lg border tracking-wide transition-all ${formato === id ? 'bg-gold/15 border-gold/40 text-gold' : 'border-white/[0.08] text-white/45 hover:text-white/80'}`}
-      style={formato === id ? { color: GOLD, borderColor: 'rgba(200,168,102,0.4)' } : {}}>
-      {label} <span className="opacity-50">{n}</span>
-    </button>
-  )
-
-  const OrigemBtn = ({ id, label, n }: { id: 'todas' | 'adquirir' | 'ticket'; label: string; n: number }) => (
-    <button onClick={() => setOrigemFiltro(id)}
-      className={`text-[12px] px-3 py-1.5 rounded-lg border tracking-wide transition-all ${origemFiltro === id ? 'bg-gold/15 border-gold/40 text-gold' : 'border-white/[0.08] text-white/45 hover:text-white/80'}`}
-      style={origemFiltro === id ? { color: GOLD, borderColor: 'rgba(200,168,102,0.4)' } : {}}>
-      {label} <span className="opacity-50">{n}</span>
-    </button>
   )
 
   // Linha de uma encomenda (dentro de um grupo de casamento)
@@ -530,296 +513,208 @@ export default function PedidosFotos() {
     const cur = refs[p.id] ?? ''
     const refInList = !cur || eventos.some(e => e.referencia === cur)
     const open = aberto === p.id
+    const estado = p.estado === 'Entregue' || p.estado === 'Impressão' ? p.estado : 'Aguardar'
+    const naFila = p.origem === 'adquirir' || p.envio_auto === true
+    const qEdit = Math.max(0, parseInt(String(editForm.quantidade), 10) || 0)
+    const wa = whatsappLink(p.telefone)
+    const waCom = (texto: string) => `${wa}?text=${encodeURIComponent(texto)}`
     return (
-      <div key={p.id} className="border-b border-white/[0.06] last:border-0">
-        {/* Linha compacta */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 flex-wrap">
-          <button onClick={() => toggleNaoEnviar(p.id)}
-            title={naoEnviar.has(p.id) ? 'Excluída do envio — não vai para ninguém' : 'Será enviada'}
-            className="shrink-0">
-            <span className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] transition-all ${naoEnviar.has(p.id) ? 'border-white/20 text-transparent' : 'border-gold/50 bg-gold/15 text-gold'}`}>✓</span>
-          </button>
-          <button onClick={() => setAberto(open ? null : p.id)} className="flex items-center gap-2.5 min-w-0 text-left flex-1">
-            <span className="text-white/30 text-[12px] w-3 shrink-0">{open ? '▾' : '▸'}</span>
-            <span className="min-w-0">
-              <span className="text-[13px] font-semibold" style={{ color: GOLD }}>{p.pedido}</span>
-              {p.origem === 'ticket' && <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded-full border tracking-widest uppercase font-bold align-middle" style={{ background: 'rgba(147,112,219,0.12)', borderColor: 'rgba(147,112,219,0.3)', color: '#c4b5fd' }}>Ticket</span>}
-              <span className="text-[13px] text-white/80"> · {p.nome}</span>
-              <span className="block text-[11px] text-white/40 mt-0.5 truncate">
-                {p.quantidade} foto(s) · {eur(p.total)} · {p.formato}
-              </span>
+      <div key={p.id} className="gc-pedido">
+        <div className="gc-linha">
+          <input type="checkbox" checked={!naoEnviar.has(p.id)} onChange={() => toggleNaoEnviar(p.id)} aria-label={`Incluir ${p.pedido} no envio aos fotógrafos`}
+            title={naoEnviar.has(p.id) ? 'Excluída do envio: não vai para ninguém' : 'Será enviada'} />
+          <button type="button" onClick={() => setAberto(open ? null : p.id)} aria-expanded={open} className="gc-abrir">
+            <i />
+            <span>
+              <b><em>{p.pedido}</em> · {p.nome}</b>
+              <small>{p.quantidade} {p.quantidade === 1 ? 'foto' : 'fotos'} · {eur(p.total)} · {p.formato}
+                {temErro(p) && <span className="mau"> · Fotos por enviar, abrir para ver o motivo</span>}</small>
             </span>
           </button>
-          <div className="flex items-center gap-2 shrink-0">
-            <select value={p.estado === 'Entregue' ? 'Entregue' : p.estado === 'Impressão' ? 'Impressão' : 'Aguardar'} onChange={e => guardarEstado(p.id, e.target.value)} title="Estado do pedido"
-              className="border rounded-lg px-2.5 py-1.5 text-[11px] font-semibold tracking-wide focus:outline-none cursor-pointer [color-scheme:dark]"
-              style={p.estado === 'Entregue'
-                ? { background: 'rgba(16,185,129,0.12)', borderColor: 'rgba(16,185,129,0.35)', color: '#6ee7b7' }
-                : p.estado === 'Impressão'
-                ? { background: 'rgba(96,165,250,0.12)', borderColor: 'rgba(96,165,250,0.35)', color: '#93c5fd' }
-                : { background: 'rgba(234,179,8,0.10)', borderColor: 'rgba(234,179,8,0.30)', color: '#fcd34d' }}>
-              <option value="Aguardar" className="bg-[#0e0c08] text-white">Aguardar</option>
-              <option value="Impressão" className="bg-[#0e0c08] text-white">Impressão</option>
-              <option value="Entregue" className="bg-[#0e0c08] text-white">Entregue</option>
-            </select>
-            <select value={cur} onChange={e => guardarRef(p.id, e.target.value)} title="Referência do casamento"
-              className="bg-black/30 border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-[11px] text-white/90 focus:outline-none focus:border-[#c8a866]/40 cursor-pointer [color-scheme:dark] font-mono max-w-[200px]"
-              style={p.referencia ? { borderColor: 'rgba(110,200,140,0.35)' } : {}}>
-              <option value="">— Atribuir referência —</option>
-              {!refInList && cur && <option value={cur}>{cur} (atual)</option>}
-              {eventos.map(e => <option key={e.referencia} value={e.referencia}>{optLabel(e)}</option>)}
-            </select>
-            {saving === p.id && <span className="text-[10px] text-[#c8a866]">…</span>}
-            <button onClick={() => apagarPedido(p.id, p.pedido)} title="Apagar esta encomenda"
-              className="w-7 h-7 rounded-lg border border-white/10 text-white/35 hover:text-red-400 hover:border-red-500/30 transition-all flex items-center justify-center shrink-0">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
-            </button>
-          </div>
+          <select value={estado} onChange={e => guardarEstado(p.id, e.target.value)} title="Estado do pedido" aria-label="Estado do pedido" className={`pv-campo e-${estado}`}>
+            <option value="Aguardar">Aguardar</option>
+            <option value="Impressão">Impressão</option>
+            <option value="Entregue">Entregue</option>
+          </select>
+          <select value={cur} onChange={e => guardarRef(p.id, e.target.value)} title="Referência do casamento" aria-label="Referência do casamento" className="pv-campo ref">
+            <option value="">Atribuir referência</option>
+            {!refInList && cur && <option value={cur}>{cur} (atual)</option>}
+            {eventos.map(e => <option key={e.referencia} value={e.referencia}>{optLabel(e)}</option>)}
+          </select>
+          <button type="button" onClick={() => apagarPedido(p.id, p.pedido)} disabled={saving === p.id} title="Apagar esta encomenda" aria-label={`Apagar ${p.pedido}`} className="pv-bt so mal"><Lixo /></button>
         </div>
 
-        {/* Detalhes (expandido) */}
-        {open && (
-          <div className="px-4 pb-4 pt-1 ml-6">
-            {editandoId === p.id ? (
-              /* Modo edição */
-              <div className="rounded-xl border border-gold/20 bg-black/20 p-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {editField('Cliente', 'nome')}
-                  {editField('Email', 'email')}
-                  {editField('Telefone', 'telefone')}
-                  {editField('Nome dos noivos', 'noivos')}
-                  {editField('Data casamento', 'data_casamento')}
-                  <label className="block">
-                    <span className="text-[10px] tracking-widest uppercase text-white/40">Formato</span>
-                    <select value={editForm.formato} onChange={e => setEditForm(s => ({ ...s, formato: e.target.value }))} className={inputCls + ' w-full mt-1 [color-scheme:dark] cursor-pointer'}>
-                      <option value="digital">Digital</option>
-                      <option value="papel">Papel</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="text-[10px] tracking-widest uppercase text-white/40">Quantidade de fotos</span>
-                    <input type="number" min={0} value={editForm.quantidade} onChange={e => setEditForm(s => ({ ...s, quantidade: e.target.value }))} className={inputCls + ' w-full mt-1'} />
-                  </label>
-                  <label className="block">
-                    <span className="text-[10px] tracking-widest uppercase text-white/40">Pagamento</span>
-                    <select value={editForm.metodo_pagamento} onChange={e => setEditForm(s => ({ ...s, metodo_pagamento: e.target.value }))} className={inputCls + ' w-full mt-1 [color-scheme:dark] cursor-pointer'}>
-                      <option value="">—</option>
-                      <option value="Numerário">Numerário</option>
-                      <option value="MBWay">MBWay</option>
-                      <option value="Multibanco">Multibanco</option>
-                    </select>
-                  </label>
-                  {editField('Responsável', 'responsavel')}
-                  {editField('Morada', 'morada')}
-                  <label className="block sm:col-span-2">
-                    <span className="text-[10px] tracking-widest uppercase text-white/40">Nº fotografias <span className="text-white/20 normal-case tracking-normal">(um por linha)</span></span>
-                    <textarea value={editForm.fotografias ?? ''} rows={6}
-                      onChange={e => setEditForm(s => ({ ...s, fotografias: e.target.value }))}
-                      className={inputCls + ' w-full mt-1 resize-y leading-relaxed'} />
-                  </label>
-                </div>
-                <label className="block mt-3">
-                  <span className="text-[10px] tracking-widest uppercase text-white/40">Mensagem</span>
-                  <textarea value={editForm.mensagem} onChange={e => setEditForm(s => ({ ...s, mensagem: e.target.value }))} className={inputCls + ' w-full mt-1 min-h-[60px] resize-none'} />
-                </label>
-                <p className="text-[11px] text-white/45 mt-3">Total recalculado ao guardar: <b className="text-gold">{eur(Math.max(0, parseInt(String(editForm.quantidade), 10) || 0) * 5 + (String(editForm.formato).toLowerCase() === 'papel' && (parseInt(String(editForm.quantidade), 10) || 0) < 5 ? 4 : 0))}</b></p>
-                <div className="flex items-center gap-2 mt-3">
-                  <button onClick={() => guardarEdicao(p)} disabled={editSaving}
-                    className="text-[11px] px-4 py-2 rounded-lg bg-gold text-black font-bold tracking-wider uppercase hover:bg-gold/90 transition-all disabled:opacity-50">
-                    {editSaving ? 'A guardar…' : 'Guardar'}
-                  </button>
-                  <button onClick={() => setEditandoId(null)}
-                    className="text-[11px] px-3 py-2 rounded-lg border border-white/15 text-white/55 tracking-wider uppercase hover:text-white/80 transition-all">
-                    Cancelar
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* Modo leitura */
-              <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-[12px] rounded-xl border border-white/[0.06] bg-black/20 p-4">
-                  <Info k="Email" v={p.email} />
-                  <Info k="Telefone" v={p.telefone} />
-                  <Info k="Noivos" v={p.noivos} />
-                  <Info k="Data casamento" v={p.data_casamento} />
-                  <Info k="Subtotal / portes" v={`${eur(p.subtotal)} + ${p.portes > 0 ? eur(p.portes) : 'grátis'}`} />
-                  <Info k="Recebido em" v={fmtDate(p.created_at)} />
-                  {p.responsavel && <Info k="Responsável" v={p.responsavel} />}
-                  {p.metodo_pagamento && <Info k="Pagamento" v={p.metodo_pagamento + (p.metodo_pagamento === 'MBWay' && p.mbway_conta ? ` · ${p.mbway_conta}` : '')} />}
-                  {p.morada && <Info k="Morada" v={p.morada} />}
-                  {fotos.length > 0 && <Info k="Nº fotografias" v={fotos.join(', ')} />}
-                  {p.mensagem && <Info k="Mensagem" v={p.mensagem} />}
-                </div>
-                {/* Estado do envio das fotos (digital) / preparação da impressão (papel) */}
-                {p.formato === 'digital' ? (() => {
-                  const base = 'mt-3 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border'
-                  if (p.fotos_enviadas_em) return <div className={`${base} border-emerald-500/30 text-emerald-300/90 bg-emerald-500/10`}>✓ Entregue · {fmtDate(p.fotos_enviadas_em)}</div>
-                  if (p.envio_erro) return <div className={`${base} border-red-500/40 text-red-300/90 bg-red-500/10`}>⚠ Não enviado: {p.envio_erro}</div>
-                  const naFila = p.origem === 'adquirir' || p.envio_auto === true
-                  if (naFila) return <div className={`${base} border-blue-400/30 text-blue-300/90 bg-blue-400/10`}>⏳ Envio em espera</div>
-                  return null
-                })() : (
-                  <div className={`mt-3 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border ${p.impressao_preparada_em ? 'border-emerald-500/30 text-emerald-300/90 bg-emerald-500/10' : 'border-blue-400/30 text-blue-300/90 bg-blue-400/10'}`}>
-                    {p.impressao_preparada_em ? `✓ Pasta criada · ${fmtDate(p.impressao_preparada_em)}` : '⏳ Impressão por preparar'}
-                  </div>
-                )}
-                {p.confirmacao_pedida_em && (
-                  <div className="mt-3 ml-2 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border border-emerald-500/30 text-emerald-300/90 bg-emerald-500/10">
-                    ✓ Confirmação pedida · {fmtDate(p.confirmacao_pedida_em)}
-                  </div>
-                )}
-                <div className="flex items-center gap-2 mt-3 flex-wrap">
-                  <button onClick={() => iniciarEdicao(p)}
-                    className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border border-gold/30 text-gold hover:bg-gold/10 transition-all">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                    Editar
-                  </button>
-                  {p.comprovativo_url && (
-                    <a href={p.comprovativo_url} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border border-gold/30 text-gold hover:bg-gold/10 transition-all">↗ Ver comprovativo</a>
-                  )}
-                  <button onClick={() => enviarTicket(p)} disabled={enviandoTicket === p.id}
-                    title="Reenviar o ticket por email ao cliente"
-                    className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border border-emerald-400/30 text-emerald-300/90 hover:bg-emerald-400/10 hover:border-emerald-400/60 transition-all disabled:opacity-50">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                    {enviandoTicket === p.id ? 'A enviar…' : 'Enviar ticket ao cliente'}
-                  </button>
-                  {whatsappLink(p.telefone) && (
-                    <a href={whatsappLink(p.telefone)! + '?text=' + encodeURIComponent(msgNumeracao(p, fotos))} target="_blank" rel="noopener noreferrer"
-                      title={`Abrir conversa de WhatsApp com ${p.telefone}`}
-                      className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border transition-all hover:bg-[#25D366]/10"
-                      style={{ borderColor: 'rgba(37,211,102,0.35)', color: '#4ade80' }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 01-4.79-1.31l-.34-.2-3.56.93.95-3.47-.22-.36a9.4 9.4 0 01-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43 2.52 0 4.89.98 6.67 2.77a9.37 9.37 0 012.76 6.67c0 5.2-4.23 9.43-9.43 9.43zm8.03-17.46A11.3 11.3 0 0012.05.72C5.8.72.7 5.8.7 12.07c0 2 .52 3.95 1.52 5.67L.6 23.62l6.02-1.58a11.3 11.3 0 005.42 1.38h.01c6.26 0 11.35-5.09 11.35-11.35 0-3.03-1.18-5.88-3.32-8.03z"/></svg>
-                      WhatsApp
-                    </a>
-                  )}
-                  {whatsappLink(p.telefone) && (
-                    <a href={whatsappLink(p.telefone)! + '?text=' + encodeURIComponent(msgConfirmacao(p, fotos))} target="_blank" rel="noopener noreferrer"
-                      onClick={() => marcarConfirmacao(p)}
-                      title="Pedir ao cliente que confirme se recebeu as fotografias e a morada"
-                      className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border transition-all hover:bg-[#25D366]/10"
-                      style={{ borderColor: 'rgba(37,211,102,0.35)', color: '#4ade80' }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                      Confirmar fotos
-                    </a>
-                  )}
-                  {p.formato === 'digital' && (
-                    <button onClick={() => reenviarFotos(p)} disabled={reenviandoId === p.id}
-                      title="Marca para o robô (re)enviar as fotos ao cliente na próxima passagem"
-                      className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border border-blue-400/30 text-blue-300/90 hover:bg-blue-400/10 hover:border-blue-400/60 transition-all disabled:opacity-50">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                      {reenviandoId === p.id ? 'A marcar…' : (p.fotos_enviadas_em ? 'Enviar de novo' : 'Enviar fotos')}
-                    </button>
-                  )}
-                  {p.formato === 'papel' && (
-                    <button onClick={() => fazerPasta(p)} disabled={fazendoPastaId === p.id}
-                      title="Pede ao robô para criar a subpasta Impressão desta encomenda na próxima passagem (usa depois de corrigir fotos em falta)"
-                      className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border border-amber-400/30 text-amber-300/90 hover:bg-amber-400/10 hover:border-amber-400/60 transition-all disabled:opacity-50">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
-                      {fazendoPastaId === p.id ? 'A pedir…' : (p.impressao_preparada_em ? 'Refazer pasta' : 'Fazer pasta')}
-                    </button>
-                  )}
-                </div>
-                {p.formato === 'papel' && whatsappLink(p.telefone) && (
-                  <div className="flex items-center gap-2 mt-2 flex-wrap">
-                    <input value={registoCtt[p.id] ?? ''} onChange={e => setRegistoCtt(s => ({ ...s, [p.id]: e.target.value }))}
-                      placeholder="Nº registo CTT"
-                      className="text-[11px] px-3 py-1.5 rounded-lg border border-white/15 bg-black/30 text-white/85 placeholder:text-white/30 focus:outline-none focus:border-emerald-400/50 w-[190px]" />
-                    <a href={whatsappLink(p.telefone)! + '?text=' + encodeURIComponent(msgLevantamentoCtt(p, registoCtt[p.id] ?? ''))} target="_blank" rel="noopener noreferrer"
-                      title="Avisar o cliente que as fotos estão para levantar nos CTT"
-                      className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border transition-all hover:bg-[#25D366]/10"
-                      style={{ borderColor: 'rgba(37,211,102,0.35)', color: '#4ade80' }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                      Aviso levantamento CTT
-                    </a>
-                    <a href={whatsappLink(p.telefone)! + '?text=' + encodeURIComponent(msgDevolvidaMorada(p, registoCtt[p.id] ?? ''))} target="_blank" rel="noopener noreferrer"
-                      title="Avisar o cliente que as fotos foram devolvidas por morada incompleta"
-                      className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-lg border transition-all hover:bg-[#25D366]/10"
-                      style={{ borderColor: 'rgba(37,211,102,0.35)', color: '#4ade80' }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                      Devolvida (morada incompleta)
-                    </a>
-                  </div>
-                )}
-                {ticketMsg && ticketMsg.id === p.id && (
-                  <p className={`mt-2 text-[11px] ${ticketMsg.ok ? 'text-emerald-300/85' : 'text-red-400/80'}`}>
-                    {ticketMsg.ok ? '✓ ' : '⚠ '}{ticketMsg.txt}
-                  </p>
-                )}
-              </>
-            )}
+        {open && (editandoId === p.id ? (
+          <div className="gc-detalhe">
+            <div className="pv-campos">
+              {editField('Cliente', 'nome')}
+              {editField('Email', 'email')}
+              {editField('Telefone', 'telefone')}
+              {editField('Nome dos noivos', 'noivos')}
+              {editField('Data do casamento', 'data_casamento')}
+              <label>
+                <span>Formato</span>
+                <select value={editForm.formato} onChange={e => setEditForm(s => ({ ...s, formato: e.target.value }))} className="pv-campo">
+                  <option value="digital">Digital</option>
+                  <option value="papel">Papel</option>
+                </select>
+              </label>
+              <label>
+                <span>Quantidade de fotos</span>
+                <input type="number" min={0} value={editForm.quantidade} onChange={e => setEditForm(s => ({ ...s, quantidade: e.target.value }))} className="pv-campo" />
+              </label>
+              <label>
+                <span>Pagamento</span>
+                <select value={editForm.metodo_pagamento} onChange={e => setEditForm(s => ({ ...s, metodo_pagamento: e.target.value }))} className="pv-campo">
+                  <option value="">Por definir</option>
+                  <option value="Numerário">Numerário</option>
+                  <option value="MBWay">MBWay</option>
+                  <option value="Multibanco">Multibanco</option>
+                </select>
+              </label>
+              {editField('Responsável', 'responsavel')}
+              <div className="toda">{editField('Morada', 'morada')}</div>
+              <label className="toda">
+                <span>Números das fotografias, um por linha</span>
+                <textarea value={editForm.fotografias ?? ''} rows={6} onChange={e => setEditForm(s => ({ ...s, fotografias: e.target.value }))} className="pv-campo" />
+              </label>
+              <label className="toda">
+                <span>Mensagem</span>
+                <textarea value={editForm.mensagem} rows={3} onChange={e => setEditForm(s => ({ ...s, mensagem: e.target.value }))} className="pv-campo" />
+              </label>
+            </div>
+            <p className="pv-nota">Total recalculado ao guardar: <b>{eur(qEdit * PRECO_FOTO + calcularPortes(String(editForm.formato), qEdit))}</b></p>
+            <div className="pv-bts">
+              <button type="button" onClick={() => guardarEdicao(p)} disabled={editSaving} className="pv-bt ouro">{editSaving ? 'A guardar…' : 'Guardar'}</button>
+              <button type="button" onClick={() => setEditandoId(null)} className="pv-bt">Cancelar</button>
+            </div>
           </div>
-        )}
+        ) : (
+          <div className="gc-detalhe">
+            <dl className="gc-info">
+              <Info k="Email" v={p.email} />
+              <Info k="Telefone" v={p.telefone} />
+              <Info k="Noivos" v={p.noivos} />
+              <Info k="Data do casamento" v={p.data_casamento} />
+              <Info k="Subtotal e portes" v={`${eur(p.subtotal)} + ${p.portes > 0 ? eur(p.portes) : 'portes grátis'}`} />
+              <Info k="Recebido em" v={fmtDate(p.created_at)} />
+              <Info k="Responsável" v={p.responsavel} />
+              <Info k="Pagamento" v={p.metodo_pagamento && p.metodo_pagamento + (p.metodo_pagamento === 'MBWay' && p.mbway_conta ? ` · ${p.mbway_conta}` : '')} />
+              <Info k="Morada" v={p.morada} larga />
+              <Info k="Números das fotografias" v={fotos.join(', ')} larga />
+              <Info k="Mensagem" v={p.mensagem} larga />
+            </dl>
+
+            {/* Envio das fotos (digital) ou preparação da impressão (papel) */}
+            <div className="pv-bts">
+              {p.formato === 'digital'
+                ? p.fotos_enviadas_em ? <span className="pv-tag bom">Fotos enviadas a {fmtDate(p.fotos_enviadas_em)}</span>
+                  : p.envio_erro ? <span className="pv-tag mau">Não enviado: {p.envio_erro}</span>
+                    : naFila ? <span className="pv-tag ouro">Envio em espera</span> : null
+                : p.impressao_preparada_em ? <span className="pv-tag bom">Pasta criada a {fmtDate(p.impressao_preparada_em)}</span>
+                  : <span className="pv-tag ouro">Impressão por preparar</span>}
+              {p.confirmacao_pedida_em && <span className="pv-tag bom">Confirmação pedida a {fmtDate(p.confirmacao_pedida_em)}</span>}
+            </div>
+
+            <div className="pv-bts">
+              <button type="button" onClick={() => iniciarEdicao(p)} className="pv-bt">Editar</button>
+              {p.comprovativo_url && <a href={p.comprovativo_url} target="_blank" rel="noopener noreferrer" className="pv-bt">Ver comprovativo</a>}
+              <button type="button" onClick={() => enviarTicket(p)} disabled={enviandoTicket === p.id} title="Reenviar o ticket por email ao cliente" className="pv-bt">
+                {enviandoTicket === p.id ? 'A enviar…' : 'Enviar ticket ao cliente'}
+              </button>
+              {p.formato === 'digital' && (
+                <button type="button" onClick={() => reenviarFotos(p)} disabled={reenviandoId === p.id} title="O robô envia as fotos ao cliente na próxima passagem" className="pv-bt">
+                  {reenviandoId === p.id ? 'A marcar…' : p.fotos_enviadas_em ? 'Enviar fotos de novo' : 'Enviar fotos'}
+                </button>
+              )}
+              {p.formato === 'papel' && (
+                <button type="button" onClick={() => fazerPasta(p)} disabled={fazendoPastaId === p.id} title="O robô cria a subpasta Impressão na próxima passagem (usar depois de corrigir fotos em falta)" className="pv-bt">
+                  {fazendoPastaId === p.id ? 'A pedir…' : p.impressao_preparada_em ? 'Refazer pasta' : 'Fazer pasta'}
+                </button>
+              )}
+              {wa && <a href={waCom(msgNumeracao(p, fotos))} target="_blank" rel="noopener noreferrer" title={`Avisar ${p.telefone} de que os números das fotos não batem certo`} className="pv-bt wa"><Whats />Corrigir números</a>}
+              {wa && <a href={waCom(msgConfirmacao(p, fotos))} target="_blank" rel="noopener noreferrer" onClick={() => marcarConfirmacao(p)} title="Pedir ao cliente que confirme se recebeu as fotografias e a morada" className="pv-bt wa"><Whats />Confirmar fotos</a>}
+            </div>
+
+            {p.formato === 'papel' && wa && (
+              <div className="pv-bts gc-ctt">
+                <input value={registoCtt[p.id] ?? ''} onChange={e => setRegistoCtt(s => ({ ...s, [p.id]: e.target.value }))} placeholder="N.º de registo CTT" aria-label="Número de registo CTT" className="pv-campo" />
+                <a href={waCom(msgLevantamentoCtt(p, registoCtt[p.id] ?? ''))} target="_blank" rel="noopener noreferrer" title="Avisar o cliente que as fotos estão para levantar nos CTT" className="pv-bt wa"><Whats />Levantar nos CTT</a>
+                <a href={waCom(msgDevolvidaMorada(p, registoCtt[p.id] ?? ''))} target="_blank" rel="noopener noreferrer" title="Avisar o cliente que as fotos foram devolvidas por morada incompleta" className="pv-bt wa"><Whats />Devolvida, morada incompleta</a>
+              </div>
+            )}
+            {ticketMsg?.id === p.id && <p className={`pv-nota ${ticketMsg.ok ? 'bom' : 'mau'}`} role="status">{ticketMsg.txt}</p>}
+          </div>
+        ))}
       </div>
     )
   }
 
+  const comErro = pedidos.filter(temErro).length
+
   return (
-    <div>
-      <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-        <p className="text-[11px] tracking-[0.3em] uppercase font-bold" style={{ color: GOLD }}>
-          Pedidos de Fotos {!loading && <span className="text-white/35">· {pedidos.length}</span>}
-        </p>
-        <div className="flex items-center gap-3">
-          {/* Interruptor do envio automático */}
-          {autoAtivo !== null && (
-            <button onClick={toggleAuto} disabled={autoSaving}
-              title="Liga/desliga o envio automático das fotografias digitais"
-              className={`flex items-center gap-2 text-[10px] tracking-widest uppercase px-3 py-1.5 rounded-full border transition-all disabled:opacity-50 ${autoAtivo ? 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10' : 'border-white/15 text-white/45 bg-white/[0.03]'}`}>
-              <span className={`w-2 h-2 rounded-full ${autoAtivo ? 'bg-emerald-400' : 'bg-white/30'}`} />
-              {autoSaving ? '...' : `Envio automático: ${autoAtivo ? 'Ligado' : 'Desligado'}`}
-            </button>
-          )}
-          <button onClick={load} className="text-[11px] tracking-widest uppercase text-white/45 hover:text-[#c8a866] transition-colors">↻ Atualizar</button>
+    <>
+      <div className="cv-tiles">
+        {([
+          ['Encomendas', pedidos.length],
+          ['Por entregar', pedidos.filter(p => !entregue(p)).length],
+          ['Envios com erro', comErro],
+          ['Valor das encomendas', eur(pedidos.reduce((s, p) => s + Number(p.total || 0), 0))],
+        ] as [string, string | number][]).map(([l, v], i) => (
+          <div key={l} className="cv-panel cv-tile">
+            <p className="cv-tl">{l}</p>
+            <p className={`pv-v${i === 2 && comErro ? ' mau' : ''}`}>{loading ? '…' : v}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="cv-panel gc-barra">
+        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Procurar noivos, cliente, email, pedido ou n.º da foto" aria-label="Procurar" className="pv-campo" />
+        <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Ordenar" className="pv-campo">
+          <option value="casamento">Casamento, próximos primeiro</option>
+          <option value="casamento_desc">Casamento, mais recentes primeiro</option>
+          <option value="nome">Noivos, de A a Z</option>
+          <option value="recente">Pedido mais recente</option>
+        </select>
+        <button type="button" onClick={load} className="cv-btn">Atualizar</button>
+        <div className="gc-chips">
+          <div>
+            <span>Origem</span>
+            {([['todas', 'Todas'], ['adquirir', 'Aquisições por link'], ['ticket', 'Tickets']] as const).map(([id, l]) => (
+              <button key={id} type="button" onClick={() => setOrigemFiltro(id)} aria-pressed={origemFiltro === id} className={`cv-chip${origemFiltro === id ? ' on' : ''}`}>{l}<b>{origemCounts[id]}</b></button>
+            ))}
+          </div>
+          <div>
+            <span>Formato</span>
+            {([['todas', 'Todos'], ['digital', 'Digital'], ['papel', 'Papel']] as const).map(([id, l]) => (
+              <button key={id} type="button" onClick={() => setFormato(id)} aria-pressed={formato === id} className={`cv-chip${formato === id ? ' on' : ''}`}>{l}<b>{fmtCounts[id]}</b></button>
+            ))}
+          </div>
         </div>
       </div>
 
       {filtroEvento && (
-        <div className="flex items-center justify-between gap-3 mb-3 px-4 py-2.5 rounded-xl border border-[#c8a866]/30 bg-[#c8a866]/[0.06] text-[12px] text-white/70">
-          <span>A mostrar só as {filtroEvento.pedidos.size} encomenda(s) de <strong className="text-[#c8a866]">{filtroEvento.casamento || 'este casamento'}</strong></span>
-          <button onClick={limparFiltroEvento} className="text-[11px] tracking-widest uppercase text-white/45 hover:text-[#c8a866] transition-colors">Ver todas ✕</button>
+        <div className="cv-panel gc-filtro">
+          <span>{filtroEvento.pedidos.size === 1 ? 'A mostrar só 1 encomenda' : `A mostrar só ${filtroEvento.pedidos.size} encomendas`} de <b>{filtroEvento.casamento || 'este casamento'}</b></span>
+          <button type="button" onClick={limparFiltroEvento} className="pv-bt">Ver todas</button>
         </div>
       )}
 
-      {/* Pesquisa + ordenação */}
-      <div className="flex items-center gap-2 mb-3 flex-wrap">
-        <div className="relative flex-1 min-w-[220px]">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30 text-[13px]">⌕</span>
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Pesquisar por noivos, cliente, email, referência, pedido, n.º da foto…" className={inputCls + ' w-full pl-9'} />
-          {search && <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-white/30 hover:text-white text-[14px]">✕</button>}
-        </div>
-        <select value={sort} onChange={e => setSort(e.target.value)} className={inputCls + ' [color-scheme:dark] cursor-pointer'}>
-          <option value="casamento">Casamento · próximos</option>
-          <option value="casamento_desc">Casamento · mais recentes</option>
-          <option value="nome">Noivos (A–Z)</option>
-          <option value="recente">Pedido mais recente</option>
-        </select>
-      </div>
-
-      {/* Filtro por origem (aquisições via link vs tickets) */}
-      <div className="flex items-center gap-2 mb-2.5 flex-wrap">
-        <span className="text-[10px] tracking-[0.2em] uppercase text-white/30 mr-1">Origem</span>
-        <OrigemBtn id="todas" label="Todas" n={origemCounts.todas} />
-        <OrigemBtn id="adquirir" label="Aquisições (link)" n={origemCounts.adquirir} />
-        <OrigemBtn id="ticket" label="Tickets" n={origemCounts.ticket} />
-      </div>
-
-      {/* Filtro por formato */}
-      <div className="flex items-center gap-2 mb-5 flex-wrap">
-        <span className="text-[10px] tracking-[0.2em] uppercase text-white/30 mr-1">Formato</span>
-        <FmtBtn id="todas" label="Ver todas" n={fmtCounts.todas} />
-        <FmtBtn id="digital" label="Só digital" n={fmtCounts.digital} />
-        <FmtBtn id="papel" label="Só papel" n={fmtCounts.papel} />
+      <div className="gc-tit">
+        <h2 className="cv-h2">Casamentos{!loading && <small>{grupos.length}</small>}</h2>
+        {autoAtivo !== null && (
+          <button type="button" role="switch" aria-checked={autoAtivo} onClick={toggleAuto} disabled={autoSaving} title="Liga ou desliga o envio automático das fotografias digitais" className="gc-auto">
+            Envio automático {autoAtivo ? 'ligado' : 'desligado'}<i />
+          </button>
+        )}
       </div>
 
       {loading ? (
-        <p className="text-[13px] text-white/35">A carregar…</p>
+        <p className="cv-panel cv-vazio">A carregar…</p>
       ) : pageGrupos.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/[0.1] py-14 text-center">
-          <p className="text-[13px] text-white/35">{pedidos.length === 0 ? 'Ainda não há pedidos de fotografias.' : 'Sem casamentos nesta vista.'}</p>
-        </div>
+        <p className="cv-panel cv-vazio">{pedidos.length === 0 ? 'Ainda não há pedidos de fotografias.' : 'Sem casamentos nesta vista.'}</p>
       ) : (
-        <div className="space-y-3">
+        <div className="gc-lista">
           {pageGrupos.map(g => {
             // Vindo da ficha ("Ver encomendas"), os grupos aparecem já abertos
             const gOpen = gruposAbertos.has(g.key) !== !!filtroEvento
@@ -830,133 +725,99 @@ export default function PedidosFotos() {
             // estiverem enviadas para o mesmo).
             const enviadoNomes = new Set(g.itens.map(p => p.enviado_para_nome || ''))
             const enviadoNome = (enviadoNomes.size === 1 && !enviadoNomes.has('')) ? g.itens[0].enviado_para_nome : null
-            // Tudo entregue: digitais com fotos enviadas ao cliente, ou estado "Entregue".
-            const tudoEnviado = g.itens.length > 0 && g.itens.every(p => !!p.fotos_enviadas_em || p.estado === 'Entregue')
+            const tudoEnviado = g.itens.length > 0 && g.itens.every(entregue)
+            const fmt = enviarFmt[g.key] ?? 'todas', sel = enviarSel[g.key] ?? []
+            const nEnviar = g.itens.filter(p => (fmt === 'todas' || (p.formato || '').toLowerCase() === fmt) && !naoEnviar.has(p.id)).length
             return (
-              <div key={g.key} className={`rounded-2xl border overflow-hidden ${tudoEnviado ? 'border-emerald-500/40' : 'border-white/[0.07]'}`} style={{ background: tudoEnviado ? 'rgba(16,185,129,0.07)' : 'rgba(255,255,255,0.015)' }}>
-                {/* Cabeçalho do casamento */}
-                <div className="w-full flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-white/[0.025] transition-colors">
-                  <button onClick={() => toggleGrupo(g.key)} className="flex items-center gap-2.5 min-w-0 text-left flex-1">
-                    <span className="text-white/30 text-[12px] w-3 shrink-0">{gOpen ? '▾' : '▸'}</span>
-                    <span className="min-w-0">
-                      <span className="text-[15px] font-light text-white/95" style={{ fontFamily: 'Georgia, serif' }}>
-                        {g.noivos ? <>Casamento <span className="italic" style={{ color: GOLD }}>{capNoivos(g.noivos)}</span></> : <span className="text-white/55">Sem casamento definido</span>}
-                      </span>
-                      <span className="ml-2 text-[9px] px-1.5 py-0.5 rounded-full border tracking-widest uppercase font-bold align-middle"
-                        style={g.origem === 'ticket'
-                          ? { background: 'rgba(147,112,219,0.12)', borderColor: 'rgba(147,112,219,0.3)', color: '#c4b5fd' }
-                          : { background: 'rgba(200,168,102,0.12)', borderColor: 'rgba(200,168,102,0.3)', color: '#e6c680' }}>
-                        {g.origem === 'ticket' ? 'Tickets' : 'Aquisições'}
-                      </span>
-                      {g.data && <span className="text-[13px] text-white/55"> · {fmtDataCasamento(g.data)}</span>}
-                      <span className="block text-[11px] text-white/40 mt-0.5">
-                        {g.itens.length} encomenda(s) · {eur(totalGrupo)}{nDigital ? ` · ${nDigital} digital` : ''}{nPapel ? ` · ${nPapel} papel` : ''}
-                        {enviadoNome && <span className="text-emerald-300/80"> · ✓ Enviado a {enviadoNome}</span>}
-                        {tudoEnviado && <span className="text-emerald-300/90"> · ✓ Tudo enviado</span>}
-                      </span>
+              <section key={g.key} className={`cv-panel gc-grupo${tudoEnviado ? ' feito' : ''}`}>
+                <div className="gc-cab">
+                  <button type="button" onClick={() => toggleGrupo(g.key)} aria-expanded={gOpen} className="gc-abrir">
+                    <i />
+                    <span>
+                      <b>{g.noivos ? capNoivos(g.noivos) : 'Sem casamento definido'}</b>
+                      <span className={`pv-tag${g.origem === 'ticket' ? '' : ' ouro'}`}>{g.origem === 'ticket' ? 'Tickets' : 'Aquisições'}</span>
+                      <small>
+                        {g.data && `${fmtDataCasamento(g.data)} · `}{g.itens.length} {g.itens.length === 1 ? 'encomenda' : 'encomendas'} · {eur(totalGrupo)}{nDigital ? ` · ${nDigital} digital` : ''}{nPapel ? ` · ${nPapel} papel` : ''}
+                        {enviadoNome && ` · Enviado a ${enviadoNome}`}
+                        {tudoEnviado && <span className="bom"> · Tudo entregue</span>}
+                      </small>
                     </span>
                   </button>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {/* Enviar a um ou vários fotógrafos (com escolha do formato) */}
-                    <div className="relative">
-                      <button
-                        onClick={() => {
-                          if (enviarOpen === g.key) { setEnviarOpen(null); return }
-                          setEnviarSel(s => s[g.key] ? s : ({ ...s, [g.key]: (g.itens[0]?.enviado_para_ids ?? (g.itens[0]?.enviado_para_id ? [g.itens[0].enviado_para_id] : [])) }))
-                          setEnviarOpen(g.key)
-                        }}
-                        title="Enviar estas encomendas a um ou vários fotógrafos"
-                        className="text-[10px] px-2.5 py-1.5 rounded-lg border border-gold/35 text-gold hover:bg-gold/10 tracking-wide uppercase transition-all flex items-center gap-1">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                        {(enviarSel[g.key]?.length ?? 0) > 0 ? `Enviar · ${enviarSel[g.key].length}` : 'Enviar a…'}
-                      </button>
-                      {enviarOpen === g.key && (
-                        <div className="absolute right-0 top-full mt-1.5 z-30 w-64 rounded-xl border border-white/12 bg-[#0e0c08] p-3 shadow-2xl" onClick={ev => ev.stopPropagation()}>
-                          <p className="text-[9px] tracking-[0.2em] uppercase text-white/35 mb-1.5">Formato</p>
-                          <div className="flex gap-1 mb-3">
-                            {(['todas', 'digital', 'papel'] as const).map(fm => (
-                              <button key={fm} onClick={() => setEnviarFmt(s => ({ ...s, [g.key]: fm }))}
-                                className={`flex-1 text-[10px] px-2 py-1 rounded-md border transition-all ${(enviarFmt[g.key] ?? 'todas') === fm ? 'border-gold/60 bg-gold/10 text-gold' : 'border-white/10 text-white/50 hover:border-white/25'}`}>
-                                {fm === 'todas' ? 'Todas' : fm === 'digital' ? 'Digital' : 'Papel'}
-                              </button>
-                            ))}
-                          </div>
-                          <p className="text-[9px] tracking-[0.2em] uppercase text-white/35 mb-1.5">Fotógrafos que veem</p>
-                          <div className="max-h-40 overflow-y-auto flex flex-col gap-1 mb-3">
-                            {fotografos.length === 0 && <p className="text-[11px] text-white/30 italic">Sem fotógrafos.</p>}
-                            {fotografos.map(f => {
-                              const sel = (enviarSel[g.key] ?? []).includes(f.id)
-                              return (
-                                <button key={f.id} onClick={() => setEnviarSel(s => { const cur = s[g.key] ?? []; return { ...s, [g.key]: sel ? cur.filter(x => x !== f.id) : [...cur, f.id] } })}
-                                  className={`flex items-center gap-2 text-[11px] px-2 py-1.5 rounded-md border text-left transition-all ${sel ? 'border-gold/50 bg-gold/10 text-gold' : 'border-white/8 text-white/60 hover:border-white/20'}`}>
-                                  <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center text-[9px] shrink-0 ${sel ? 'border-gold bg-gold/20 text-gold' : 'border-white/25 text-transparent'}`}>✓</span>
-                                  <span className="truncate">{f.nome}</span>
-                                </button>
-                              )
-                            })}
-                          </div>
-                          {(() => {
-                            const fmt = enviarFmt[g.key] ?? 'todas'
-                            const n = g.itens.filter(p => (fmt === 'todas' ? true : (p.formato || '').toLowerCase() === fmt) && !naoEnviar.has(p.id)).length
-                            return <p className="text-[10px] text-white/40 mb-2 text-center">{n} encomenda(s) serão enviadas{naoEnviar.size > 0 ? ' · algumas excluídas' : ''}</p>
-                          })()}
-                          <button onClick={() => enviarGrupo(g)} disabled={saving === 'env:' + g.key || (enviarSel[g.key]?.length ?? 0) === 0}
-                            className="w-full text-[10px] px-2.5 py-2 rounded-lg border border-gold/40 bg-gold/5 text-gold hover:bg-gold/15 tracking-widest uppercase transition-all disabled:opacity-40">
-                            {saving === 'env:' + g.key ? 'A enviar…' : 'Confirmar Envio'}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    <button onClick={() => apagarGrupo(g)} title="Apagar todas as encomendas deste casamento"
-                      className="text-[10px] px-2.5 py-1.5 rounded-lg border border-red-500/25 text-red-300/80 hover:bg-red-500/10 hover:text-red-300 hover:border-red-500/40 tracking-wide uppercase transition-all flex items-center gap-1">
-                      {saving === 'grp:' + g.key
-                        ? 'A apagar…'
-                        : <><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg> Apagar todas</>}
+                  {/* Enviar a um ou vários fotógrafos (com escolha do formato) */}
+                  <div className="gc-enviar">
+                    <button type="button" aria-expanded={enviarOpen === g.key} title="Enviar estas encomendas a um ou vários fotógrafos" className="pv-bt"
+                      onClick={() => {
+                        if (enviarOpen === g.key) { setEnviarOpen(null); return }
+                        setEnviarSel(s => s[g.key] ? s : ({ ...s, [g.key]: (g.itens[0]?.enviado_para_ids ?? (g.itens[0]?.enviado_para_id ? [g.itens[0].enviado_para_id] : [])) }))
+                        setEnviarOpen(g.key)
+                      }}>
+                      {sel.length > 0 ? `Enviar a ${sel.length}` : 'Enviar a…'}
                     </button>
-                    <span className="text-[12px] px-2.5 py-1 rounded-full border font-semibold" style={tudoEnviado ? { borderColor: 'rgba(16,185,129,0.45)', color: '#6ee7b7' } : { borderColor: 'rgba(200,168,102,0.3)', color: GOLD }}>{g.itens.length}</span>
+                    {enviarOpen === g.key && (
+                      <div>
+                        <div className="pv-bts">
+                          {(['todas', 'digital', 'papel'] as const).map(fm => (
+                            <button key={fm} type="button" onClick={() => setEnviarFmt(s => ({ ...s, [g.key]: fm }))} aria-pressed={fmt === fm} className={`cv-chip${fmt === fm ? ' on' : ''}`}>
+                              {fm === 'todas' ? 'Todas' : fm === 'digital' ? 'Digital' : 'Papel'}
+                            </button>
+                          ))}
+                        </div>
+                        <p>Fotógrafos que veem as encomendas</p>
+                        <div className="gc-fots">
+                          {fotografos.length === 0 && <p>Sem fotógrafos.</p>}
+                          {fotografos.map(f => (
+                            <label key={f.id}>
+                              <input type="checkbox" checked={sel.includes(f.id)}
+                                onChange={() => setEnviarSel(s => { const c = s[g.key] ?? []; return { ...s, [g.key]: c.includes(f.id) ? c.filter(x => x !== f.id) : [...c, f.id] } })} />
+                              {f.nome}
+                            </label>
+                          ))}
+                        </div>
+                        <p>{nEnviar === 1 ? 'Vai 1 encomenda' : `Vão ${nEnviar} encomendas`}{naoEnviar.size > 0 ? ', com algumas excluídas' : ''}.</p>
+                        <button type="button" onClick={() => enviarGrupo(g)} disabled={saving === 'env:' + g.key || sel.length === 0} className="pv-bt ouro">
+                          {saving === 'env:' + g.key ? 'A enviar…' : 'Confirmar envio'}
+                        </button>
+                      </div>
+                    )}
                   </div>
+                  <button type="button" onClick={() => apagarGrupo(g)} disabled={saving === 'grp:' + g.key} title="Apagar todas as encomendas deste casamento" className="pv-bt mal">
+                    <Lixo />{saving === 'grp:' + g.key ? 'A apagar…' : 'Apagar todas'}
+                  </button>
                 </div>
-
-                {/* Encomendas do casamento */}
-                {gOpen && (
-                  <div className="border-t border-white/[0.06]">
-                    {g.itens.map(p => PedidoRow(p))}
-                  </div>
-                )}
-              </div>
+                {gOpen && <div className="gc-pedidos">{g.itens.map(p => PedidoRow(p))}</div>}
+              </section>
             )
           })}
         </div>
       )}
 
-      {/* Paginação (casamentos) */}
       {!loading && grupos.length > 0 && (
-        <div className="flex items-center justify-between mt-4 flex-wrap gap-2">
-          <span className="text-[11px] text-white/35">{(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, grupos.length)} de {grupos.length} casamento(s)</span>
+        <div className="gc-pag">
+          <span>{(page - 1) * PER_PAGE + 1} a {Math.min(page * PER_PAGE, grupos.length)} de {grupos.length} {grupos.length === 1 ? 'casamento' : 'casamentos'}</span>
           {totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              <PgBtn label="‹" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} />
+            <div className="pv-bts">
+              <button type="button" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} aria-label="Página anterior" className="cv-chip">‹</button>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
-                <PgBtn key={n} label={String(n)} active={n === page} onClick={() => setPage(n)} />
+                <button key={n} type="button" onClick={() => setPage(n)} aria-current={n === page ? 'page' : undefined} className={`cv-chip${n === page ? ' on' : ''}`}>{n}</button>
               ))}
-              <PgBtn label="›" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} />
+              <button type="button" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} aria-label="Página seguinte" className="cv-chip">›</button>
             </div>
           )}
         </div>
       )}
-    </div>
+    </>
   )
 }
 
-function PgBtn({ label, onClick, active, disabled }: { label: string; onClick: () => void; active?: boolean; disabled?: boolean }) {
-  return (
-    <button onClick={onClick} disabled={disabled}
-      className={`min-w-[30px] h-8 px-2 rounded-lg text-[12px] border transition-all disabled:opacity-30 ${active ? 'bg-gold/20 border-gold/45 text-gold font-bold' : 'border-white/10 text-white/55 hover:text-gold hover:border-gold/30'}`}
-      style={active ? { color: '#c8a866', borderColor: 'rgba(200,168,102,0.45)' } : {}}>{label}</button>
-  )
+// Entregue: digitais com as fotos enviadas ao cliente, ou estado "Entregue"
+const entregue = (p: Pedido) => !!p.fotos_enviadas_em || p.estado === 'Entregue'
+const temErro = (p: Pedido) => !!p.envio_erro && p.formato === 'digital' && !entregue(p)
+
+function Lixo() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 6h16M9 6V4h6v2M18 6l-1 14H7L6 6" /></svg>
 }
 
-function Info({ k, v }: { k: string; v: any }) {
+function Info({ k, v, larga }: { k: string; v?: string | null; larga?: boolean }) {
   if (!v) return null
-  return <p className="text-white/70"><span className="text-white/40">{k}: </span>{v}</p>
+  return <div className={larga ? 'larga' : ''}><dt>{k}</dt><dd>{v}</dd></div>
 }

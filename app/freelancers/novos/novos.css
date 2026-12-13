@@ -1,0 +1,40 @@
+/* Novos freelancers: base em crm/pagina-vidro.css (.pv); aqui só o que é próprio */
+.nf form.cv-panel{margin-top:14px}
+.nf .nf-fim{margin-top:18px}
+.nf .nf-filtros{margin:14px 0}
+.nf .nf-filtros .pv-campo{flex:0 1 280px;width:auto;margin-left:auto}
+.nf .nf-estrelas{display:flex;gap:2px;margin-top:6px}
+.nf .nf-estrelas svg{width:14px;height:14px;fill:rgba(255,255,255,.14)}
+.nf .nf-estrelas .on,.nf .nf-estrelas .on svg{fill:var(--ouro)}
+.nf .nf-estrelas.grandes{margin:0;min-height:44px;align-items:center}
+.nf .nf-estrelas button{width:36px;height:40px;display:grid;place-items:center;background:none;border:0;cursor:pointer}
+.nf .nf-estrelas button svg{width:26px;height:26px}
+
+.nf .nf-grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px;align-items:start}
+.nf .nf-larga{grid-column:1/-1}
+.nf .nf-larga form.cv-panel{margin-top:0}
+.nf .nf-cartao{display:grid;gap:14px}
+.nf .nf-quem{display:flex;align-items:flex-start;gap:14px}
+.nf .nf-foto{flex-shrink:0;width:58px;height:58px;display:grid;place-items:center;border-radius:18px;font-size:19px;font-weight:600;color:var(--ouro);background:rgba(216,190,147,.1);border:1px solid var(--linha)}
+.nf .nf-quem>div{min-width:0}
+.nf .nf-quem>div:nth-child(2){flex:1}
+.nf .nf-quem h3{font-size:18px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.nf .nf-quem p{margin-top:4px;font-size:13px;line-height:1.4;color:var(--tx2)}
+.nf .nf-cantos{display:flex;gap:6px}
+.nf .nf-acoes{padding-top:14px;border-top:1px solid var(--linha)}
+.nf a.pv-tag:hover{color:var(--ouro)}
+
+.nf .nf-ficha{display:grid;gap:14px;padding-top:14px;border-top:1px solid var(--linha)}
+.nf .nf-ficha dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:0}
+.nf .nf-ficha dt{font-size:12px;color:var(--tx2)}
+.nf .nf-ficha dd{margin:4px 0 0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.nf .nf-ficha .pv-tag{overflow-wrap:anywhere}
+.nf .nf-msg{padding:14px 16px;border-radius:16px;background:rgba(216,190,147,.07)}
+.nf .nf-msg b{font-size:12.5px;font-weight:600;color:var(--ouro)}
+.nf .nf-msg p{margin-top:6px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+
+@media (max-width:640px){
+  .nf .nf-grelha{grid-template-columns:minmax(0,1fr)}
+  .nf .nf-filtros .pv-campo{flex:1 1 100%}
+  .nf .cv-top>.cv-btn{flex:1 1 40%;justify-content:center;padding:0 10px}
+}

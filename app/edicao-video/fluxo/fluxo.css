@@ -1,0 +1,100 @@
+/* Fases do vídeo em vidro: o mapa é o do /crm/follow-up (jornada.css); aqui só muda o aspeto, dentro de .fv */
+.fv .jr{
+  --bg:#12100c;--node:#17130e;--node2:#221b13;--stroke:rgba(216,190,147,.24);
+  --fg:#f3ede2;--muted:rgba(243,237,226,.62);--accent:#d8be93;--accent2:#ecdcbc;--glow:rgba(216,190,147,.28);
+  --done:#a6cfa0;--miss:#e3a090;--missbg:#3a221c;--amber:#e8c98f;
+  --f-body:'RL Montserrat',system-ui,sans-serif;--f-disp:var(--f-body);--f-mono:var(--f-body);
+  z-index:10;left:calc(2.6vw + 72px);padding:22px 2.2vw 18px 12px;gap:12px;background:none}
+
+/* topo */
+.fv .jr .top{padding:0;border:0;background:none}
+.fv .jr .voltar{display:none}
+.fv .jr .logo{font-style:normal;font-weight:600;font-size:26px;letter-spacing:-.01em}
+.fv .jr .tabs{gap:6px}
+.fv .jr .tab,.fv .jr .pill{height:36px;padding:0 15px;border-radius:18px;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;border:1px solid var(--linha);background:rgba(15,12,9,.7)}
+.fv .jr :is(.tab,.pill):hover{color:var(--ouro);border-color:rgba(216,190,147,.45)}
+.fv .jr .tab[aria-selected="true"],.fv .jr .pill[aria-current="true"]{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent;box-shadow:none}
+.fv .jr .prog{font-size:13px}
+
+/* tela */
+.fv .jr .stage{border-radius:26px;border:1px solid var(--linha);background:radial-gradient(1px 1px at 1px 1px,rgba(255,255,255,.09) 1px,transparent 0) 0 0/26px 26px,rgba(13,10,7,.86)}
+.fv .jr .w.d{stroke:rgba(216,190,147,.38)}
+.fv .jr .w.baixo{filter:none}
+.fv .jr .w.skip{filter:none}
+.fv .jr marker path{fill:#d8be93}
+.fv .jr .n{border-radius:15px;box-shadow:0 10px 24px -14px #000}
+.fv .jr .n:hover,.fv .jr .n.lit{box-shadow:0 0 22px -4px var(--glow)}
+.fv .jr .n b{font-size:13px;font-weight:600;letter-spacing:0}
+.fv .jr .n small{font-size:11.5px}
+.fv .jr .n .ic{min-width:28px;font-size:11px;border-color:var(--linha);background:rgba(0,0,0,.3);border-radius:9px}
+.fv .jr .n.p{color:#1a140c;background:linear-gradient(150deg,#f0e3c8,#d8be93);border-color:transparent;box-shadow:0 14px 34px -18px rgba(216,190,147,.7)}
+.fv .jr .n.p b{font-style:normal;font-size:15px!important;line-height:1.15;white-space:normal}
+.fv .jr .n.p small{color:rgba(26,20,12,.75)}
+.fv .jr .n.p .code,.fv .jr .n.p .ic{color:#f3ede2;background:#1a140c;border:0;border-radius:9px;font-size:11.5px}
+.fv .jr .n.done{border-color:rgba(166,207,160,.5)}
+.fv .jr .n.done .ic{border-color:transparent;background:rgba(166,207,160,.14)}
+.fv .jr .n.miss{background:var(--missbg);box-shadow:none}
+.fv .jr .n.miss .ic{color:#1a140c;background:var(--miss);border-color:transparent}
+.fv .jr .n.miss::before{box-shadow:none}
+.fv .jr .n.hot{background:#352a1a;border-color:rgba(216,190,147,.6);box-shadow:none}
+.fv .jr .n.hot small{color:rgba(243,237,226,.75)}
+.fv .jr .plus{background:#2a2117;box-shadow:none}
+.fv .jr .badges{left:auto;right:12px;bottom:-11px}
+.fv .jr .mb,.fv .jr .mb.wab{font-size:11px;font-weight:500;color:#1a140c;background:#d8be93;border:0}
+
+/* controlos */
+.fv .jr .zb{width:38px;height:38px;border-radius:13px;border-color:var(--linha);background:#17130e}
+.fv .jr .zb:hover{border-color:rgba(216,190,147,.5)}
+.fv .jr .zb.on{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+.fv .jr .missing{font-size:12.5px;font-weight:600;background:#2b1b17;border-color:rgba(227,160,144,.35)}
+.fv .jr .mini{border-color:var(--linha);border-radius:11px;background:#17130e}
+.fv .jr .mini i{background:rgba(255,255,255,.13)}
+.fv .jr .mini i.ok{background:rgba(166,207,160,.5)}
+.fv .jr .mini i.cur{background:rgba(216,190,147,.65)}
+.fv .jr .tourlbl{font-style:normal;font-weight:600}
+.fv .jr .tourlbl small{font-size:12.5px;letter-spacing:0;text-transform:none}
+.fv .jr .carregar{font-size:12.5px}
+.fv .jr .rail{padding:0;border:0;background:none}
+.fv .jr .pill .k{font-size:11.5px;border:0;padding:0;opacity:.75}
+.fv .jr .pill[aria-current="true"] .k{color:inherit}
+.fv .jr .pill.bad{color:#e3a090;border-color:rgba(227,160,144,.5)}
+
+/* painel, cartões abertos e janela */
+.fv .jr .panel{width:min(390px,100%);padding:22px;border-radius:0 25px 25px 0;background:#17130e;backdrop-filter:none;border-color:var(--linha)}
+.fv .jr .x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.07)}
+.fv .jr .ey{font-size:12.5px;letter-spacing:0;text-transform:none}
+.fv .jr :is(.panel,.mhead) h3{font-style:normal;font-size:22px;line-height:1.25}
+.fv .jr .panel .sub{font-size:13.5px;font-weight:500}
+.fv .jr .sec{margin-top:20px}
+.fv .jr :is(.who span,.row,.td,.regras div,.obj,.sim,.guiao){border-color:var(--linha);border-radius:13px;background:rgba(255,255,255,.035)}
+.fv .jr .who span{font-size:12px;font-weight:500}
+.fv .jr .who span i{font-size:12px;font-weight:600}
+.fv .jr .who span.on{border-color:rgba(216,190,147,.55);background:rgba(216,190,147,.12);box-shadow:none}
+.fv .jr .row,.fv .jr .regras div{font-size:13px}
+.fv .jr .regras em{font-size:12px;color:var(--muted)}
+.fv .jr .pop{border-color:rgba(216,190,147,.35);border-radius:16px;background:#17130e;box-shadow:0 24px 50px -18px #000;font-size:12.5px}
+.fv .jr .pop ol span,.fv .jr .pm span{font-size:11.5px;letter-spacing:0;text-transform:none}
+.fv .jr :is(.dica,.pdica){font-style:normal;font-size:14px;line-height:1.55}
+.fv .jr .chip{min-height:38px;border-color:var(--linha);background:rgba(255,255,255,.04);font-size:13px;font-weight:500}
+.fv .jr .chip[aria-pressed="true"].c1{background:rgba(166,207,160,.12)}
+.fv .jr .mail,.fv .jr .wa{color:var(--fg);background:rgba(216,190,147,.07);border:1px solid rgba(216,190,147,.22);border-radius:13px;font-size:13px;padding:10px 12px}
+.fv .jr :is(.mail,.wa):hover{border-color:rgba(216,190,147,.6)}
+.fv .jr :is(.wa,.mail) .q{font-size:12px}
+.fv .jr :is(.ver,.tag){font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none}
+.fv .jr .copiar{font-size:12px;letter-spacing:0;text-transform:none}
+.fv .jr .nota{font-size:12.5px;color:var(--muted)}
+.fv .jr .modal{z-index:9000;background:rgba(6,5,3,.78)}
+.fv .jr .mbox{border-radius:26px;border-color:rgba(216,190,147,.25);background:#17130e}
+.fv .jr .mhead,.fv .jr .mfoot{border-color:var(--linha)}
+.fv .jr .mfoot{font-size:12.5px}
+
+@media (max-width:1100px){
+  .fv .jr{left:0;top:76px;padding:8px 12px 12px;gap:10px}
+}
+@media (max-width:640px){
+  .fv .jr .logo{font-size:21px}
+  .fv .jr .prog{margin-left:auto}
+  .fv .jr .tabs{display:none} /* as fases já estão em baixo */
+  .fv .jr .panel{border-radius:22px 22px 0 0;padding:18px}
+  .fv .jr .stage{border-radius:22px}
+}

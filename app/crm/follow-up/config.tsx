@@ -14,6 +14,7 @@ export type CfgMapa = {
   voltar: { href: string; label: string }
   prazos: boolean                   // botão "Prazos" no topo
   nomeTour: string                  // "Percorrer a …"
+  titulo?: string                   // nome da página no topo, em vez do logótipo (versão em vidro)
 }
 
 export const CFG_JORNADA: CfgMapa = {
