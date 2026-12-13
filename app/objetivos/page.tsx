@@ -161,7 +161,7 @@ function Evolucao({ d }: { d: Dados }) {
   return (
     <section className="cv-panel">
       <h2>Evolução até à meta</h2>
-      <p className="pv-nota">{o.metrica === 'conversao' ? 'Pelo mês do casamento, desde janeiro.' : medida.d ? 'Valor desde janeiro até cada mês.' : 'Total somado desde janeiro.'} Tracejado: meta de {fmt(Number(o.target), u)}.{metrica?.agenda && ' Os meses à frente contam o que já está marcado.'}</p>
+      <p className="pv-nota">{['leads', 'contratos', 'conversao'].includes(o.metrica) ? 'Pelo mês do casamento, desde janeiro.' : medida.d ? 'Valor desde janeiro até cada mês.' : 'Total somado desde janeiro.'} Tracejado: meta de {fmt(Number(o.target), u)}.{metrica?.agenda && ' Os meses à frente contam o que já está marcado.'}</p>
       <div className="pv-bts ob-escolha">
         {lista.map(x => <button key={x.id} type="button" className={`cv-chip ${x.id === o.id ? 'on' : ''}`} aria-pressed={x.id === o.id} onClick={() => setId(x.id)}>{x.label}</button>)}
       </div>
@@ -202,12 +202,12 @@ function Negocio({ d }: { d: Dados }) {
         </section>
         <section className="cv-panel">
           <h2>Leads por mês</h2>
-          <p className="pv-nota">Cinza: entraram. Dourado: dessas, quantas já fecharam.</p>
-          <Barras nome="Leads por mês" inteiros dados={MES.map((l, i) => ({ l, v: g.leadsFechadas[i], antes: m.leads.n[i], dica: [['Entraram', String(m.leads.n[i])], ['Fecharam', String(g.leadsFechadas[i])]] }))} />
+          <p className="pv-nota">Pela data em que entraram. Cinza: entraram. Dourado: dessas, quantas já fecharam.</p>
+          <Barras nome="Leads por mês" inteiros dados={MES.map((l, i) => ({ l, v: g.leadsFechadas[i], antes: g.leadsEntradas[i], dica: [['Entraram', String(g.leadsEntradas[i])], ['Fecharam', String(g.leadsFechadas[i])]] }))} />
         </section>
         <section className="cv-panel">
           <h2>De onde vêm os clientes</h2>
-          <p className="pv-nota">Percentagem de leads que fecham, por origem.</p>
+          <p className="pv-nota">Percentagem de leads entradas no ano que fecharam, por origem.</p>
           {origens.length ? origens.map(([nome, o]) => (
             <Progresso key={nome} nome={nome} pct={pct(o.fechadas, o.leads)} nota={`${o.fechadas} de ${o.leads} ${o.leads === 1 ? 'lead' : 'leads'}`} />
           )) : <p className="cv-vazio">Ainda não há leads neste ano.</p>}

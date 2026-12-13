@@ -77,16 +77,16 @@ export async function medirAno(sb: any, ano: number) {
   const [contas, pag, crm, hist, alb] = await Promise.all([
     contasDoAno(sb, ano),
     sb.from('pagamentos_noivos').select('valor_liquidado, fase_pagamento, data_pagamento, data_casamento, created_at'),
-    sb.from('crm_contacts').select('status, data_entrada, data_fecho, data_casamento, como_chegou'),
+    sb.from('crm_contacts').select('status, data_entrada, data_casamento, como_chegou'),
     sb.from('video_estado_historico').select('referencia, criado_em').eq('estado', 'Entregue').order('criado_em'),
     sb.from('albuns_casamento').select('status'),
   ])
   for (const r of [pag, crm, hist, alb]) if (r.error) throw new Error(r.error.message)
   const { eventos, doAno, faturacao, lucro, fotos, receitaDe } = contas
 
-  const recebido = doze(), casamentos = doze(), valorCasamentos = doze(), leads = doze(), leadsFechadas = doze(), contratos = doze(), videos = doze()
-  // Conversão: leads com casamento neste ano, seja quando for que entraram
-  const paraOAno = doze(), paraOAnoFechadas = doze()
+  const recebido = doze(), casamentos = doze(), valorCasamentos = doze(), leadsEntradas = doze(), leadsFechadas = doze(), videos = doze()
+  // Objetivos de leads, contratos e conversão: leads com casamento neste ano, seja quando for que entraram
+  const leads = doze(), contratos = doze()
   const fases: Record<string, number> = {}
   for (const p of pag.data as Linha[]) {
     const m = mesDe(p.data_pagamento ?? p.created_at, ano)
@@ -105,16 +105,14 @@ export async function medirAno(sb: any, ano: number) {
   for (const l of crm.data as Linha[]) {
     const fechou = l.status === 'Fechou', m = mesDe(l.data_entrada, ano)
     if (m >= 0) {
-      leads[m]++
+      leadsEntradas[m]++
       if (fechou) leadsFechadas[m]++
       const o = origens[origem(l.como_chegou)] ??= { leads: 0, fechadas: 0 }
       o.leads++
       if (fechou) o.fechadas++
     }
     const c = mesDe(l.data_casamento, ano)
-    if (c >= 0) { paraOAno[c]++; if (fechou) paraOAnoFechadas[c]++ }
-    const f = fechou ? mesDe(l.data_fecho ?? l.data_entrada, ano) : -1
-    if (f >= 0) contratos[f]++
+    if (c >= 0) { leads[c]++; if (fechou) contratos[c]++ }
   }
   // Vídeos dos eventos do ano já entregues, no mês da entrega (sem registo da data, no mês do evento)
   const entregueEm = new Map<string, string>()
@@ -129,7 +127,7 @@ export async function medirAno(sb: any, ano: number) {
   const medidas: Record<string, Medida> = {
     faturacao: { n: faturacao }, lucro: { n: lucro }, recebido: { n: recebido }, fotos: { n: fotos },
     casamentos: { n: casamentos }, valor_medio: { n: valorCasamentos, d: casamentos },
-    leads: { n: leads }, contratos: { n: contratos }, conversao: { n: paraOAnoFechadas.map(x => x * 100), d: paraOAno },
+    leads: { n: leads }, contratos: { n: contratos }, conversao: { n: contratos.map(x => x * 100), d: leads },
     videos: { n: videos },
   }
 
@@ -142,7 +140,7 @@ export async function medirAno(sb: any, ano: number) {
   return {
     medidas,
     negocio: {
-      fases, origens, anos, leadsFechadas,
+      fases, origens, anos, leadsEntradas, leadsFechadas,
       videos: { feitos: entregues.length, total: comVideo.length },
       albuns: { feitos: (alb.data as Linha[]).filter(a => a.status === 'ENTREGUE').length, total: alb.data.length },
     },
