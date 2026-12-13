@@ -1,12 +1,14 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 
 type Step = 'idle' | 'form' | 'creating' | 'done'
 type TipoPortal = 'casamento' | 'batizado'
 
-export default function NovoPortalMediaButton() {
+// Com className/children o botão fica com o aspeto de quem o usa (página inicial)
+export default function NovoPortalMediaButton({ className, children }: { className?: string; children?: ReactNode } = {}) {
   const [step, setStep]           = useState<Step>('idle')
   const [ref, setRef]             = useState('')
   const [nome, setNome]           = useState('')
@@ -63,10 +65,10 @@ export default function NovoPortalMediaButton() {
       {/* Botão */}
       <button
         onClick={() => setStep('form')}
-        className="inline-flex items-center gap-2 rounded-full bg-[#2e6cf6] hover:bg-[#3d79ff] px-6 py-3 text-[13.5px] font-medium text-white transition-colors"
-        style={{ boxShadow: '0 10px 30px -10px rgba(46,108,246,0.7)' }}
+        className={className ?? 'inline-flex items-center gap-2 rounded-full bg-[#2e6cf6] hover:bg-[#3d79ff] px-6 py-3 text-[13.5px] font-medium text-white transition-colors'}
+        style={className ? undefined : { boxShadow: '0 10px 30px -10px rgba(46,108,246,0.7)' }}
       >
-        <span aria-hidden>+</span> Novo portal
+        {children ?? <><span aria-hidden>+</span> Novo portal</>}
       </button>
 
       {/* Modal */}

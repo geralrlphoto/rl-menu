@@ -83,6 +83,11 @@ export default function OrcamentosPage() {
         o.estado === 'Pendente' && isExpired(o) ? { ...o, estado: 'Expirado' as Estado } : o
       ))
       setHydrated(true)
+      // Botão "Novo orçamento" da página inicial: abre logo o formulário
+      if (new URLSearchParams(window.location.search).get('novo') === '1') {
+        setShowForm(true)
+        window.history.replaceState(null, '', window.location.pathname)
+      }
     })()
   }, [])
 

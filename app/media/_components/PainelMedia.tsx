@@ -1,143 +1,175 @@
 import Link from 'next/link'
-import { chaveDia, TIPOS, type EventoMedia } from '@/app/media/_lib/eventos'
+import { chaveDia, lerData, TIPOS, type EventoMedia } from '@/app/media/_lib/eventos'
+import AcoesRapidas, { BotaoMovimento } from './AcoesRapidas'
+import FunilLeads from './FunilLeads'
+import { Icone, SETA } from './Icone'
 import '@/app/media/media-vidro.css'
 
 // Desenho da página inicial da RL PROD. Os dados chegam prontos de app/media/page.tsx.
 
-export type Tarefa = { cor: string; etiqueta: string; titulo: string; detalhe: string; href: string; peso: number }
-type Numero = { valor: string; titulo: string; sub: string; href: string }
-type Area = { id: string; name: string; href: string }
-
-// Por página: o que se faz lá e o desenho do ícone
-const AREA: Record<string, [descricao: string, icone: string]> = {
-  '/media/crm':               ['Leads e propostas',      'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
-  '/media/recursos-humanos':  ['Gestão de pessoas',      'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-2a5 5 0 015-5h4a5 5 0 015 5v2M16 3.2a4 4 0 010 7.6M22 21v-2a5 5 0 00-3.5-4.8'],
-  '/media/financas':          ['Pagamentos e receitas',  'M4 20h16M7 16v-5M12 16V5M17 16v-8'],
-  '/media/portal-cliente':    ['Portais dos clientes',   'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z'],
-  '/media/equipa':            ['Vídeo, foto e edição',   'M3 7a2 2 0 012-2h9a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM16 10l5-3v10l-5-3'],
-  '/media/proposta-criativa': ['A ideia para a marca',   'M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9V15h7v-1.1A6 6 0 0012 3z'],
-  '/media/orcamentos':        ['Valores por projeto',    'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6'],
-  '/media/ficha-cliente':     ['Dados de cada cliente',  'M4 5h16v14H4zM9 12a2 2 0 100-4 2 2 0 000 4zM6.5 16a2.6 2.6 0 015 0M14.5 10H17M14.5 14H17'],
+export type LeadPainel = {
+  id: string; nome: string | null; empresa: string | null; estado: string; email: string | null; telefone: string | null
+  website: string | null; instagram: string | null; ramo: string | null; reuniao_data: string | null; reuniao_hora: string | null
+  created_at: string; updated_at: string | null
 }
-
-function Icone({ d, t = 20 }: { d: string; t?: number }) {
-  return (
-    <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={d} />
-    </svg>
-  )
+export type Projeto = {
+  ref: string; nome: string; fase: string | null; feitas: number; total: number
+  valor: number; pago: number; enviado: boolean; filmagem: string | null; entrega: string | null
 }
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-const SETA = 'M5 12h14M13 6l6 6-6 6'
+type Ligacao = { nome: string; href: string }
+
+const GRUPOS: { titulo: string; itens: Ligacao[] }[] = [
+  { titulo: 'Vender', itens: [
+    { nome: 'CRM', href: '/media/crm' },
+    { nome: 'Agente de prospeção', href: '/media/crm/agente' },
+    { nome: 'Proposta criativa', href: '/media/proposta-criativa' },
+    { nome: 'Orçamentos', href: '/media/orcamentos' },
+  ] },
+  { titulo: 'Produzir', itens: [
+    { nome: 'Projetos', href: '/media/portal-cliente' },
+    { nome: 'Calendário', href: '/media/calendario' },
+    { nome: 'Ficha de cliente', href: '/media/ficha-cliente' },
+  ] },
+  { titulo: 'Gerir', itens: [
+    { nome: 'Finanças', href: '/media/financas' },
+    { nome: 'Equipa', href: '/media/equipa' },
+    { nome: 'Recursos humanos', href: '/media/recursos-humanos' },
+  ] },
+]
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+const euros = (n: number) => `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} €`
 const cor = (c: string) => ({ '--c': c }) as React.CSSProperties
+const diaMes = (d: Date) => `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`
+const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
-export default function PainelMedia({ numeros, tarefas, eventos, hoje, areas }: {
-  numeros: Numero[]; tarefas: Tarefa[]; eventos: EventoMedia[]; hoje: Date; areas: Area[]
+export default function PainelMedia({ hoje, leads, projetos, eventos, dinheiro, extras }: {
+  hoje: Date; leads: LeadPainel[]; projetos: Projeto[]; eventos: EventoMedia[]
+  dinheiro: { porReceber: number; recebido: number; gasto: number; atrasos: { nome: string; descricao: string; valor: number }[] }
+  extras: Ligacao[]
 }) {
-  const porDia = new Map<string, EventoMedia[]>()
-  for (const e of eventos) porDia.set(e.dia, [...(porDia.get(e.dia) ?? []), e])
+  const hora = Number(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', hour12: false }))
+  const saudacao = hora >= 5 && hora < 12 ? 'Bom dia' : hora >= 12 && hora < 20 ? 'Boa tarde' : 'Boa noite'
+  const novas = leads.filter(l => l.estado === 'Novo').length
+  const mes = MESES[hoje.getMonth()]
 
-  // 30 dias a contar de hoje, em semanas completas (segunda a domingo)
-  const antes = (hoje.getDay() + 6) % 7
-  const dias = Array.from({ length: Math.ceil((antes + 30) / 7) * 7 }, (_, i) => {
-    const n = i - antes
-    return { n, d: new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + n) }
-  })
-  const limite = chaveDia(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 29))
-  const aSeguir = eventos.filter(e => e.dia >= chaveDia(hoje) && e.dia <= limite)
-  const dataCurta = (dia: string) => {
-    const [, m, d] = dia.split('-').map(Number)
-    return `${d} ${MESES[m - 1]}`
-  }
+  const dia = (n: number) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + n)
+  const trinta = eventos.filter(e => e.dia >= chaveDia(hoje) && e.dia <= chaveDia(dia(29)))
+  const atraso = dinheiro.atrasos.reduce((s, a) => s + a.valor, 0)
 
   return (
     <main className="rlp mp">
       <div className="mp-foto" aria-hidden />
       <div className="mp-dentro">
 
-        <section className="mp-abre">
-          <h1 className="rlp-t">Photography &amp; Video <span>for brands</span></h1>
-          <p>Leads, propostas, projetos e finanças da RL Prod num só lugar.</p>
-          <div className="mp-acoes">
-            <Link href="/media/crm" className="mp-btn cheio">Abrir o CRM <Icone d={SETA} t={17} /></Link>
-            <Link href="/media/crm/nova-lead?interno=1" className="mp-btn"><Icone d="M12 5v14M5 12h14" t={17} /> Registar lead</Link>
+        <header className="mp-abre">
+          <h1 className="rlp-t">{saudacao}, Rui</h1>
+          <p>
+            {novas ? `Tens ${contar(novas, 'lead', 'leads')} por contactar` : 'Não tens leads por contactar'}
+            {` e ${contar(projetos.length, 'projeto', 'projetos')} em curso.`}
+          </p>
+        </header>
+
+        <AcoesRapidas />
+
+        <div className="mp-corpo">
+          <div className="mp-col">
+            <FunilLeads leads={leads} />
+          </div>
+
+          <div className="mp-col">
+            <section className="mp-vidro mp-painel">
+              <div className="mp-cab">
+                <h2 className="rlp-t">Dinheiro</h2>
+                <Link href="/media/financas">Finanças</Link>
+              </div>
+              <p className="mp-grande"><b className="rlp-t">{euros(dinheiro.porReceber)}</b> por receber</p>
+              <dl className="mp-contas">
+                <div><dt>Recebido em {mes}</dt><dd>{euros(dinheiro.recebido)}</dd></div>
+                <div><dt>Gasto em {mes}</dt><dd>{euros(dinheiro.gasto)}</dd></div>
+                {atraso > 0 && <div className="mal"><dt>Em atraso</dt><dd>{euros(atraso)}</dd></div>}
+              </dl>
+              {dinheiro.atrasos.map((a, i) => (
+                <Link key={i} href="/media/financas" className="mp-atraso"><b>{a.nome}</b><span>{a.descricao}, {euros(a.valor)}</span></Link>
+              ))}
+              <BotaoMovimento projetos={projetos.map(p => ({ ref: p.ref, nome: p.nome, cliente: '' }))} hoje={chaveDia(hoje)} />
+            </section>
+
+            <section className="mp-vidro mp-painel">
+              <div className="mp-cab">
+                <h2 className="rlp-t">Agenda</h2>
+                <Link href="/media/calendario">Ver o ano</Link>
+              </div>
+              <div className="mp-cal">
+                {Array.from({ length: 14 }, (_, i) => dia(i)).map((d, i) => {
+                  const evs = trinta.filter(e => e.dia === chaveDia(d))
+                  return (
+                    <div key={i} className={`mp-dia${evs.length ? ' tem' : ''}${i === 0 ? ' hoje' : ''}`} aria-current={i === 0 ? 'date' : undefined}
+                      title={evs.map(e => `${TIPOS[e.tipo].nome}: ${e.titulo}`).join('\n') || undefined}>
+                      <i>{SEMANA[d.getDay()]}</i>{d.getDate()}
+                      {evs.length > 0 && <span>{evs.slice(0, 3).map((e, j) => <u key={j} style={cor(i === 0 ? '#fff' : TIPOS[e.tipo].cor)} />)}</span>}
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="mp-seguir">
+                <p>{trinta.length ? `${contar(trinta.length, 'evento', 'eventos')} nos próximos 30 dias` : 'Nada marcado nos próximos 30 dias.'}</p>
+                {trinta.map((e, i) => (
+                  <Link key={i} href={e.href}>
+                    <time dateTime={e.dia}>{diaMes(lerData(e.dia)!)}</time>
+                    <span><b>{e.titulo}</b><small className="mp-etq" style={cor(TIPOS[e.tipo].cor)}>{TIPOS[e.tipo].nome}</small></span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section className="mp-vidro mp-painel mp-larga">
+          <div className="mp-cab">
+            <h2 className="rlp-t">Projetos em curso</h2>
+            <Link href="/media/portal-cliente">Ver todos</Link>
+          </div>
+          {projetos.length === 0 && <p className="mp-vazio">Sem projetos em curso. Uma lead validada no CRM passa a projeto.</p>}
+          <div className="mp-projetos">
+            {projetos.slice(0, 6).map(p => {
+              const f = lerData(p.filmagem), e = lerData(p.entrega)
+              const data = f && f >= hoje ? `Filmagem a ${diaMes(f)}` : e ? `Entrega a ${diaMes(e)}` : 'Por marcar'
+              return (
+                <article key={p.ref}>
+                  <h3>{p.nome}</h3>
+                  <p>{p.fase ?? (p.total ? 'Todas as fases feitas' : 'Sem fases definidas')}</p>
+                  {p.total > 0 && (
+                    <div className="mp-fases" aria-hidden>
+                      {Array.from({ length: p.total }, (_, i) => <i key={i} className={i < p.feitas ? 'feita' : i === p.feitas ? 'atual' : ''} />)}
+                    </div>
+                  )}
+                  <dl>
+                    <div><dt>Fases feitas</dt><dd>{p.feitas} de {p.total}</dd></div>
+                    <div><dt>Pago</dt><dd>{p.valor ? `${euros(p.pago)} de ${euros(p.valor)}` : 'Valor por definir'}</dd></div>
+                    <div><dt>Próxima data</dt><dd>{data}</dd></div>
+                    {!p.enviado && <div><dt>Portal</dt><dd>Por enviar ao cliente</dd></div>}
+                  </dl>
+                  <div className="mp-botoes">
+                    <Link href={`/portal-media/${p.ref}`} className="mp-mini cheio">Abrir portal</Link>
+                    <Link href={`/portal-media/${p.ref}/workflow?admin=1`} className="mp-mini">Fases</Link>
+                    <Link href={`/portal-media/${p.ref}/atendimento?admin=1`} className="mp-mini">Mensagens</Link>
+                  </div>
+                </article>
+              )
+            })}
           </div>
         </section>
 
-        <section className="mp-vidro mp-numeros" aria-label="Números do dia">
-          {numeros.map(n => (
-            <Link key={n.titulo} href={n.href}>
-              <b className="rlp-t">{n.valor}</b>
-              <strong>{n.titulo}</strong>
-              <small>{n.sub}</small>
-            </Link>
-          ))}
-        </section>
-
-        <div className="mp-grelha">
-          <section className="mp-vidro mp-painel">
-            <div className="mp-cab">
-              <h2 className="rlp-t">O que precisa de ti</h2>
-              <span>{tarefas.length === 0 ? 'Tudo em dia' : `${tarefas.length} por tratar`}</span>
-            </div>
-            {tarefas.length === 0 ? (
-              <p className="mp-vazio">Sem leads paradas, pagamentos em atraso ou trabalhos nos próximos 7 dias.</p>
-            ) : (
-              <ul className="mp-lista">
-                {tarefas.slice(0, 7).map((t, i) => (
-                  <li key={i}>
-                    <Link href={t.href}>
-                      <span className="mp-etq" style={cor(t.cor)}>{t.etiqueta}</span>
-                      <span style={{ minWidth: 0 }}><b>{t.titulo}</b><small>{t.detalhe}</small></span>
-                      <Icone d={SETA} t={17} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {tarefas.length > 7 && <Link href="/media/crm/leads" className="mp-mais">Ver mais {tarefas.length - 7} no CRM</Link>}
-          </section>
-
-          <section className="mp-vidro mp-painel">
-            <div className="mp-cab">
-              <h2 className="rlp-t">Próximos 30 dias</h2>
-              <Link href="/media/calendario">Ver o ano</Link>
-            </div>
-            <div className="mp-cal">
-              {['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(d => <i key={d}>{d}</i>)}
-              {dias.map(({ n, d }) => {
-                const evs = n >= 0 && n < 30 ? porDia.get(chaveDia(d)) ?? [] : []
-                const classe = `mp-dia${n < 0 || n >= 30 ? ' fora' : ''}${evs.length ? ' tem' : ''}${n === 0 ? ' hoje' : ''}`
-                if (!evs.length) return <div key={n} className={classe} aria-current={n === 0 ? 'date' : undefined}>{d.getDate()}</div>
-                const nomes = evs.map(e => `${TIPOS[e.tipo].nome}: ${e.titulo}`).join('\n')
-                return (
-                  <Link key={n} href={evs[0].href} className={classe} title={nomes} aria-label={`${dataCurta(evs[0].dia)}. ${nomes}`}>
-                    {d.getDate()}
-                    <span>{evs.slice(0, 3).map((e, i) => <u key={i} style={cor(n === 0 && e.tipo === 'filmagem' ? '#ffffff' : TIPOS[e.tipo].cor)} />)}</span>
-                  </Link>
-                )
-              })}
-            </div>
-            <div className="mp-seguir">
-              {aSeguir.length === 0 && <p>Nada marcado nos próximos 30 dias.</p>}
-              {aSeguir.slice(0, 4).map((e, i) => (
-                <Link key={i} href={e.href}>
-                  <time dateTime={e.dia}>{dataCurta(e.dia)}</time>
-                  <b>{e.titulo}</b>
-                  <span className="mp-etq" style={cor(TIPOS[e.tipo].cor)}>{TIPOS[e.tipo].nome}</span>
-                </Link>
+        <nav className="mp-grupos" aria-label="Todas as páginas da RL Prod">
+          {GRUPOS.map(g => (
+            <div key={g.titulo}>
+              <h2 className="rlp-t">{g.titulo}</h2>
+              {[...g.itens, ...(g.titulo === 'Gerir' ? extras : [])].map(l => (
+                <Link key={l.href} href={l.href}>{l.nome}<Icone d={SETA} t={16} /></Link>
               ))}
             </div>
-          </section>
-        </div>
-
-        <h2 className="rlp-t mp-h2">Áreas</h2>
-        <nav className="mp-areas" aria-label="Áreas da RL Prod">
-          {areas.map(a => (
-            <Link key={a.id} href={a.href}>
-              <em><Icone d={AREA[a.href]?.[1] ?? 'M4 4h16v16H4z'} /></em>
-              <span><b>{a.name}</b>{AREA[a.href] && <small>{AREA[a.href][0]}</small>}</span>
-            </Link>
           ))}
         </nav>
       </div>
