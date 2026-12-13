@@ -6,7 +6,7 @@ import MagazineViewer from './MagazineViewer'
 import EnvioAutoToggle from '@/app/components/EnvioAutoToggle'
 import MenuGrid, { type MenuItem } from './MenuGrid'
 import MenuVidro from './MenuVidro'
-import { ID_FINANCAS, ID_GERAL, CAPA_FINANCAS, CAPA_GERAL, fotoFinancas, cartaoGeral } from './menusVidro'
+import { ID_FINANCAS, ID_GERAL, ID_CLIENTES, CAPA_FINANCAS, CAPA_GERAL, CAPA_CLIENTES, fotoFinancas, cartaoGeral, cartaoCliente } from './menusVidro'
 import { CSS_BRIEFING } from '@/app/_briefing/estilo'
 import { CSS_SECAO_NOVA } from './estiloNovo'
 
@@ -207,7 +207,7 @@ export default async function SecaoPage({ params }: Props) {
   if (!section) notFound()
   // As /secao são públicas no middleware (o portal da reunião dos noivos liga a uma delas);
   // os menus internos exigem a sessão de admin
-  if (!isAdmin && [ID_GERAL, ID_FINANCAS].includes(section.id)) redirect('/login')
+  if (!isAdmin && [ID_GERAL, ID_FINANCAS, ID_CLIENTES].includes(section.id)) redirect('/login')
 
   /* ── Recolher botões extra (fixos) ─────────────────────────── */
   const extraButtons: { href: string; label: string; internal: boolean }[] = []
@@ -322,10 +322,13 @@ export default async function SecaoPage({ params }: Props) {
   const titulo = ehMenuGeral ? 'Menu geral' : (section.name ?? '')
   const grupos = new Set(itensMenu.map(i => i.group))
 
-  // Geral e Finanças já estão no design de vidro; as outras secções seguem em baixo
-  if (id === ID_FINANCAS || id === ID_GERAL) return (
-    <MenuVidro capa={id === ID_GERAL ? CAPA_GERAL : CAPA_FINANCAS}
-      itens={itensMenu.map(i => id === ID_GERAL ? cartaoGeral(i) : { ...i, foto: fotoFinancas(i.label) })}>
+  // Geral, Finanças e Clientes já estão no design de vidro; as outras secções seguem em baixo
+  if ([ID_FINANCAS, ID_GERAL, ID_CLIENTES].includes(id)) return (
+    <MenuVidro capa={id === ID_GERAL ? CAPA_GERAL : id === ID_CLIENTES ? CAPA_CLIENTES : CAPA_FINANCAS}
+      itens={id === ID_CLIENTES
+        ? allButtons.map((b, i) => cartaoCliente({ ...b, desc: '', idx: i + 1, icon: null }))
+        : itensMenu.map(i => id === ID_GERAL ? cartaoGeral(i) : { ...i, foto: fotoFinancas(i.label) })}>
+      {id === ID_CLIENTES && <EnvioAutoToggle />}
       {images && images.length > 0 && (
         <div style={{ marginBottom: '38px' }}>
           <MagazineViewer images={images} sectionId={id} isAdmin={isAdmin} />
@@ -370,13 +373,6 @@ export default async function SecaoPage({ params }: Props) {
       </section>
 
       <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '8px clamp(16px,4vw,48px) 80px' }}>
-
-        {/* ── Interruptor do envio automático (só na secção Cliente, admin) ── */}
-        {isAdmin && section.name?.toUpperCase().includes('CLIENTE') && (
-          <div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 30px' }}>
-            <EnvioAutoToggle />
-          </div>
-        )}
 
         {/* Revista de fotos (só quando há fotos) */}
         {(images && images.length > 0) && (

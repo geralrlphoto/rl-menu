@@ -1,12 +1,14 @@
-// Textos, atalhos e fotos dos menus em vidro (Geral e Finanças)
+// Textos, atalhos e fotos dos menus em vidro (Geral, Finanças e Clientes)
 import type { ItemRail } from '../../crm/RailCrm'
 import type { CapaMenu } from './MenuVidro'
 
 export const ID_GERAL = '490653af-115b-4a9b-9d88-902c1a60f9c1'
 export const ID_FINANCAS = '657aa823-19f0-4bc8-a1a1-a0a712f6d6e0'
+export const ID_CLIENTES = 'c3db95a8-67c5-4339-81c6-891af683f907'
 
 const GERAL = `/secao/${ID_GERAL}`
 const FINANCAS = `/secao/${ID_FINANCAS}`
+const CLIENTES = `/secao/${ID_CLIENTES}`
 // Fotos ligadas pelo link do Unsplash: não ocupam espaço nem egress
 const unsplash = (id: string, w = 900) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop`
 
@@ -46,6 +48,38 @@ export const CAPA_GERAL: CapaMenu = {
     ['/freelancers', 'Freelancers', 'M4 21a8 8 0 0116 0M12 12a4 4 0 100-8 4 4 0 000 8z'],
     [FINANCAS, 'Menu Finanças', EURO],
   ],
+}
+
+export const CAPA_CLIENTES: CapaMenu = {
+  nome: 'Clientes', sub: ['Gestão', 'Noivos'], ativo: CLIENTES,
+  titulo: 'Tudo o que é dos noivos, num só sítio',
+  texto: 'Fotografias, álbuns, portais e contratos.',
+  fundo: unsplash('1519741497674-611481863552', 1800), // ramo da noiva
+  rail: [
+    MENU,
+    [CLIENTES, 'Menu Clientes', QUADRO],
+    ['/edicao-fotografia', 'Departamento de Fotografia', 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z'],
+    ['/edicao-fotografia/albuns', 'Álbuns de Casamento', 'M4 5h7a1 1 0 011 1v14a1 1 0 00-1-1H4zM20 5h-7a1 1 0 00-1 1v14a1 1 0 011-1h7z'],
+    ['/portais-clientes', 'Portal do Cliente', 'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2'],
+    ['/contrato-cps', 'Dados para Contrato CPS', 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'],
+    ['/galeria-convidados', 'Fotos Convidados', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01'],
+    ['/ticket-fotos-dia', 'Ticket Fotos/Dia', 'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 7v10'],
+  ],
+}
+
+// Menu Clientes: todos na mesma área, para ficarem duas filas de três
+const CARTOES_CLIENTES: Record<string, [nome: string, desc: string, foto: string]> = {
+  '/edicao-fotografia': ['Departamento de Fotografia', 'Seleção, edição e entrega das fotos', '/fotografia/camara.webp'],
+  '/edicao-fotografia/albuns': ['Álbuns de Casamento', 'Maquetes e produção dos álbuns', '/albuns/rustic.webp'],
+  '/portais-clientes': ['Portal do Cliente', 'Os portais de todos os noivos', unsplash('1526045612212-70caf35c14df')],
+  '/contrato-cps': ['Dados para Contrato', 'Cláusulas e dados do CPS', unsplash('1450101499163-c8848c66ca85')],
+  '/galeria-convidados': ['Fotos dos Convidados', 'Galerias para quem foi à festa', unsplash('1519671482749-fd09be7ccebf')],
+  '/ticket-fotos-dia': ['Ticket Fotos do Dia', 'Tickets das fotos pedidas no dia', unsplash('1495121553079-4c61bcce1894')],
+}
+
+export function cartaoCliente<T extends { label: string; desc: string; href: string }>(item: T): T & { foto: string; group: 'cli' } {
+  const c = CARTOES_CLIENTES[item.href]
+  return c ? { ...item, group: 'cli', label: c[0], desc: c[1], foto: c[2] } : { ...item, group: 'cli', foto: '/eventos-hero-2027.webp' }
 }
 
 export function fotoFinancas(label: string) {
