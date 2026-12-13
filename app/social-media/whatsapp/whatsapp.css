@@ -1,0 +1,28 @@
+/* Respostas do WhatsApp em vidro: base em crm-vidro.css, menu-vidro.css e pagina-vidro.css */
+.wh .fn-fundo span{filter:grayscale(1) sepia(.4) brightness(1.8)} /* foto muito escura de origem */
+.wh .wh-barra{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.wh .wh-barra>.pv-bt{margin-left:auto}
+.wh .wh-barra>.pv-nota{flex-basis:100%;max-width:84ch}
+.wh .wh-barra .pv-nota b{font-weight:600;color:var(--tx)}
+.wh .wh-aviso{font-size:14px;color:var(--ouro);border-color:rgba(216,190,147,.35)}
+.wh .wh-cartao{display:flex;flex-direction:column;gap:14px;padding:20px 22px}
+.wh .wh-cartao header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.wh .wh-cartao h2{font-size:20px;font-weight:600;line-height:1.25}
+.wh .wh-dir{margin-left:auto}
+.wh .wh-data{font-size:13px;color:var(--tx2)}
+.wh .wh-dados .pv-campo{width:270px;min-height:36px;padding:6px 14px;border-radius:12px}
+.wh .wh-conversa{display:grid;gap:16px}
+.wh .wh-conversa.duas{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.wh .wh-msg{max-height:420px;overflow:auto;padding:12px 16px;border-radius:14px;font-size:14px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere;background:rgba(255,255,255,.04)}
+.wh .wh-conversa textarea.falta{border-color:rgba(227,160,144,.6)}
+.wh .wh-conversa .pv-nota{margin-top:8px}
+.wh .wh-acoes .pv-bt{min-height:42px;font-size:13px;padding:0 16px}
+.wh .wh-base{padding-top:14px;border-top:1px solid var(--linha)}
+.wh .wh-base .pv-campo{width:300px;min-height:36px;padding:6px 14px;border-radius:12px}
+@media (max-width:1100px){.wh .wh-conversa.duas{grid-template-columns:minmax(0,1fr)}.wh .wh-msg{max-height:260px}}
+@media (max-width:640px){
+  .wh .wh-cartao{padding:16px 14px}
+  .wh .wh-dir{margin-left:0}
+  .wh .wh-dados .pv-campo,.wh .wh-base .pv-campo{width:100%;min-height:42px}
+  .wh .wh-acoes .pv-bt{flex:1 1 40%}
+}

@@ -1,0 +1,15 @@
+/* Landing pages em vidro: base em crm-vidro.css, menu-vidro.css e pagina-vidro.css */
+.lp .fn-fundo span{filter:grayscale(1) sepia(.4) brightness(3)} /* foto muito escura de origem */
+.lp .lp-cartao{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+.lp .lp-ver{position:relative;display:block;overflow:hidden;aspect-ratio:16/10;border-radius:16px;background:#000;border:1px solid var(--linha);transition:.2s}
+.lp .lp-ver:hover{border-color:rgba(216,190,147,.5)}
+.lp .lp-ver iframe{position:absolute;top:0;left:0;width:1457px;height:900px;border:0;pointer-events:none;transform-origin:0 0}  /* 17 px a mais: esconde a barra de deslocar */
+.lp .lp-lado{display:flex;flex-direction:column;gap:14px;min-width:0}
+.lp .lp-lado h2{margin-bottom:6px;font-size:24px;font-weight:600;line-height:1.2}
+.lp code{padding:11px 14px;border-radius:14px;font:inherit;font-size:13.5px;overflow-wrap:anywhere;color:var(--tx2);background:rgba(255,255,255,.05)}
+.lp .lp-wa{display:flex;flex-direction:column;gap:12px;padding-top:16px;border-top:1px solid var(--linha)}
+.lp .pv-campos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lp .lp-msg{padding:14px 16px;border-radius:14px;font-size:13.5px;line-height:1.6;white-space:pre-line;color:var(--tx2);background:rgba(166,207,160,.07)}
+.lp .lp-wa .pv-bt{min-height:44px;font-size:13px}
+@media (max-width:1100px){.lp .lp-cartao{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.lp .pv-campos{grid-template-columns:minmax(0,1fr)}.lp .lp-cartao{padding:14px}.lp .lp-lado>.pv-bts .cv-btn{flex:1;justify-content:center}}

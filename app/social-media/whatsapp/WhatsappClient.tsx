@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
+import Whats from '../../crm/Whats'
 
 type Estado = 'pendente' | 'enviada' | 'arquivada'
 type Separador = Estado | 'base'
@@ -23,8 +24,6 @@ type Sugestao = {
   lead_nova: boolean
   tarefa_prazo: string | null
 }
-
-const OURO = '#C9A84C'
 
 const SEPARADORES: { id: Separador; label: string }[] = [
   { id: 'pendente', label: 'Por enviar' },
@@ -65,10 +64,6 @@ function porPreencher(texto: string): string[] {
   return [...new Set(texto.match(/\[[^\]\n]{1,60}\]/g) ?? [])]
 }
 
-const botaoPilula = 'inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold text-[14px] transition-all disabled:opacity-50'
-const botaoOuro = `${botaoPilula} bg-[#0e0e0e]/90 text-white border border-[#C9A84C]/45 hover:border-[#C9A84C]/80 shadow-[0_0_28px_-12px_rgba(201,168,76,0.6)]`
-const botaoDiscreto = `${botaoPilula} border border-white/[0.12] text-white/60 hover:text-white hover:border-white/30`
-
 export default function WhatsappClient() {
   const [sep, setSep] = useState<Separador>('pendente')
   const [lista, setLista] = useState<Sugestao[] | null>(null)
@@ -98,53 +93,35 @@ export default function WhatsappClient() {
   }, [aviso])
 
   return (
-    <section className="max-w-[1400px] mx-auto px-5 sm:px-10 lg:px-14 pt-6 pb-24">
-      <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Atendimento</p>
-      <h2 className="font-semibold text-white text-[28px] leading-tight mt-1 mb-6">Respostas aos clientes</h2>
-
-      <div className="flex flex-wrap items-center gap-2 mb-8">
-        {SEPARADORES.map(s => {
-          const ativo = sep === s.id
-          return (
-            <button
-              key={s.id}
-              onClick={() => setSep(s.id)}
-              className="rounded-full border px-4 py-2 text-[14px] font-semibold transition-colors"
-              style={ativo
-                ? { color: '#0b0b0b', background: OURO, borderColor: OURO }
-                : { color: 'rgba(255,255,255,0.65)', background: 'rgba(201,168,76,0.06)', borderColor: 'rgba(201,168,76,0.25)' }}
-            >
-              {s.label}
-              {s.id === 'pendente' && ativo && lista && lista.length > 0 && <span className="ml-2 opacity-70">{lista.length}</span>}
+    <div className="pv-pilha">
+      <div className="cv-panel wh-barra">
+        <div className="pv-bts">
+          {SEPARADORES.map(s => (
+            <button key={s.id} type="button" onClick={() => setSep(s.id)} aria-pressed={sep === s.id} className={`cv-chip${sep === s.id ? ' on' : ''}`}>
+              {s.label}{s.id === 'pendente' && sep === s.id && lista && lista.length > 0 && <b>{lista.length}</b>}
             </button>
-          )
-        })}
-        <button onClick={carregar} className="ml-auto text-[14px] text-white/40 hover:text-[#C9A84C] transition-colors">Atualizar</button>
+          ))}
+        </div>
+        <button type="button" onClick={carregar} className="pv-bt">Atualizar</button>
+        <p className="pv-nota">
+          Diz <b>ler mensagens</b> no Claude Code e as respostas aparecem aqui. Com esta janela à esquerda, <b>Abrir no WhatsApp</b> abre a conversa na metade direita do ecrã, já com o texto escrito.
+        </p>
       </div>
 
-      {aviso && (
-        <div className="mb-6 rounded-[14px] border border-[#C9A84C]/40 bg-[#C9A84C]/10 px-5 py-3 text-[15px] text-[#e8d9b0]">{aviso}</div>
-      )}
-      {erro && <p className="text-red-400 text-[14px] mb-6">Erro: {erro}</p>}
-      {lista === null && <p className="text-white/40">A carregar…</p>}
+      {aviso && <p className="cv-panel wh-aviso" role="status">{aviso}</p>}
+      {erro && <p className="pv-nota mau" role="alert">Erro: {erro}</p>}
+      {lista === null && <p className="cv-panel cv-vazio">A carregar…</p>}
       {lista && lista.length === 0 && !erro && (
-        <p className="text-white/40 font-light max-w-xl leading-relaxed text-[16px]">
+        <p className="cv-panel cv-vazio">
           {sep === 'base'
             ? 'Ainda não há respostas-base. Nas Enviadas, carrega em "Guardar como base" nas respostas que se repetem (álbum, prazos, pagamentos…).'
             : sep === 'pendente'
-              ? 'Nada por responder. No Claude Code diz "ler mensagens" e as sugestões aparecem aqui.'
+              ? 'Nada por responder.'
               : 'Nada aqui.'}
         </p>
       )}
-
-      <style>{`
-        .wa-cartao { transition: border-color .4s ease, box-shadow .4s ease; }
-        .wa-cartao:hover { border-color: rgba(216,190,147,.35); box-shadow: 0 0 50px -24px rgba(216,190,147,.55); }
-      `}</style>
-      <div className="grid gap-5 max-w-4xl">
-        {lista?.map(s => <Cartao key={s.id} s={s} vista={sep} onMudou={carregar} onAviso={setAviso} />)}
-      </div>
-    </section>
+      {lista?.map(s => <Cartao key={s.id} s={s} vista={sep} onMudou={carregar} onAviso={setAviso} />)}
+    </div>
   )
 }
 
@@ -235,148 +212,103 @@ function Cartao({ s, vista, onMudou, onAviso }: {
     onMudou()
   }
 
-  const corEspera = dias >= 7 ? 'text-red-300 border-red-400/40 bg-red-500/10'
-    : dias >= 2 ? 'text-amber-200 border-amber-300/40 bg-amber-300/10'
-    : 'text-white/60 border-white/15 bg-white/[0.03]'
+  const corEspera = dias >= 7 ? ' mau' : dias >= 2 ? ' ouro' : ''
 
   const criarLeadUrl = `/crm/nova?${new URLSearchParams({
     nome: s.cliente, contato: telefone, mensagem: s.mensagem_cliente ?? '',
   }).toString()}`
 
   return (
-    <article className="wa-cartao relative rounded-[20px] border border-white/[0.1] bg-[#0e0e0e]/70 p-5 sm:p-7">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h3 className="font-semibold text-[24px] leading-tight text-white">{naBase && s.tema ? s.tema : s.cliente}</h3>
-        {s.referencia && !naBase && (
-          <span className="rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold" style={{ color: OURO, background: 'rgba(201,168,76,0.12)', borderColor: 'rgba(201,168,76,0.3)' }}>
-            {s.referencia}
-          </span>
-        )}
-        {pendente && (
-          <span className={`ml-auto rounded-full border px-3 py-1 text-[13px] font-semibold ${corEspera}`}>{textoEspera(dias)}</span>
-        )}
+    <article className="cv-panel wh-cartao">
+      <header>
+        <h2>{naBase && s.tema ? s.tema : s.cliente}</h2>
+        {s.referencia && !naBase && <span className="pv-tag ouro">{s.referencia}</span>}
+        {pendente && <span className={`pv-tag wh-dir${corEspera}`}>{textoEspera(dias)}</span>}
         {!pendente && !naBase && (
-          <span className="ml-auto text-[13px] text-white/40">
-            {s.estado === 'enviada' && s.enviada_em ? `Enviada ${dataCurta(s.enviada_em)}` : dataCurta(s.created_at)}
-          </span>
+          <span className="wh-dir wh-data">{s.estado === 'enviada' && s.enviada_em ? `Enviada ${dataCurta(s.enviada_em)}` : dataCurta(s.created_at)}</span>
         )}
-        {naBase && <span className="ml-auto text-[13px] text-white/40">Base, de {s.cliente}</span>}
+        {naBase && <span className="wh-dir wh-data">Base, de {s.cliente}</span>}
       </header>
 
       {!naBase && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-[14px]">
+        <div className="pv-bts wh-dados">
           {aEditarTel ? (
-            <span className="flex items-center gap-2">
-              <input
-                value={telefone}
-                onChange={e => setTelefone(e.target.value)}
-                onBlur={guardarTelefone}
-                onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
-                placeholder="Número do cliente (ex.: 912 345 678)"
-                className="rounded-full bg-black/40 border border-white/15 focus:border-[#C9A84C]/70 outline-none px-4 py-1.5 text-white/90 w-[270px] max-w-full"
-              />
-              {!telefone.trim() && <span className="text-white/35">Falta o número</span>}
-            </span>
+            <input
+              type="tel"
+              value={telefone}
+              onChange={e => setTelefone(e.target.value)}
+              onBlur={guardarTelefone}
+              onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+              placeholder="Falta o número, ex.: 912 345 678"
+              aria-label="Número do cliente"
+              className="pv-campo"
+            />
           ) : (
-            <button onClick={() => setAEditarTel(true)} className="text-white/50 hover:text-[#C9A84C] transition-colors" title="Alterar número">
-              {telefone || 'Sem número'}
-            </button>
+            <button type="button" onClick={() => setAEditarTel(true)} className="pv-bt" title="Alterar número">{telefone || 'Sem número'}</button>
           )}
-          {s.link_ficha && (
-            <Link href={s.link_ficha} target="_blank" className="font-semibold text-[#C9A84C]/85 hover:text-[#C9A84C]">Ver ficha →</Link>
-          )}
-          {s.lead_nova && !s.link_ficha && (
-            <Link href={criarLeadUrl} target="_blank"
-              className="rounded-full border px-3 py-1 text-[13px] font-semibold transition-colors"
-              style={{ color: '#0b0b0b', background: OURO, borderColor: OURO }}>
-              + Criar lead
-            </Link>
-          )}
-          {s.tarefa_prazo && (
-            <Link href="/tarefas" target="_blank" className="rounded-full border border-white/15 px-3 py-1 text-[13px] text-white/70 hover:text-white">
-              Tarefa até {diaMes(s.tarefa_prazo)}
-            </Link>
-          )}
-          {s.data_mensagem && <span className="text-white/30">Mensagem de {dataCurta(s.data_mensagem)}</span>}
+          {s.link_ficha && <Link href={s.link_ficha} target="_blank" className="pv-bt">Ver ficha</Link>}
+          {s.lead_nova && !s.link_ficha && <Link href={criarLeadUrl} target="_blank" className="pv-bt ouro">Criar lead</Link>}
+          {s.tarefa_prazo && <Link href="/tarefas" target="_blank" className="pv-bt">Tarefa até {diaMes(s.tarefa_prazo)}</Link>}
+          {s.data_mensagem && <span className="wh-data">Mensagem de {dataCurta(s.data_mensagem)}</span>}
         </div>
       )}
 
-      {s.mensagem_cliente && !naBase && (
-        <div className="mt-5">
-          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-white/40 mb-2">Cliente escreveu</p>
-          <p className="whitespace-pre-line text-[16px] font-light leading-relaxed text-white/70 border-l border-[#C9A84C]/40 pl-4">{s.mensagem_cliente}</p>
-        </div>
-      )}
-
-      <div className="mt-5">
-        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C] mb-2">{naBase ? 'Resposta-base' : 'Resposta sugerida'}</p>
-        <textarea
-          value={texto}
-          onChange={e => setTexto(e.target.value)}
-          onBlur={guardarTexto}
-          readOnly={naBase}
-          rows={Math.min(14, Math.max(5, texto.split('\n').length + 2))}
-          className={`w-full rounded-[14px] bg-black/40 border outline-none p-4 text-[15px] leading-relaxed text-white/90 font-sans transition-colors ${
-            faltam.length ? 'border-red-400/60 focus:border-red-400' : 'border-[#C9A84C]/25 focus:border-[#C9A84C]/70'
-          }`}
-        />
-        {faltam.length > 0 && !naBase && (
-          <p className="mt-2 text-[14px] text-red-300">
-            Falta preencher: {faltam.map(f => <span key={f} className="font-bold mr-2">{f}</span>)}
-          </p>
+      <div className={`wh-conversa${s.mensagem_cliente && !naBase ? ' duas' : ''}`}>
+        {s.mensagem_cliente && !naBase && (
+          <div>
+            <p className="pv-etq">O cliente escreveu</p>
+            <p className="wh-msg">{s.mensagem_cliente}</p>
+          </div>
         )}
+        <div>
+          <p className="pv-etq">{naBase ? 'Resposta-base' : 'Resposta sugerida'}</p>
+          <textarea
+            value={texto}
+            onChange={e => setTexto(e.target.value)}
+            onBlur={guardarTexto}
+            readOnly={naBase}
+            rows={Math.min(16, Math.max(6, texto.split('\n').length + 3))}
+            aria-label={naBase ? 'Resposta-base' : 'Resposta sugerida'}
+            className={`pv-campo${faltam.length ? ' falta' : ''}`}
+          />
+          {faltam.length > 0 && !naBase && <p className="pv-nota mau">Falta preencher: <b>{faltam.join(', ')}</b></p>}
+        </div>
       </div>
 
       {avisado && (
-        <p className="mt-3 text-[14px] text-red-300">
+        <p className="pv-nota mau" role="alert">
           O texto ainda tem {faltam.join(', ')}. Preenche primeiro, ou carrega outra vez para {avisado === 'copiar' ? 'copiar' : 'abrir'} à mesma.
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 mt-5">
-        <button onClick={copiar} className={botaoOuro}>{copiado ? 'Copiado' : 'Copiar'}</button>
-        {!naBase && (
-          <button onClick={abrirWhatsapp} className={`${botaoPilula} bg-[#25D366] text-black hover:brightness-110`}>
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
-              <path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" />
-            </svg>
-            Abrir no WhatsApp
-          </button>
-        )}
+      <div className="pv-bts wh-acoes">
+        {!naBase && <button type="button" onClick={abrirWhatsapp} className="pv-bt wa"><Whats />Abrir no WhatsApp</button>}
+        <button type="button" onClick={copiar} className="pv-bt">{copiado ? 'Copiado' : 'Copiar'}</button>
         {pendente && (
           <>
-            <button disabled={aGuardar} onClick={() => mudarEstado('enviada')} className={botaoDiscreto}>Marcar enviada</button>
-            <button disabled={aGuardar} onClick={() => mudarEstado('arquivada')} className="text-[14px] text-white/35 hover:text-white/70 px-2">Arquivar</button>
+            <button type="button" disabled={aGuardar} onClick={() => mudarEstado('enviada')} className="pv-bt ouro">Marcar enviada</button>
+            <button type="button" disabled={aGuardar} onClick={() => mudarEstado('arquivada')} className="pv-bt">Arquivar</button>
           </>
         )}
         {!pendente && !naBase && (
-          <button disabled={aGuardar} onClick={() => mudarEstado('pendente')} className={botaoDiscreto}>Voltar a por enviar</button>
+          <button type="button" disabled={aGuardar} onClick={() => mudarEstado('pendente')} className="pv-bt">Voltar a por enviar</button>
         )}
+        {!numero && pendente && <span className="wh-data">Sem número: o WhatsApp abre e escolhes o contacto.</span>}
       </div>
 
       {/* Respostas-base: nas enviadas guarda-se a versão final como modelo para perguntas que se repetem */}
       {(vista === 'enviada' || naBase) && (
-        <div className="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-white/[0.06]">
+        <div className="pv-bts wh-base">
           {s.base ? (
-            <button disabled={aGuardarBase} onClick={() => alternarBase(false)} className="text-[14px] text-white/40 hover:text-white/70">
-              Retirar das respostas-base
-            </button>
+            <button type="button" disabled={aGuardarBase} onClick={() => alternarBase(false)} className="pv-bt">Retirar das respostas-base</button>
           ) : (
             <>
-              <input
-                value={tema}
-                onChange={e => setTema(e.target.value)}
-                placeholder="Tema (ex.: Como funciona o álbum)"
-                className="rounded-full bg-black/40 border border-white/15 focus:border-[#C9A84C]/70 outline-none px-4 py-2 text-[14px] text-white/90 w-[300px] max-w-full"
-              />
-              <button disabled={aGuardarBase} onClick={() => alternarBase(true)} className={botaoDiscreto}>Guardar como base</button>
+              <input value={tema} onChange={e => setTema(e.target.value)} placeholder="Tema, ex.: Como funciona o álbum" aria-label="Tema da resposta-base" className="pv-campo" />
+              <button type="button" disabled={aGuardarBase} onClick={() => alternarBase(true)} className="pv-bt">Guardar como base</button>
             </>
           )}
         </div>
       )}
-
-      {!numero && pendente && <p className="text-[13px] text-white/35 mt-3">Sem número: o WhatsApp abre e escolhes o contacto.</p>}
-
     </article>
   )
 }

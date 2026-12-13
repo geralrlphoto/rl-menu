@@ -5,7 +5,7 @@ import './pagina-vidro.css'
 
 /** Fundo, barra de atalhos e cabeçalho em vidro para páginas da gestão (estilos em pagina-vidro.css). */
 export default function MolduraVidro({ classe = '', ativo, rail, fundo, icone, titulo, sub, acoes, children }: {
-  classe?: string; ativo: string; rail: ItemRail[]; fundo: string
+  classe?: string; ativo: string; rail?: ItemRail[]; fundo: string
   icone: string   // desenho (path) do quadrado dourado
   titulo: string; sub?: React.ReactNode; acoes?: React.ReactNode; children: React.ReactNode
 }) {
