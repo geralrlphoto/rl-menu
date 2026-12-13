@@ -23,7 +23,7 @@
 /* casamentos */
 .gc .gc-lista{display:grid;gap:10px}
 .gc .gc-grupo{padding:0;border-radius:20px}
-.gc .gc-grupo.feito{border-color:rgba(166,207,160,.3)}
+.pv.gc .gc-grupo.feito{background:linear-gradient(rgba(166,207,160,.17),rgba(166,207,160,.17)),rgba(15,12,9,.84);border-color:rgba(166,207,160,.42)}
 .gc .gc-cab{display:flex;align-items:center;gap:12px;padding:0 16px 0 0}
 .gc .gc-abrir{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:15px 0 15px 18px;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:20px;cursor:pointer}
 .gc .gc-abrir>i{flex-shrink:0;width:8px;height:8px;border:solid var(--tx2);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}
