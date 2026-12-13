@@ -55,6 +55,7 @@ function Cartao({ o, d, onEditar }: { o: Objetivo; d: Dados; onEditar: () => voi
         {estado && <span className={`pv-tag ${estado[0]}`}>{estado[1]}</span>}
       </div>
       <p className="pv-nota ob-sub">
+        {o.metrica === 'conversao' && medida.d && <>Fecharam {soma(medida.n) / 100} de {soma(medida.d)} leads. </>}
         {metrica?.nota ?? 'Valor escrito por ti. Atualiza-o em Editar.'}
         {soma12 && !metrica?.agenda && esteAno && falta > 0 && meses > 1 && <> Para lá chegar: {fmt(Math.ceil(falta / meses), u)} por mês até dezembro.</>}
       </p>
@@ -160,7 +161,7 @@ function Evolucao({ d }: { d: Dados }) {
   return (
     <section className="cv-panel">
       <h2>Evolução até à meta</h2>
-      <p className="pv-nota">{medida.d ? 'Valor desde janeiro até cada mês.' : 'Total somado desde janeiro.'} Tracejado: meta de {fmt(Number(o.target), u)}.{metrica?.agenda && ' Os meses à frente contam o que já está marcado.'}</p>
+      <p className="pv-nota">{o.metrica === 'conversao' ? 'Pelo mês do casamento, desde janeiro.' : medida.d ? 'Valor desde janeiro até cada mês.' : 'Total somado desde janeiro.'} Tracejado: meta de {fmt(Number(o.target), u)}.{metrica?.agenda && ' Os meses à frente contam o que já está marcado.'}</p>
       <div className="pv-bts ob-escolha">
         {lista.map(x => <button key={x.id} type="button" className={`cv-chip ${x.id === o.id ? 'on' : ''}`} aria-pressed={x.id === o.id} onClick={() => setId(x.id)}>{x.label}</button>)}
       </div>

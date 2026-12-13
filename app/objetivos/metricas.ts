@@ -13,6 +13,6 @@ export const METRICAS: Metrica[] = [
   { id: 'casamentos', nome: 'Casamentos', unidade: 'num', agenda: true, nota: 'Casamentos marcados com data neste ano.' },
   { id: 'contratos', nome: 'Contratos fechados', unidade: 'num', nota: 'Leads que passaram a Fechou durante o ano.' },
   { id: 'leads', nome: 'Leads recebidas', unidade: 'num', nota: 'Leads que entraram no CRM durante o ano.' },
-  { id: 'conversao', nome: 'Taxa de conversão', unidade: 'pct', nota: 'Das leads que entraram no ano, quantas fecharam.' },
+  { id: 'conversao', nome: 'Taxa de conversão', unidade: 'pct', agenda: true, nota: 'Das leads com casamento neste ano, quantas fecharam.' },
   { id: 'videos', nome: 'Vídeos entregues', unidade: 'num', nota: 'Vídeos dos eventos deste ano já entregues.' },
 ]

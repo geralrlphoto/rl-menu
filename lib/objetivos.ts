@@ -77,7 +77,7 @@ export async function medirAno(sb: any, ano: number) {
   const [contas, pag, crm, hist, alb] = await Promise.all([
     contasDoAno(sb, ano),
     sb.from('pagamentos_noivos').select('valor_liquidado, fase_pagamento, data_pagamento, data_casamento, created_at'),
-    sb.from('crm_contacts').select('status, data_entrada, data_fecho, como_chegou'),
+    sb.from('crm_contacts').select('status, data_entrada, data_fecho, data_casamento, como_chegou'),
     sb.from('video_estado_historico').select('referencia, criado_em').eq('estado', 'Entregue').order('criado_em'),
     sb.from('albuns_casamento').select('status'),
   ])
@@ -85,6 +85,8 @@ export async function medirAno(sb: any, ano: number) {
   const { eventos, doAno, faturacao, lucro, fotos, receitaDe } = contas
 
   const recebido = doze(), casamentos = doze(), valorCasamentos = doze(), leads = doze(), leadsFechadas = doze(), contratos = doze(), videos = doze()
+  // Conversão: leads com casamento neste ano, seja quando for que entraram
+  const paraOAno = doze(), paraOAnoFechadas = doze()
   const fases: Record<string, number> = {}
   for (const p of pag.data as Linha[]) {
     const m = mesDe(p.data_pagamento ?? p.created_at, ano)
@@ -109,6 +111,8 @@ export async function medirAno(sb: any, ano: number) {
       o.leads++
       if (fechou) o.fechadas++
     }
+    const c = mesDe(l.data_casamento, ano)
+    if (c >= 0) { paraOAno[c]++; if (fechou) paraOAnoFechadas[c]++ }
     const f = fechou ? mesDe(l.data_fecho ?? l.data_entrada, ano) : -1
     if (f >= 0) contratos[f]++
   }
@@ -125,7 +129,7 @@ export async function medirAno(sb: any, ano: number) {
   const medidas: Record<string, Medida> = {
     faturacao: { n: faturacao }, lucro: { n: lucro }, recebido: { n: recebido }, fotos: { n: fotos },
     casamentos: { n: casamentos }, valor_medio: { n: valorCasamentos, d: casamentos },
-    leads: { n: leads }, contratos: { n: contratos }, conversao: { n: leadsFechadas.map(x => x * 100), d: leads },
+    leads: { n: leads }, contratos: { n: contratos }, conversao: { n: paraOAnoFechadas.map(x => x * 100), d: paraOAno },
     videos: { n: videos },
   }
 
