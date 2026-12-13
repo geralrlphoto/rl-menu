@@ -190,6 +190,7 @@ export default function PedidosFotos() {
   const [formato, setFormato] = useState<'todas' | 'digital' | 'papel'>('todas')
   // Separa aquisições (link /adquirir-fotografias) dos tickets (origem='ticket').
   const [origemFiltro, setOrigemFiltro] = useState<'todas' | 'adquirir' | 'ticket'>('todas')
+  const [estadoFiltro, setEstadoFiltro] = useState<EstadoFiltro>('todas')
   const [page, setPage] = useState(1)
   const [aberto, setAberto] = useState<string | null>(null)
   const [gruposAbertos, setGruposAbertos] = useState<Set<string>>(new Set())
@@ -464,7 +465,7 @@ export default function PedidosFotos() {
 
   // Agrupa por casamento (nome dos noivos + data) E por origem: as aquisições
   // por link nunca se misturam com os tickets, mesmo sendo do mesmo casamento.
-  const grupos = useMemo(() => {
+  const gruposTodos = useMemo(() => {
     const map = new Map<string, Grupo>()
     for (const p of filtrados) {
       const noivosRaw = (p.noivos || '').trim()
@@ -489,7 +490,17 @@ export default function PedidosFotos() {
     return arr
   }, [filtrados, sort])
 
-  useEffect(() => { setPage(1) }, [search, sort, formato, origemFiltro])
+  // Filtro por estado: escolhe casamentos inteiros, para "Enviar a…" e "Apagar todas"
+  // continuarem a valer para todas as encomendas que o casamento mostra.
+  const estadoCounts = useMemo(() => ({
+    todas: gruposTodos.length,
+    novas: gruposTodos.filter(g => noEstado(g, 'novas')).length,
+    aguardar: gruposTodos.filter(g => noEstado(g, 'aguardar')).length,
+    entregue: gruposTodos.filter(g => noEstado(g, 'entregue')).length,
+  }), [gruposTodos])
+  const grupos = useMemo(() => gruposTodos.filter(g => noEstado(g, estadoFiltro)), [gruposTodos, estadoFiltro])
+
+  useEffect(() => { setPage(1) }, [search, sort, formato, origemFiltro, estadoFiltro])
   const totalPages = Math.max(1, Math.ceil(grupos.length / PER_PAGE))
   const pageGrupos = grupos.slice((page - 1) * PER_PAGE, page * PER_PAGE)
 
@@ -679,6 +690,12 @@ export default function PedidosFotos() {
         <button type="button" onClick={load} className="cv-btn">Atualizar</button>
         <div className="gc-chips">
           <div>
+            <span>Estado</span>
+            {([['todas', 'Todas', 'Todos os casamentos'], ['novas', 'Novas', 'Com encomendas recebidas nos últimos 7 dias'], ['aguardar', 'Aguardar', 'Com encomendas por entregar'], ['entregue', 'Tudo entregue', 'Com todas as encomendas entregues']] as const).map(([id, l, dica]) => (
+              <button key={id} type="button" title={dica} onClick={() => setEstadoFiltro(id)} aria-pressed={estadoFiltro === id} className={`cv-chip${estadoFiltro === id ? ' on' : ''}`}>{l}<b>{estadoCounts[id]}</b></button>
+            ))}
+          </div>
+          <div>
             <span>Origem</span>
             {([['todas', 'Todas'], ['adquirir', 'Aquisições por link'], ['ticket', 'Tickets']] as const).map(([id, l]) => (
               <button key={id} type="button" onClick={() => setOrigemFiltro(id)} aria-pressed={origemFiltro === id} className={`cv-chip${origemFiltro === id ? ' on' : ''}`}>{l}<b>{origemCounts[id]}</b></button>
@@ -726,6 +743,7 @@ export default function PedidosFotos() {
             const enviadoNomes = new Set(g.itens.map(p => p.enviado_para_nome || ''))
             const enviadoNome = (enviadoNomes.size === 1 && !enviadoNomes.has('')) ? g.itens[0].enviado_para_nome : null
             const tudoEnviado = g.itens.length > 0 && g.itens.every(entregue)
+            const nNovas = g.itens.filter(nova).length
             const fmt = enviarFmt[g.key] ?? 'todas', sel = enviarSel[g.key] ?? []
             const nEnviar = g.itens.filter(p => (fmt === 'todas' || (p.formato || '').toLowerCase() === fmt) && !naoEnviar.has(p.id)).length
             return (
@@ -739,6 +757,7 @@ export default function PedidosFotos() {
                       <small>
                         {g.data && `${fmtDataCasamento(g.data)} · `}{g.itens.length} {g.itens.length === 1 ? 'encomenda' : 'encomendas'} · {eur(totalGrupo)}{nDigital ? ` · ${nDigital} digital` : ''}{nPapel ? ` · ${nPapel} papel` : ''}
                         {enviadoNome && ` · Enviado a ${enviadoNome}`}
+                        {nNovas > 0 && <span className="gc-nova"> · {nNovas} {nNovas === 1 ? 'nova' : 'novas'}</span>}
                         {tudoEnviado && <span className="bom"> · Tudo entregue</span>}
                       </small>
                     </span>
@@ -811,6 +830,11 @@ export default function PedidosFotos() {
 
 // Entregue: digitais com as fotos enviadas ao cliente, ou estado "Entregue"
 const entregue = (p: Pedido) => !!p.fotos_enviadas_em || p.estado === 'Entregue'
+// Nova: recebida nos últimos 7 dias
+const nova = (p: Pedido) => Date.now() - new Date(p.created_at).getTime() < 7 * 86_400_000
+type EstadoFiltro = 'todas' | 'novas' | 'aguardar' | 'entregue'
+const noEstado = (g: Grupo, f: EstadoFiltro) =>
+  f === 'todas' || (f === 'novas' ? g.itens.some(nova) : f === 'entregue' ? g.itens.every(entregue) : !g.itens.every(entregue))
 const temErro = (p: Pedido) => !!p.envio_erro && p.formato === 'digital' && !entregue(p)
 
 function Lixo() {
