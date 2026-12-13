@@ -130,14 +130,19 @@ export default function CRMPage() {
     return !v
   })
 
-  // Leads Mail: vai buscar ao Gmail os pedidos do Casamentos.pt; as novas entram sozinhas no quadro (realtime)
+  // Leads Mail: vai buscar ao Gmail os pedidos do Casamentos.pt; depois recarrega o quadro
   const [aBuscarMail, setABuscarMail] = useState(false)
+  const recarregarLeads = async () => {
+    const { data } = await supabase.from('crm_contacts').select(LIST_COLUMNS).order('data_entrada', { ascending: false })
+    if (data) setContacts(dedupeContacts(data))
+  }
   const handleLeadsMail = async () => {
     setABuscarMail(true)
     setSyncMsg('')
     const d = await fetch('/api/crm/leads-mail', { method: 'POST' }).then(r => r.json()).catch(() => ({ error: 'Erro de ligação' }))
     if (d.error) setSyncMsg(`Erro: ${d.error}`)
     else {
+      await recarregarLeads()
       const n = d.novas.length
       setSyncMsg((n ? `✓ ${n === 1 ? '1 lead nova' : `${n} leads novas`}: ${d.novas.join(', ')}` : '✓ Sem leads novas no email')
         + (d.ilegiveis ? ` · ${d.ilegiveis} por ler, ver no Gmail` : ''))
@@ -152,6 +157,7 @@ export default function CRMPage() {
     try {
       const res = await fetch('/api/sync-notion', { method: 'POST' })
       const data = await res.json()
+      if (!data.error) await recarregarLeads()
       setSyncMsg(data.error ? `Erro: ${data.error}` : `✓ ${data.message}`)
     } catch {
       setSyncMsg('Erro de ligação')
