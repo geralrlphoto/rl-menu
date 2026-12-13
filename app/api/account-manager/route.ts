@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { faltaEquipa } from '@/lib/equipaEvento'
 import { createClient } from '@supabase/supabase-js'
+import { contasDoAno } from '@/lib/objetivos'
 
 /* ============================================================
    /api/account-manager
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
     sb.from('tarefas').select('id, titulo, data_prazo, status').neq('status', 'CONCLUIDA').not('data_prazo', 'is', null).lte('data_prazo', daqui(3)).order('data_prazo'),
     sb.from('crm_contacts').select('id, nome, status, data_entrada, data_casamento').in('status', ['Por Contactar', 'Contactado', 'Negociação', 'Reunião Agendada']).order('data_entrada'),
     sb.from('eventos_2026').select('id, notion_id, referencia, cliente, data_evento, local, tipo_evento, valor_foto, valor_video, valor_liquido, servico_foto, servico_video').gte('data_evento', `${ano}-01-01`).order('data_evento'),
-    sb.from('objetivos').select('id, label, target, ano').eq('ano', ano),
+    sb.from('objetivos').select('id, label, target, ano, metrica').eq('ano', ano).in('metrica', ['faturacao', 'casamentos']).order('created_at'),
     sb.from('account_manager_notas').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle(),
     sb.from('crm_contacts').select('data_entrada, status').gte('data_entrada', inicio6),
     sb.from('crm_contacts')
@@ -240,10 +241,10 @@ export async function GET(req: NextRequest) {
   // ── Objetivos do ano ────────────────────────────────────────────────────
   const doAno = (eventos ?? []).filter(e => e.data_evento <= `${ano}-12-31`)
   const casamentos = doAno.filter(e => /CASAMENTO/i.test(String(e.tipo_evento ?? ''))).length
-  const faturado = doAno.reduce((s, e) => s + (Number(e.valor_liquido ?? 0) || (Number(e.valor_foto ?? 0) + Number(e.valor_video ?? 0))), 0)
+  const faturado = await contasDoAno(sb, ano).then(c => c.faturacao.reduce((s, v) => s + v, 0), () => null)
   const objetivosOut = (objetivos ?? []).map(o => {
-    const atual = /casamento/i.test(o.id) ? casamentos : /fatura/i.test(o.id) ? faturado : null
-    return { id: o.id, label: o.label, target: Number(o.target), atual, fonte: /fatura/i.test(o.id) ? 'Soma dos valores dos eventos do ano na app (os eventos sem valor preenchido contam 0)' : 'Eventos do ano marcados como casamento' }
+    const dinheiro = o.metrica === 'faturacao'
+    return { id: o.id, label: o.label, target: Number(o.target), atual: dinheiro ? faturado : casamentos, dinheiro, fonte: dinheiro ? 'Receitas dos eventos do ano, iguais às das Finanças' : 'Eventos do ano marcados como casamento' }
   })
 
   // ── Departamentos e leads (para os tópicos da reunião) ───────────────────

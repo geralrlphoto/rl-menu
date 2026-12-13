@@ -1,190 +1,77 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { exigeAdmin } from '@/lib/api-guard'
+import { medirAno } from '@/lib/objetivos'
+import { METRICAS } from '@/app/objetivos/metricas'
 
-function db() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
-}
+export const dynamic = 'force-dynamic'
 
-const ALBUNS_DB  = '306220116d8a808e9fc0d77766504e52'
-const EVENTOS_DB = '1ad220116d8a804b839ddc36f1e7ecf1'
+// Objetivos do ano (tabela objetivos) e os números reais que os medem (lib/objetivos.ts).
+//   GET ?ano=2026 · POST { ano, metrica, label, target, unidade?, valor_manual? } · PATCH { id, ... } · DELETE ?id=
 
-function notionHeaders() {
+const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+const CAMPOS = 'id, label, target, ano, metrica, unidade, valor_manual'
+const erro = (msg: string, status = 400) => NextResponse.json({ error: msg }, { status })
+
+/** Campos validados de um objetivo, ou a mensagem de erro. */
+function ler(b: any) {
+  const label = String(b.label ?? '').trim().slice(0, 80)
+  const target = Number(b.target)
+  if (!label) return 'Falta o nome do objetivo.'
+  if (!(target > 0)) return 'A meta tem de ser maior do que zero.'
+  if (b.metrica !== 'manual' && !METRICAS.some(m => m.id === b.metrica)) return 'Escolhe o que queres medir.'
+  const manual = b.metrica === 'manual'
   return {
-    'Authorization': `Bearer ${process.env.NOTION_TOKEN}`,
-    'Notion-Version': '2022-06-28',
-    'Content-Type': 'application/json',
+    label, target, metrica: b.metrica as string,
+    unidade: manual ? (['eur', 'pct'].includes(b.unidade) ? b.unidade : 'num') : null,
+    valor_manual: manual ? Number(b.valor_manual) || 0 : null,
+    updated_at: new Date().toISOString(),
   }
 }
 
-async function notionQuery(dbId: string, body: object) {
+export async function GET(req: NextRequest) {
+  const bloqueio = exigeAdmin(req)
+  if (bloqueio) return bloqueio
+  const ano = Number(req.nextUrl.searchParams.get('ano')) || new Date().getFullYear()
   try {
-    const r = await fetch(`https://api.notion.com/v1/databases/${dbId}/query`, {
-      method: 'POST',
-      headers: notionHeaders() as Record<string, string>,
-      body: JSON.stringify(body),
-      cache: 'no-store',
-    })
-    if (!r.ok) return []
-    const d = await r.json()
-    return d.results ?? []
-  } catch {
-    return []
-  }
-}
-
-const DEFAULT_OBJETIVOS = [
-  { id: 'faturacao',  label: 'Faturação Anual', target: 80000, ano: 2026 },
-  { id: 'casamentos', label: 'Casamentos',       target: 30,    ano: 2026 },
-  { id: 'leads',      label: 'Leads Recebidas',  target: 120,   ano: 2026 },
-]
-
-export async function GET() {
-  try {
-    const supabase = db()
-    const ANO      = 2026
-    const anoStart = `${ANO}-01-01`
-    const anoEnd   = `${ANO}-12-31`
-
-    /* ── Supabase (paralelo) ─────────────────────────────────────────────── */
-    const [
-      objetivosResult,
-      pagamentosResult,
-      leadsTotalResult,
-      leadsFechadasResult,
-      portaisResult,
-    ] = await Promise.all([
-      supabase.from('objetivos').select('*').eq('ano', ANO),
-
-      supabase
-        .from('pagamentos_noivos')
-        .select('valor_liquidado, referencia, fase_pagamento')
-        .gte('data_casamento', anoStart)
-        .lte('data_casamento', anoEnd),
-
-      supabase
-        .from('crm_contacts')
-        .select('*', { count: 'exact', head: true })
-        .gte('data_entrada', anoStart)
-        .lte('data_entrada', anoEnd),
-
-      supabase
-        .from('crm_contacts')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'Fechou')
-        .gte('data_entrada', anoStart)
-        .lte('data_entrada', anoEnd),
-
-      supabase
-        .from('portais')
-        .select('referencia')
-        .ilike('referencia', '%_26_%'),
+    const sb = db()
+    const [{ data, error }, medido] = await Promise.all([
+      sb.from('objetivos').select(CAMPOS).eq('ano', ano).order('created_at').order('id'),
+      medirAno(sb, ano),
     ])
-
-    /* ── Notion (separado para não crashar se falhar) ────────────────────── */
-    const [eventos2026, todosAlbuns] = await Promise.all([
-      notionQuery(EVENTOS_DB, {
-        filter: { and: [
-          { property: 'DATA DO EVENTO', date: { on_or_after:  anoStart } },
-          { property: 'DATA DO EVENTO', date: { on_or_before: anoEnd   } },
-        ]},
-        page_size: 100,
-      }),
-      notionQuery(ALBUNS_DB, { page_size: 100 }),
-    ])
-
-    /* ── Objetivos com defaults ──────────────────────────────────────────── */
-    const objetivosDB = objetivosResult.data ?? []
-    const objetivos   = DEFAULT_OBJETIVOS.map(def => {
-      const found = objetivosDB.find((o: any) => o.id === def.id)
-      return found ? { ...def, target: Number(found.target) } : def
-    })
-
-    /* ── Pagamentos ──────────────────────────────────────────────────────── */
-    const pagamentos    = pagamentosResult.data ?? []
-    const faturacaoReal = pagamentos.reduce((s, p) => s + Number(p.valor_liquidado ?? 0), 0)
-    const refsUnicas    = new Set(pagamentos.map(p => p.referencia).filter(Boolean))
-
-    const porFase: Record<string, number> = {}
-    for (const p of pagamentos) {
-      const f = (p.fase_pagamento ?? '').toUpperCase()
-      const key = f.includes('ADJ') ? 'ADJUDICAÇÃO'
-                : f.includes('REFOR') ? 'REFORÇO'
-                : f.includes('FINAL') ? 'FINAL'
-                : 'OUTRO'
-      porFase[key] = (porFase[key] ?? 0) + Number(p.valor_liquidado ?? 0)
-    }
-
-    /* ── Leads ───────────────────────────────────────────────────────────── */
-    const leadsTotal    = leadsTotalResult.count    ?? 0
-    const leadsFechadas = leadsFechadasResult.count ?? 0
-    const conversao     = leadsTotal > 0 ? Math.round((leadsFechadas / leadsTotal) * 100) : 0
-
-    /* ── Portais 2026 ────────────────────────────────────────────────────── */
-    const portaisCount = portaisResult.data?.length ?? 0
-
-    /* ── Notion: Eventos ─────────────────────────────────────────────────── */
-    const eventosTotal    = eventos2026.length
-    const videosEntregues = eventos2026.filter((e: any) =>
-      e.properties?.['ESTADO DO VIDEO']?.select?.name === 'ENTREGUE'
-    ).length
-
-    /* ── Notion: Álbuns ──────────────────────────────────────────────────── */
-    const albumsTotal     = todosAlbuns.length
-    const albumsEntregues = todosAlbuns.filter((a: any) =>
-      a.properties?.['Status']?.status?.name === 'Entregue'
-    ).length
-
-    /* ── Casamentos real ─────────────────────────────────────────────────── */
-    const casamentosReal = portaisCount > 0
-      ? portaisCount
-      : eventosTotal > 0
-      ? eventosTotal
-      : refsUnicas.size
-
-    const valorMedio = refsUnicas.size > 0
-      ? Math.round(faturacaoReal / refsUnicas.size)
-      : 0
-
-    return NextResponse.json({
-      objetivos,
-      real: {
-        faturacao:              faturacaoReal,
-        casamentos:             casamentosReal,
-        leads:                  leadsTotal,
-        leadsFechadas,
-        conversao,
-        valorMedio,
-        porFase,
-        videosEntregues,
-        videosPendentes:        eventosTotal - videosEntregues,
-        eventosTotal,
-        albumsEntregues,
-        albumsPendentes:        albumsTotal - albumsEntregues,
-        albumsTotal,
-        portaisCount,
-        casamentosComPagamento: refsUnicas.size,
-      },
-    })
-  } catch (err: any) {
-    console.error('[objetivos GET]', err)
-    return NextResponse.json({ error: err?.message ?? 'erro interno', objetivos: DEFAULT_OBJETIVOS, real: null }, { status: 500 })
+    if (error) throw new Error(error.message)
+    return NextResponse.json({ ano, objetivos: data, ...medido })
+  } catch (e: any) {
+    console.error('[objetivos GET]', e)
+    return erro(e?.message ?? 'erro interno', 500)
   }
 }
 
-export async function PATCH(req: Request) {
-  try {
-    const { id, target, label, ano = 2026 } = await req.json()
-    const supabase = db()
-    const { error } = await supabase.from('objetivos').upsert({
-      id, label, target: Number(target), ano,
-      updated_at: new Date().toISOString(),
-    })
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    return NextResponse.json({ ok: true })
-  } catch (err: any) {
-    return NextResponse.json({ error: err?.message ?? 'erro' }, { status: 500 })
-  }
+export async function POST(req: NextRequest) {
+  const bloqueio = exigeAdmin(req)
+  if (bloqueio) return bloqueio
+  const b = await req.json(), linha = ler(b), ano = Number(b.ano)
+  if (typeof linha === 'string') return erro(linha)
+  if (!(ano >= 2026 && ano <= 2100)) return erro('Ano inválido.')
+  const { data, error } = await db().from('objetivos').insert({ ...linha, id: crypto.randomUUID(), ano }).select(CAMPOS).single()
+  return error ? erro(error.message, 500) : NextResponse.json({ objetivo: data })
+}
+
+export async function PATCH(req: NextRequest) {
+  const bloqueio = exigeAdmin(req)
+  if (bloqueio) return bloqueio
+  const b = await req.json(), linha = ler(b)
+  if (!b.id) return erro('Falta o id.')
+  if (typeof linha === 'string') return erro(linha)
+  const { data, error } = await db().from('objetivos').update(linha).eq('id', b.id).select(CAMPOS).single()
+  return error ? erro(error.message, 500) : NextResponse.json({ objetivo: data })
+}
+
+export async function DELETE(req: NextRequest) {
+  const bloqueio = exigeAdmin(req)
+  if (bloqueio) return bloqueio
+  const id = req.nextUrl.searchParams.get('id')
+  if (!id) return erro('Falta o id.')
+  const { error } = await db().from('objetivos').delete().eq('id', id)
+  return error ? erro(error.message, 500) : NextResponse.json({ ok: true })
 }

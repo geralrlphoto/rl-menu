@@ -1,33 +1,47 @@
 /* Objetivos: base em crm/pagina-vidro.css (.pv) e gráficos das Finanças (graficos.css); aqui só o que é próprio */
 .ob .cv-panel{padding:22px}
-.ob h2{font-size:17px;font-weight:600}
-.ob .ob-metas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
-.ob .ob-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.ob .cv-panel h2,.ob .ob-modal h2{font-size:17px;font-weight:600;line-height:1.3}
+.ob .cv-panel>h2+.pv-nota{margin-top:5px}
+.ob .ob-metas{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:14px}
+.ob .ob-cartao{display:flex;flex-direction:column}
+.ob .ob-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:16px}
+.ob .ob-cab h2{padding-top:6px;min-width:0;overflow-wrap:anywhere}
 .ob .fg-anel{margin:0}
-.ob .fg-anel svg{max-width:250px}
-.ob .ob-num{margin-top:14px;text-align:center}
-.ob .ob-num b{font-size:30px;font-weight:600;line-height:1.1}
-.ob .ob-num p{margin-top:6px;font-size:13.5px;color:var(--tx2)}
-.ob .ob-sub{margin-top:16px;padding-top:14px;border-top:1px solid var(--linha);text-align:center}
-.ob .ob-mudar{margin-top:18px;padding:14px 16px;border-radius:16px;background:rgba(216,190,147,.08)}
-.ob .ob-mudar p{display:flex;justify-content:space-between;font-size:13px;color:var(--tx2)}
-.ob .ob-mudar b{font-size:15px;font-weight:600;color:var(--ouro)}
-.ob .ob-mudar input{width:100%;height:32px;margin-top:6px;accent-color:#d8be93;cursor:pointer}
-.ob .ob-mudar small{font-size:12px;color:var(--tx2)}
+.ob .fg-anel svg{max-width:230px}
+.ob .ob-num{margin:14px 0 16px;text-align:center}
+.ob .ob-num b{font-size:28px;font-weight:600;line-height:1.1}
+.ob .ob-num p{margin:6px 0 10px;font-size:13.5px;color:var(--tx2)}
+.ob .ob-sub{margin-top:auto;padding-top:14px;border-top:1px solid var(--linha);text-align:center}
+.ob .ob-vazio{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.ob .ob-escolha{margin:14px 0 12px}
+.ob .fg-barras{height:290px}
 
-.ob .ob-baixo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;margin-top:14px}
-.ob .ob-baixo>:first-child{grid-row:span 2}
-.ob .ob-baixo h2{margin-bottom:16px}
-.ob .ob-entrega+.ob-entrega{margin-top:20px}
-.ob .ob-entrega p{display:flex;justify-content:space-between;margin-bottom:9px;font-size:14px}
-.ob .ob-entrega b{font-weight:600}
-.ob .ob-entrega span{font-weight:600;color:var(--ouro)}
-.ob .ob-entrega small{display:block;margin-top:8px;font-size:12.5px;color:var(--tx2)}
-.ob .ob-medio>b{font-size:30px;font-weight:600;line-height:1.1}
-.ob .ob-medio .pv-nota{margin-top:6px}
+.ob .ob-h2{margin:30px 0 14px}
+.ob .ob-dois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ob .ob-dois .fg-barras{margin-top:12px}
+.ob .ob-dois .fg-arcos{margin-top:16px}
+.ob .ob-linha{margin-top:18px}
+.ob .ob-linha p{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px}
+.ob .ob-linha :is(b,span){font-weight:600}
+.ob .ob-linha span{color:var(--ouro)}
+.ob .ob-linha small{display:block;margin-top:7px;font-size:12.5px;color:var(--tx2)}
+.ob .ob-anos{display:flex;list-style:none;margin:6px 0 0;padding:0 0 0 46px;font-size:12.5px;color:var(--tx2);text-align:center}
+.ob .ob-anos li{flex:1}
+.ob .ob-anos b{display:block;font-size:20px;font-weight:600;color:var(--tx)}
 
-@media (max-width:1000px){
-  .ob .ob-metas{grid-template-columns:minmax(0,1fr)}
-  .ob .ob-baixo{grid-template-columns:minmax(0,1fr)}
+.ob .ob-modal{position:fixed;inset:0;margin:auto;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:24px;border-radius:24px;color:var(--tx);background:#17130e;border:1px solid rgba(216,190,147,.28);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.ob .ob-modal::backdrop{background:rgba(6,5,3,.78)}
+.ob .ob-modal form{display:flex;flex-direction:column;gap:16px}
+.ob .ob-modal small{display:block;margin-top:7px}
+.ob .ob-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+.ob .ob-acoes{margin-top:4px}
+.ob .ob-acoes .pv-bt{margin-left:auto}
+
+@media (max-width:1000px){.ob .ob-dois{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .ob .cv-panel{padding:18px 16px}
+  .ob .ob-modal{padding:20px 18px}
+  .ob .ob-tres{grid-template-columns:minmax(0,1fr)}
+  .ob .ob-acoes .cv-btn{flex:1 1 auto;justify-content:center}
+  .ob .ob-anos{padding-left:34px}
 }
-@media (max-width:640px){.ob .cv-panel{padding:18px 16px}}

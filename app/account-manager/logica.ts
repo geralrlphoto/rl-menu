@@ -21,7 +21,7 @@ export type Dados = {
   rotina: { titulo: string; inicio: string | null; fim: string | null }[]
   whatsapp: { cliente: string; dias: number; pronta?: boolean }[]
   tarefas: { titulo: string; dias: number }[]
-  objetivos: { id: string; label: string; target: number; atual: number | null; fonte?: string }[]
+  objetivos: { id: string; label: string; target: number; atual: number | null; dinheiro?: boolean; fonte?: string }[]
   editores: Editor[]
   graficos: { meses: { mes: string; entradas: number; fechadas: number }[]; dias14: { dia: string; n: number }[] }
 }

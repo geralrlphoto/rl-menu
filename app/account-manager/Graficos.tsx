@@ -60,10 +60,10 @@ export function Objetivos({ d }: { d: Dados }) {
   const dias = d.graficos.dias14, soma = (v: typeof dias) => v.reduce((s, x) => s + x.n, 0)
   return (
     <section className="cv-panel">
-      <div className="cv-ph fg-ph"><div><h2>Visão geral</h2><p>Já passou {passou}% de {ano}. A faturação soma os valores dos eventos do ano.</p></div></div>
+      <div className="cv-ph fg-ph"><div><h2>Visão geral</h2><p>Já passou {passou}% de {ano}. A faturação é a das Finanças.</p></div></div>
       <div className="fg-quatro">
         {d.objetivos.map(o => {
-          const dinheiro = /fatura/i.test(o.id)
+          const dinheiro = !!o.dinheiro
           const f = (n: number) => dinheiro ? eur(Math.round(n)) : String(Math.round(n))
           return (
             <div key={o.id} className="cv-tile">
