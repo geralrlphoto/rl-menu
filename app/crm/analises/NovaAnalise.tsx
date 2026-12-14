@@ -30,6 +30,16 @@ export default function NovaAnalise({ variante }: { variante?: 'rail' } = {}) {
       .then(({ data }) => setAnalisadas(new Set((data ?? []).map(d => d.contact_id))))
   }, [aberto, leads.length])
 
+  // Botão "Analisar" da lista Por analisar (painel.ts): abre já com a lead escolhida
+  useEffect(() => {
+    const abrir = (e: Event) => {
+      const { id, video } = (e as CustomEvent).detail
+      setLeadId(id); setVideo(video); setCopiado(false); setAberto(true)
+    }
+    window.addEventListener('analisar-lead', abrir)
+    return () => window.removeEventListener('analisar-lead', abrir)
+  }, [])
+
   const lead = leads.find(l => l.id === leadId)
 
   async function copiarEAbrir() {

@@ -12,9 +12,33 @@ import './painel.css'
 // /crm/analises: painel em vidro sobre a sala de reuniões (design aprovado a 2026-12-11).
 // O ecrã é desenhado por painel.ts; aqui só se carregam os dados e se põem os botões de sempre.
 
+// Noivos que fecharam, ainda vão casar e não têm nenhuma análise da reunião.
+// Leads repetidas (mesmo nome e data) contam uma vez: fica a que está ligada ao evento.
+async function carregarFalta(analisadas: Set<string>) {
+  const hoje = new Date().toLocaleDateString('sv-SE')
+  const [l, e] = await Promise.all([
+    supabase.from('crm_contacts').select('id,nome,data_casamento,tipo_evento,reuniao_data,reuniao_gravacao')
+      .eq('status', 'Fechou').order('data_casamento', { ascending: true }).limit(1000),
+    supabase.from('eventos_2026').select('referencia,crm_contact_id').not('crm_contact_id', 'is', null).limit(1000),
+  ])
+  if (l.error || e.error) return null
+  const refs = new Map((e.data ?? []).map((x: any) => [x.crm_contact_id, x.referencia]))
+  const chave = (x: any) => `${(x.nome ?? '').trim().toLowerCase()}|${x.data_casamento}`
+  const todas = (l.data ?? []) as any[]
+  const feitas = new Set(todas.filter(x => analisadas.has(x.id)).map(chave))
+  const unicas = new Map<string, any>()
+  for (const x of todas) {
+    const k = chave(x)
+    if (!x.data_casamento || x.data_casamento < hoje || feitas.has(k) || /^teste\b/i.test((x.nome ?? '').trim())) continue
+    if (!unicas.has(k) || (refs.has(x.id) && !refs.has(unicas.get(k).id))) unicas.set(k, x)
+  }
+  return [...unicas.values()].map(x => ({ ...x, referencia: refs.get(x.id) ?? null }))
+}
+
 export default function AnalisesPage() {
   const raiz = useRef<HTMLDivElement>(null)
   const [dados, setDados] = useState<any[] | null>(null)
+  const [falta, setFalta] = useState<any[] | null>(null)
   const [acoes, setAcoes] = useState<HTMLElement | null>(null)
   const [verPrompt, setVerPrompt] = useState(false)
 
@@ -29,6 +53,7 @@ export default function AnalisesPage() {
         const { data: ls } = await supabase.from('crm_contacts').select('id,nome,status').in('id', ids)
         ;(ls ?? []).forEach((l: any) => { leads[l.id] = l })
       }
+      setFalta(await carregarFalta(new Set(ids)))
       setDados(lista.map(a => ({ ...a, nome: leads[a.contact_id]?.nome ?? null, status: leads[a.contact_id]?.status ?? null })))
     })()
   }, [])
@@ -39,11 +64,11 @@ export default function AnalisesPage() {
     // altura certa por baixo da barra do menu
     const medir = () => el.style.setProperty('--an-topo', Math.max(0, el.getBoundingClientRect().top + window.scrollY) + 'px')
     medir()
-    const parar = montarPainel(el, dados)
+    const parar = montarPainel(el, dados, falta)
     setAcoes(el.querySelector('#railAcoes') as HTMLElement)
     window.addEventListener('resize', medir)
     return () => { parar(); window.removeEventListener('resize', medir); setAcoes(null) }
-  }, [dados])
+  }, [dados, falta])
 
   return (
     <>

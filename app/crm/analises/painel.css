@@ -260,3 +260,26 @@
 .an-root .rail-acoes:empty{display:none}
 .an-root .rail a.nova{color:var(--ice);border:1px solid rgba(216,190,147,.45);background:rgba(216,190,147,.1)}
 .an-root .rail a.nova:hover{background:rgba(216,190,147,.22);color:var(--ice-soft)}
+
+/* noivos que fecharam e ainda não têm análise */
+.an-root .ibtn[hidden]{display:none}
+.an-root #btFalta{font:600 12px/1 'RL Montserrat',system-ui,sans-serif;letter-spacing:.04em;color:var(--ice);border:1px solid rgba(216,190,147,.35);background:rgba(17,14,10,.62)}
+.an-root #btFalta:hover{background:rgba(216,190,147,.14)}
+.an-root #btFalta b{min-width:22px;padding:5px 7px;border-radius:999px;text-align:center;font-size:12px;color:#1a140c;background:var(--ice)}
+.an-root .dr-b h3{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:600}
+.an-root .dr-b h3 em{font-style:normal;font-size:12px;padding:2px 9px;border-radius:999px;color:var(--ice);background:rgba(216,190,147,.14)}
+.an-root .dr-b h3+.res{margin-top:5px}
+.an-root .fa-l{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.an-root .fa{display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:16px;background:var(--tile);border:1px solid var(--line)}
+.an-root .fa .av{width:38px;height:38px;font-size:12px}
+.an-root .fa-t{flex:1;min-width:0}
+.an-root .fa-t a{font-size:14.5px;font-weight:600}
+.an-root .fa-t a:hover{color:var(--ice)}
+.an-root .fa-t small{display:block;margin-top:3px;font-size:12.5px;color:var(--tx2)}
+.an-root .fa-b{padding:10px 16px;border-radius:12px;font-size:12.5px;font-weight:600;color:#1a140c;background:var(--ice);flex-shrink:0}
+.an-root .fa-b:hover{background:var(--ice-soft)}
+@media (max-width:1100px){.an-root .top{gap:8px}}
+@media (max-width:560px){.an-root .top .brand{font-size:0;gap:0}.an-root .top .ibtn.melh{padding:0 12px;gap:7px}.an-root .top .ibtn.melh>svg{display:none}}
+.an-root .drawer{background:rgba(17,13,10,.95)}
+@media (min-width:1101px){.an-root .drawer{top:calc(var(--an-topo,0px) + 1.6vh)}}
+@media (max-width:560px){.an-root .dr-h{padding-left:64px}.an-root .drawer .dr-b{padding:18px 14px 28px}.an-root .fa{padding:12px;gap:10px}.an-root .fa .av{display:none}.an-root .fa-b{padding:10px 12px}}

@@ -22,6 +22,10 @@ const ESQUELETO = `<div class="screen">
       <input id="busca" placeholder="Procurar noivos, falhas, frases…" autocomplete="off">
     </label>
     <div class="sp"></div>
+    <button class="ibtn melh" id="btFalta" title="Noivos que fecharam e ainda não têm a reunião analisada" hidden>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      <span>Por analisar</span><b id="nFalta"></b>
+    </button>
     <a class="ibtn melh" href="/crm/melhorar" title="O que melhorar nas reuniões">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></svg>
       <span>Melhorias</span>
@@ -118,7 +122,7 @@ const ESQUELETO = `<div class="screen">
 <div class="veil" id="veil"></div>
 <aside class="drawer glass" id="drawer"></aside>`
 
-export function montarPainel(root: HTMLElement, dados: any[]): () => void {
+export function montarPainel(root: HTMLElement, dados: any[], falta: any[] | null = null): () => void {
   root.innerHTML = ESQUELETO
   const $ = (id: string) => root.querySelector('#' + id)
   const scr = root.querySelector('.screen')
@@ -435,6 +439,30 @@ function abrir(a) {
   $('fechar').onclick = fechar
   drawer.classList.add('open'); veil.classList.add('open')
 }
+/* ── fecharam e ainda sem análise ── */
+function abrirFalta() {
+  const com = falta.filter(l => l.reuniao_gravacao), sem = falta.filter(l => !l.reuniao_gravacao)
+  const linha = l => `<div class="fa">
+    <div class="av">${esc(ini(titulo((l.nome || '?').trim())))}</div>
+    <div class="fa-t"><a href="/crm/${l.id}">${esc(titulo((l.nome || 'Sem nome').trim()))}</a>
+      <small>${/batizado/i.test(l.tipo_evento || '') && !/casamento/i.test(l.tipo_evento) ? 'Batizado' : 'Casamento'} ${fmtD(l.data_casamento)}${l.referencia ? ' · ' + esc(l.referencia) : ''}</small>
+      <small>${l.reuniao_data ? 'Reunião ' + fmtD(l.reuniao_data) : 'Sem data de reunião na lead'}</small></div>
+    ${l.reuniao_gravacao ? `<button class="fa-b" data-id="${l.id}">Analisar</button>` : ''}</div>`
+  const bloco = (t, sub, ls) => ls.length ? `<section><h3>${t} <em>${ls.length}</em></h3><p class="res">${sub}</p><div class="fa-l">${ls.map(linha).join('')}</div></section>` : ''
+  drawer.innerHTML = `
+    <div class="dr-h"><div style="flex:1;min-width:0"><div class="k">Fecharam e ainda vão casar</div><h2>Por analisar · ${falta.length}</h2></div>
+      <button class="sq" id="fechar" title="Fechar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="dr-b">${falta.length ? '' : '<p class="res">Está tudo em dia. Todos os noivos que fecharam têm a reunião analisada.</p>'}
+      ${bloco('Com gravação', 'Prontos a analisar.', com)}
+      ${bloco('Sem gravação', 'Ainda não há vídeo da reunião ligado à lead.', sem)}</div>`
+  drawer.querySelectorAll('.fa-b').forEach(b => b.onclick = () => {
+    const l = falta.find(x => x.id === b.dataset.id)
+    window.dispatchEvent(new CustomEvent('analisar-lead', { detail: { id: l.id, video: l.reuniao_gravacao } }))
+  })
+  $('fechar').onclick = fechar
+  drawer.classList.add('open'); veil.classList.add('open')
+}
+if (falta) { $('btFalta').hidden = false; $('nFalta').textContent = falta.length; $('btFalta').onclick = abrirFalta }
 function fechar() { drawer.classList.remove('open'); veil.classList.remove('open') }
 veil.onclick = fechar
 ouvir('keydown', e => { if (e.key === 'Escape') fechar() })
