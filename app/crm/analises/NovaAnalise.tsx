@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabaseAdmin'
 import { createPortal } from 'react-dom'
 import { preencherPrompt } from './promptAnalista'
+import { ENCERRADA_STATUSES } from '@/lib/crm'
 
 // Botão "Analisar nova reunião": preenche o prompt oficial do analista (promptAnalista.ts) para a lead
 // escolhida, copia-o e abre a app Claude (o Claude Code faz a transcrição e
@@ -11,21 +12,39 @@ import { preencherPrompt } from './promptAnalista'
 
 type LeadReuniao = { id: string; nome: string | null; reuniao_data: string | null; status: string | null; reuniao_gravacao: string | null }
 
+// Como acabou a lead: fechou, não fechou (inclui Encerrado, Sem resposta e Cancelado) ou ainda em conversa
+const RESULTADOS = ['Fecharam', 'Não fecharam', 'Ainda sem decisão'] as const
+const resultado = (l: LeadReuniao): typeof RESULTADOS[number] =>
+  l.status === 'Fechou' ? 'Fecharam' : ENCERRADA_STATUSES.includes(l.status ?? '') ? 'Não fecharam' : 'Ainda sem decisão'
+// Só se escreve o estado quando o título do grupo não o diz
+const detalhe = (l: LeadReuniao) => l.status && !['Fechou', 'NÃO FECHOU'].includes(l.status) ? ` · ${l.status}` : ''
+
 // variante 'rail': ícone + na barra da esquerda do painel /crm/analises
 export default function NovaAnalise({ variante }: { variante?: 'rail' } = {}) {
   const [aberto, setAberto] = useState(false)
   const [leads, setLeads] = useState<LeadReuniao[]>([])
   const [leadId, setLeadId] = useState('')
-  const [video, setVideo] = useState('F:\\reunioes\\')
+  const [video, setVideo] = useState('E:\\reunioes\\')
   const [copiado, setCopiado] = useState(false)
   const [analisadas, setAnalisadas] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     if (!aberto || leads.length) return
     // reuniao_gravacao é preenchido por analise_reunioes/sincronizar_gravacoes.py (data/hora do ficheiro)
-    supabase.from('crm_contacts').select('id,nome,reuniao_data,status,reuniao_gravacao')
-      .not('reuniao_gravacao', 'is', null).order('reuniao_data', { ascending: false }).limit(200)
-      .then(({ data }) => setLeads((data ?? []) as LeadReuniao[]))
+    Promise.all([
+      supabase.from('crm_contacts').select('id,nome,reuniao_data,status,reuniao_gravacao')
+        .not('reuniao_gravacao', 'is', null).order('reuniao_data', { ascending: false }).limit(200),
+      supabase.from('eventos_2026').select('crm_contact_id').not('crm_contact_id', 'is', null).limit(1000),
+    ]).then(([l, e]) => {
+      // Lead repetida (mesmo casal e mesmo vídeo): fica só a que está ligada ao evento
+      const comEvento = new Set((e.data ?? []).map(x => x.crm_contact_id))
+      const unicas = new Map<string, LeadReuniao>()
+      for (const x of (l.data ?? []) as LeadReuniao[]) {
+        const k = `${(x.nome ?? '').trim().toLowerCase()}|${x.reuniao_gravacao}`
+        if (!unicas.has(k) || comEvento.has(x.id)) unicas.set(k, x)
+      }
+      setLeads([...unicas.values()])
+    })
     supabase.from('crm_analises_reuniao').select('contact_id')
       .then(({ data }) => setAnalisadas(new Set((data ?? []).map(d => d.contact_id))))
   }, [aberto, leads.length])
@@ -79,20 +98,25 @@ export default function NovaAnalise({ variante }: { variante?: 'rail' } = {}) {
               }}
                 className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-gold/50">
                 <option value="" className="bg-[#121212]">{leads.length ? 'Escolher reunião gravada…' : 'A carregar…'}</option>
-                {[
-                  { label: `Por analisar (${leads.filter(l => !analisadas.has(l.id)).length})`, itens: leads.filter(l => !analisadas.has(l.id)), marca: '' },
-                  { label: `Já analisadas (${leads.filter(l => analisadas.has(l.id)).length})`, itens: leads.filter(l => analisadas.has(l.id)), marca: '✓ ' },
-                ].filter(g => g.itens.length).map(g => (
-                  <optgroup key={g.label} label={g.label} className="bg-[#121212]">
+                {[false, true].flatMap(feita => RESULTADOS.map(r => ({
+                  titulo: `${feita ? 'Já analisadas' : 'Por analisar'} · ${r}`, marca: feita ? '✓ ' : '',
+                  itens: leads.filter(l => analisadas.has(l.id) === feita && resultado(l) === r),
+                }))).filter(g => g.itens.length).map(g => (
+                  <optgroup key={g.titulo} label={`${g.titulo} (${g.itens.length})`} className="bg-[#121212]">
                     {g.itens.map(l => (
                       <option key={l.id} value={l.id} className="bg-[#121212]">
-                        {g.marca}{l.nome} · {l.reuniao_data?.split('-').reverse().join('/')}
+                        {g.marca}{l.nome} · {l.reuniao_data?.split('-').reverse().join('/')}{detalhe(l)}
                       </option>
                     ))}
                   </optgroup>
                 ))}
               </select>
             </label>
+            {lead && (
+              <p className={`-mt-2 text-[12px] ${resultado(lead) === 'Fecharam' ? 'text-green-400/80' : resultado(lead) === 'Não fecharam' ? 'text-red-300/80' : 'text-white/50'}`}>
+                {{ 'Fecharam': 'Fechou connosco', 'Não fecharam': 'Não fechou', 'Ainda sem decisão': 'Ainda sem decisão' }[resultado(lead)]}{detalhe(lead)}
+              </p>
+            )}
             {lead && analisadas.has(lead.id) && (
               <p className="-mt-2 text-[12px] text-yellow-200/80">
                 Esta reunião já tem relatório. Uma nova análise acrescenta outro, sem apagar o anterior.
@@ -104,7 +128,7 @@ export default function NovaAnalise({ variante }: { variante?: 'rail' } = {}) {
                 Caminho do vídeo{lead?.reuniao_gravacao && video === lead.reuniao_gravacao ? <span className="normal-case tracking-normal text-green-400/80"> · encontrado pela data da reunião</span> : ''}
               </span>
               <input value={video} onChange={e => { setVideo(e.target.value); setCopiado(false) }}
-                placeholder="F:\reunioes\2026-09-14 13-59-28.mp4"
+                placeholder="E:\reunioes\2026-09-14 13-59-28.mp4"
                 className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white font-mono placeholder-white/20 focus:outline-none focus:border-gold/50" />
             </label>
 
