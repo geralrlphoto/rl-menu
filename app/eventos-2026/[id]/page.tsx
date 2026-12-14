@@ -2,6 +2,7 @@
 
 import ChatAtendimento from '@/app/components/ChatAtendimento'
 import HistoricoFluxo from './HistoricoFluxo'
+import PerfilCasal from './PerfilCasal'
 import { NOMES_PROPOSTAS_TODAS, PRAZO_VIDEO_DIAS } from '@/lib/crm'
 import { createContext, useContext, useEffect, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -13,7 +14,9 @@ import EnviarIbanNoivos from './EnviarIbanNoivos'
 import BriefingNoivos from './BriefingNoivos'
 import WhatsAppPreWedding from './WhatsAppPreWedding'
 import SneakPeekWhatsApp from './SneakPeekWhatsApp'
-import RodaFicha from './RodaFicha'
+import RailCrm, { type ItemRail } from '@/app/crm/RailCrm'
+import '@/app/crm/crm-vidro.css'
+import './ficha-vidro.css'
 import VendasFotosLucro from './VendasFotosLucro'
 
 // ─── Serviços extra ────────────────────────────────────────────────────────────
@@ -432,7 +435,7 @@ function EditField({ label, value, field, eventId, type = 'text', large = false,
     setSaving(false)
   }
 
-  const displayVal = value !== null && value !== '' && value !== undefined ? String(value) : null
+  const displayVal = value !== null && value !== '' && value !== undefined ? (type === 'date' ? formatDate(String(value)) : String(value)) : null
 
   if (editing) return (
     <div className="flex flex-col gap-0.5">
@@ -3789,16 +3792,30 @@ function FotoNoivosUpload({ referencia, compacto = false }: { referencia: string
 }
 
 // ─── Separadores da ficha ─────────────────────────────────────────────────────
-const FICHA_ABAS: Array<{ id: string; label: string }> = [
-  { id: 'evento',      label: 'Evento' },
-  { id: 'contrato',    label: 'Contrato & Portal' },
-  { id: 'financeiro',  label: 'Financeiro' },
-  { id: 'entregas',    label: 'Entregas' },
-  { id: 'comunicacao', label: 'Noivos' },
-  { id: 'equipa',      label: 'Equipa' },
-  { id: 'agenda',      label: 'Agenda & Notas' },
-  { id: 'dados',       label: 'Dados' },
+const FICHA_ABAS: Array<{ id: string; label: string; sub: string; icone: string }> = [
+  { id: 'evento',      label: 'Evento',            sub: 'Serviços, briefing, relatório', icone: 'M12 20s-7-4-7-10a4 4 0 017-3 4 4 0 017 3c0 6-7 10-7 10z' },
+  { id: 'casal',       label: 'O casal',           sub: 'Perfil e o que importa',        icone: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20a6 6 0 0112 0M16 5.5a3 3 0 010 5.5M17.5 14.5A6 6 0 0121 20' },
+  { id: 'contrato',    label: 'Contrato e portal', sub: 'CPS, portal e contratos',       icone: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7' },
+  { id: 'financeiro',  label: 'Financeiro',        sub: 'Proposta, valores, pagamentos', icone: 'M4 7h16v11H4zM4 11h16M8 15h3' },
+  { id: 'entregas',    label: 'Entregas',          sub: 'Fotos, vídeo e álbum',          icone: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z' },
+  { id: 'comunicacao', label: 'Noivos',            sub: 'Mensagens e envios',            icone: 'M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-4-1z' },
+  { id: 'equipa',      label: 'Equipa',            sub: 'Equipa e tarefas',              icone: 'M4 21a8 8 0 0116 0M12 12a4 4 0 100-8 4 4 0 000 8z' },
+  { id: 'agenda',      label: 'Agenda e notas',    sub: 'Pré-wedding e notas',           icone: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
+  { id: 'dados',       label: 'Dados',             sub: 'Contactos, NIF, morada',        icone: 'M4 5h16v14H4zM8 10h3M8 14h8M15 10h1' },
 ]
+const RAIL: ItemRail[] = [
+  ['/photo', 'Menu principal', 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z'],
+  ['/casamentos', 'Casamentos', 'M12 20s-7-4-7-10a4 4 0 017-3 4 4 0 017 3c0 6-7 10-7 10z'],
+  ['/calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  ['/crm', 'CRM', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'],
+  ['/portais-clientes', 'Portais', 'M4 5h16v11H4zM9 20h6M12 16v4'],
+  ['/edicao-fotografia', 'Departamento de Fotografia', 'M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 100-6 3 3 0 000 6z'],
+  ['/edicao-video', 'Departamento de Vídeo', 'M3 7h12v10H3zM15 11l6-3v8l-6-3'],
+  ['/freelancers', 'Freelancers', 'M4 21a8 8 0 0116 0M12 12a4 4 0 100-8 4 4 0 000 8z'],
+]
+const Icone = ({ d }: { d: string }) => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
+)
 const FichaAbaCtx = createContext<string>('evento')
 
 /* Conteúdo de um separador: só é montado (e só carrega dados) quando está aberto */
@@ -3808,10 +3825,9 @@ function DrawerBloco({ tab, sub, children }: { tab: string; label?: string; sub?
   const n = FICHA_ABAS.findIndex(t => t.id === tab)
   return (
     <div key={tab} className="ficha-reveal flex flex-col gap-5">
-      <div className="mb-1">
-        <p className="text-[11px] tracking-[0.3em] uppercase" style={{ color: '#d8be93' }}>{String(n + 1).padStart(2, '0')} · Secção</p>
-        <h2 className="mt-2 text-[30px] sm:text-[34px] leading-tight text-white">{FICHA_ABAS[n]?.label}</h2>
-        {sub && <p className="mt-1.5 text-[14px] text-white/45">{sub}</p>}
+      <div className="fv-sec">
+        <h2>{FICHA_ABAS[n]?.label}</h2>
+        {sub && <p>{sub}</p>}
       </div>
       {children}
     </div>
@@ -4422,8 +4438,8 @@ export default function EventoPage() {
   }
 
   if (loading) return (
-    <main className="min-h-screen px-4 py-10 max-w-3xl mx-auto">
-      <div className="text-center py-32 text-white/20 tracking-widest text-xs uppercase">A carregar...</div>
+    <main className="crm-v fv">
+      <p className="cv-loading">A carregar</p>
     </main>
   )
   if (error || !evento) return (
@@ -4444,87 +4460,56 @@ export default function EventoPage() {
   const prazoVideo    = e.data_evento ? addWorkingDays(e.data_evento, 180) : null
 
   return (
-    <main id="evento-page" className="ficha-rl min-h-screen print:max-w-full print:py-6 print:px-8">
+    <main id="evento-page" className="crm-v fv print:max-w-full print:py-6 print:px-8">
       <style>{`
         @keyframes fichaReveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
         .ficha-reveal { animation: fichaReveal .55s cubic-bezier(.2,.7,.2,1) both; }
         @media print { .ficha-reveal { animation: none !important; } }
-        /* ── Estilo RL (igual às páginas de admin): preto, dourado suave #d8be93,
-              cartões de 22px com a borda esquerda dourada. Tipos de letra iguais. ── */
-        .ficha-rl { --roda-larg: 640px; background: #0b0b0b; }
-        @media (min-width: 1280px) { .ficha-rl .ficha-conteudo { margin-left: calc(var(--roda-larg) + 8px); margin-right: auto; } }
-        .ficha-rl .ficha-nome * { font-size: clamp(34px, 4.6vw, 52px) !important; line-height: 1.05 !important; color: #fff !important; }
-        .ficha-rl .ficha-card {
-          background: #141414; border: 1px solid rgba(255,255,255,.08); border-left: 2px solid rgba(216,190,147,.6);
-          border-radius: 22px; transition: border-color .3s, box-shadow .3s;
-        }
-        .ficha-rl .ficha-card:hover { border-color: rgba(216,190,147,.25); border-left-color: #d8be93; box-shadow: 0 0 40px -22px rgba(216,190,147,.6); }
-        .ficha-rl .ficha-conteudo [class*="text-gold"] { color: #d8be93 !important; }
-        .ficha-rl .ficha-conteudo [class*="border-gold"] { border-color: rgba(216,190,147,.35) !important; }
-        .ficha-rl .ficha-conteudo [class*="bg-gold/"] { background-color: rgba(216,190,147,.1) !important; }
-        .ficha-rl .ficha-conteudo [class~="bg-gold"] { background-color: #d8be93 !important; }
-        .ficha-rl .ficha-conteudo [class*="rounded-2xl"] { border-radius: 22px !important; }
-        .ficha-rl .ficha-conteudo [class*="rounded-xl"] { border-radius: 16px !important; }
-        .ficha-rl .ficha-conteudo .ficha-card [class*="bg-white/[0.0"] { background-color: rgba(255,255,255,.03) !important; }
-        .ficha-rl .ficha-conteudo input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-        .ficha-rl .ficha-conteudo textarea,
-        .ficha-rl .ficha-conteudo select { border-radius: 12px !important; }
-        .ficha-rl .ficha-conteudo input:focus, .ficha-rl .ficha-conteudo textarea:focus, .ficha-rl .ficha-conteudo select:focus { border-color: rgba(216,190,147,.55) !important; outline: none; }
-        .ficha-rl .ficha-conteudo button[class*="rounded-md"],
-        .ficha-rl .ficha-conteudo button[class*="rounded-lg"] { border-radius: 999px !important; }
-        @media print { .ficha-rl { background: white !important; } .ficha-rl .ficha-conteudo { margin: 0 !important; max-width: none !important; } }
       `}</style>
-      <RodaFicha
-        itens={FICHA_ABAS.map(t => ({ id: t.id, label: t.label, aviso: t.id === 'entregas' && videoRevPendente }))}
-        ativo={aba}
-        onEscolher={id => { setAba(id); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-        topo={<Link href={`/eventos-2026?ano=${anoEvento}`} className="text-[13px] text-white/45 hover:text-[#d8be93] transition-colors">‹ Voltar aos casamentos</Link>}
-      />
+      <div className="fv-fundo print:hidden" aria-hidden><span style={{ backgroundImage: `url(/eventos-hero-${[2026, 2027, 2028].includes(anoEvento) ? anoEvento : 2026}.webp)` }} /></div>
+      <div className="print:hidden"><RailCrm ativo="/casamentos" itens={RAIL} /></div>
 
-      <div className="ficha-conteudo max-w-[940px] mx-auto px-4 py-8 xl:py-10">
-      <Link href={`/eventos-2026?ano=${anoEvento}`} className="print:hidden xl:hidden text-[13px] text-white/45 hover:text-[#d8be93] transition-colors">
-        ‹ Voltar aos casamentos
-      </Link>
+      <div className="cv-wrap">
+      <div className="fv-acoes print:hidden">
+        <Link href={`/eventos-2026?ano=${anoEvento}`} className="cv-btn">‹ Casamentos de {anoEvento}</Link>
+        <span className="cv-sp" />
+        {e.notion_url && <a href={e.notion_url} target="_blank" rel="noopener noreferrer" className="cv-btn">Abrir no Notion</a>}
+        <button type="button" onClick={() => window.print()} className="cv-btn" title="Imprimir ou guardar como PDF">Imprimir PDF</button>
+      </div>
 
-      {/* ── Topo: quem, quando, onde (no estilo das páginas de admin) ── */}
-      <header className="relative overflow-hidden mt-4 xl:mt-0 mb-6 rounded-[28px] border p-6 sm:p-9"
-        style={{ borderColor: 'rgba(216,190,147,.2)', background: '#0b0b0b' }}>
-        <div aria-hidden className="absolute inset-0 pointer-events-none" style={{
-          backgroundImage: 'radial-gradient(rgba(216,190,147,0.18) 1px, transparent 1px)', backgroundSize: '24px 24px',
-          maskImage: 'radial-gradient(ellipse at 85% 30%, #000 0%, transparent 65%)', WebkitMaskImage: 'radial-gradient(ellipse at 85% 30%, #000 0%, transparent 65%)',
-        }} />
-        <div className="relative flex items-start justify-between gap-5">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap text-[12px]" style={{ color: '#d8be93' }}>
-              <EditField label="" value={e.referencia} field="referencia" eventId={e.id} onSaved={handleSaved} mono />
-              <button type="button" onClick={() => setMudarRef(v => !v)}
-                className="print:hidden text-[11px] text-white/30 hover:text-[#d8be93] transition-colors underline-offset-4 hover:underline">
+      {/* ── Topo: quem, quando, onde ── */}
+      <header>
+        <div className="fv-topo">
+          {e.referencia && <div className="fv-foto print:hidden"><FotoNoivosUpload referencia={e.referencia} compacto /></div>}
+          <div className="fv-quem">
+            <div className="fv-ref">
+              <EditField label="" value={e.referencia} field="referencia" eventId={e.id} onSaved={handleSaved} />
+              <button type="button" onClick={() => setMudarRef(v => !v)} className="fv-mudar print:hidden">
                 {mudarRef ? 'fechar' : e.referencia ? 'mudar' : 'atribuir referência'}
               </button>
             </div>
-            <div className="mt-2 ficha-nome">
+            <div className="fv-nome">
               <EditField label="" value={e.cliente} field="cliente" eventId={e.id} large onSaved={handleSaved} />
             </div>
-            <div className="flex gap-2 items-center flex-wrap mt-2 text-white/55 text-[15px]">
+            <div className="fv-quando">
               <EditField label="" value={e.data_evento} field="data_evento" eventId={e.id} type="date" onSaved={handleSaved} />
-              <span className="text-white/25">·</span>
               <EditField label="" value={e.local} field="local" eventId={e.id} onSaved={handleSaved} />
             </div>
-          </div>
-          <div className="flex flex-col items-end gap-3 shrink-0">
-            {e.referencia && (
-              <div className="print:hidden">
-                <FotoNoivosUpload referencia={e.referencia} compacto />
-              </div>
-            )}
-            {e.status && (
-              <span className="text-[12px] px-3 py-1 rounded-full border" style={{ color: '#d8be93', borderColor: 'rgba(216,190,147,0.35)', background: 'rgba(216,190,147,0.08)' }}>{e.status}</span>
-            )}
+            <div className="fv-tags">
+              <TipoEventoEditor
+                value={e.tipo_evento ?? []}
+                eventId={e.id}
+                referencia={e.referencia ?? null}
+                onSaved={(arr) => handleSaved('tipo_evento', arr)}
+              />
+              {(e.tipo_servico ?? []).map(t => <span key={t}>{t}</span>)}
+              {e.status && <span className="estado">{e.status}</span>}
+            </div>
           </div>
         </div>
 
         {mudarRef && (
-        <div className="relative print:hidden mt-4 flex flex-col gap-1.5">
+        <div className="fv-mudaref print:hidden">
           <div className="flex items-center gap-2">
             <select
               value={navRef}
@@ -4583,18 +4568,6 @@ export default function EventoPage() {
         </div>
         )}
 
-        <div className="relative flex flex-wrap gap-2 mt-5 items-center">
-          <TipoEventoEditor
-            value={e.tipo_evento ?? []}
-            eventId={e.id}
-            referencia={e.referencia ?? null}
-            onSaved={(arr) => handleSaved('tipo_evento', arr)}
-          />
-          {(e.tipo_servico ?? []).map(t => (
-            <span key={t} className="text-xs px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-400/80">{t}</span>
-          ))}
-        </div>
-
         {/* Resumo: cada valor abre a secção certa */}
         {(() => {
           const total = (e.valor_foto ?? 0) + (e.valor_video ?? 0) + (e.valor_extras ?? 0)
@@ -4602,36 +4575,46 @@ export default function EventoPage() {
           const eur = (v: number) => `${Math.round(v).toLocaleString('pt-PT')} €`
           const hoje = new Date(new Date().toISOString().slice(0, 10) + 'T12:00:00Z').getTime()
           const dias = e.data_evento ? Math.round((new Date(e.data_evento.slice(0, 10) + 'T12:00:00Z').getTime() - hoje) / 86400000) : null
-          const cards: Array<{ l: string; v: string; s?: string; aba: string; ok?: boolean; alerta?: boolean }> = [
+          const cards: Array<{ l: string; v: string; s?: string; aba: string; ok?: boolean; alerta?: boolean; p?: number }> = [
             { l: 'O dia', v: dias === null ? '—' : dias > 0 ? `Faltam ${dias} dias` : dias === 0 ? 'É hoje' : `Há ${-dias} dias`, s: e.proposta || undefined, aba: 'evento' },
-            { l: 'Pagamentos', v: total > 0 ? `${eur(pago)} de ${eur(total)}` : eur(pago), s: total > 0 ? (pago >= total ? 'Tudo pago' : `Falta ${eur(total - pago)}`) : undefined, aba: 'financeiro', ok: total > 0 && pago >= total },
+            { l: 'Pagamentos', v: total > 0 ? `${eur(pago)} de ${eur(total)}` : eur(pago), s: total > 0 ? (pago >= total ? 'Tudo pago' : `Falta ${eur(total - pago)}`) : undefined, aba: 'financeiro', ok: total > 0 && pago >= total, p: total > 0 ? Math.min(100, (pago / total) * 100) : undefined },
             { l: 'Fotografia', v: e.fotos_edicao_estado || 'Aguardar', s: e.sel_fotos_estado ? `Seleção: ${e.sel_fotos_estado}` : undefined, aba: 'entregas' },
             { l: 'Vídeo', v: videoRevPendente ? 'Revisão por ver' : (e.video_estado || 'Aguardar'), s: prazoVideo ? `Prazo ${formatDate(prazoVideo)}` : undefined, aba: 'entregas', alerta: videoRevPendente },
           ]
           return (
-            <div className="relative print:hidden grid grid-cols-2 sm:grid-cols-4 mt-7 rounded-[20px] border overflow-hidden"
-              style={{ borderColor: 'rgba(216,190,147,.25)', background: 'rgba(17,17,17,.8)', boxShadow: '0 0 48px -24px rgba(216,190,147,.5)' }}>
-              {cards.map((c, k) => (
-                <button key={c.l} type="button" onClick={() => { setAba(c.aba) }}
-                  className={`text-left px-5 py-4 transition-colors hover:bg-white/[0.03] ${k > 0 ? 'sm:border-l' : ''} ${k % 2 ? 'border-l sm:border-l' : ''} ${k > 1 ? 'border-t sm:border-t-0' : ''}`}
-                  style={{ borderColor: 'rgba(255,255,255,.07)' }}>
-                  <span className="block text-[11px] text-white/45">{c.l}</span>
-                  <span className={`block mt-1.5 text-[17px] font-semibold leading-tight ${c.ok ? 'text-green-400' : c.alerta ? 'text-red-300' : 'text-white'}`}>{c.v}</span>
-                  {c.s && <span className="block mt-1 text-[12px] truncate" style={{ color: 'rgba(216,190,147,.75)' }}>{c.s}</span>}
+            <div className="fv-kpis print:hidden">
+              {cards.map(c => (
+                <button key={c.l} type="button" onClick={() => setAba(c.aba)} className={`cv-panel${c.ok ? ' ok' : c.alerta ? ' alerta' : ''}`}>
+                  <span>{c.l}</span>
+                  <b>{c.v}</b>
+                  {c.p !== undefined && <i style={{ '--p': `${c.p}%` } as React.CSSProperties} />}
+                  {c.s && <small>{c.s}</small>}
                 </button>
               ))}
             </div>
           )
         })()}
 
-        <div className="relative print:hidden flex items-center gap-4 mt-5 text-[12px] text-white/35">
-          <button onClick={() => window.print()} className="hover:text-[#d8be93] transition-colors" title="Imprimir / Guardar como PDF">Imprimir PDF</button>
-          {e.notion_url && (
-            <a href={e.notion_url} target="_blank" rel="noopener noreferrer" className="hover:text-[#d8be93] transition-colors">Abrir no Notion ↗</a>
-          )}
-        </div>
       </header>
 
+      <div className="fv-grelha">
+      <nav className="fv-menu cv-panel print:hidden" aria-label="Secções da ficha">
+        {FICHA_ABAS.map(t => (
+          <button key={t.id} type="button" onClick={ev => {
+            setAba(t.id)
+            // centra o botão na fila (telemóvel) e volta ao início da secção, se já se desceu
+            const b = ev.currentTarget, fila = b.parentElement!, grelha = fila.parentElement!
+            fila.scrollTo({ left: b.offsetLeft - (fila.clientWidth - b.clientWidth) / 2, behavior: 'smooth' })
+            if (grelha.getBoundingClientRect().top < 0) grelha.scrollIntoView()
+          }} aria-current={t.id === aba ? 'page' : undefined} className={t.id === aba ? 'on' : ''}>
+            <Icone d={t.icone} />
+            <span><b>{t.label}</b><small>{t.sub}</small></span>
+            {t.id === 'entregas' && videoRevPendente && <em title="Revisão de vídeo por ver" />}
+          </button>
+        ))}
+      </nav>
+
+      <div className="fv-corpo">
       <FichaAbaCtx.Provider value={aba}>
 
       <DrawerBloco tab="evento" sub="O que vai ser fotografado e filmado, o briefing e o relatório da equipa.">
@@ -4659,6 +4642,10 @@ export default function EventoPage() {
 
       </DrawerBloco>
 
+
+      <DrawerBloco tab="casal" sub="Quem são e o que é ou não importante para eles, segundo a reunião.">
+        <PerfilCasal eventoId={e.id} referencia={e.referencia ?? undefined} onLigar={() => setAba('entregas')} />
+      </DrawerBloco>
 
       <DrawerBloco tab="contrato" sub="Aprovação do contrato CPS, acesso ao portal e contratos.">
 
@@ -6344,6 +6331,8 @@ export default function EventoPage() {
 
       </div>
       </FichaAbaCtx.Provider>
+      </div>
+      </div>
       </div>
 
       <style>{`

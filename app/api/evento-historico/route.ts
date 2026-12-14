@@ -53,6 +53,18 @@ export async function GET(req: NextRequest) {
   const ids = [...new Set([idSeguro, ev?.id].filter(Boolean))] as string[]
   const referencia = refSeguro ?? ev?.referencia ?? null
 
+  // Só o perfil do casal (?casal=1): análise mais recente da reunião da lead ligada
+  if (searchParams.get('casal')) {
+    if (!ev?.crm_contact_id) return NextResponse.json({ lead: null, analise: null })
+    const [l, a] = await Promise.all([
+      supabase.from('crm_contacts').select('id,nome').eq('id', ev.crm_contact_id).maybeSingle(),
+      supabase.from('crm_analises_reuniao').select('data_reuniao,resumo,perfil,o_que_importa')
+        .eq('contact_id', ev.crm_contact_id).order('data_reuniao', { ascending: false }).limit(1).maybeSingle(),
+    ])
+    if (l.error || a.error) return NextResponse.json({ error: (l.error ?? a.error)!.message }, { status: 500 })
+    return NextResponse.json({ lead: l.data, analise: a.data })
+  }
+
   const filtros = [...ids.map(i => `evento_id.eq.${i}`), ...(referencia ? [`referencia.eq.${referencia}`] : [])]
   if (!filtros.length) return NextResponse.json({ historico: [] })
   const { data, error } = await supabase

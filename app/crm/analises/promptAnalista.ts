@@ -44,6 +44,7 @@ Insere uma linha em crm_analises_reuniao (Supabase awwbkmprgtwmnejeuiak), contac
 - veredicto: 1 frase crítica que resume porque a reunião resultou ou não
 - resumo: 4 a 6 frases factuais
 - perfil {casal, evento, valores, orcamento, concorrencia}
+- o_que_importa {importante: [], evitar: [], pessoas: []}: frases curtas (até 15 palavras) para a equipa usar no dia. importante = o que mais querem; evitar = o que não querem ou os incomoda; pessoas = quem não pode faltar. Só o que foi dito na reunião. Aparece no separador "O casal" da ficha do evento
 - scores {rapport, descoberta, apresentacao, objecoes, fecho}
 - pontos_fortes, pontos_fracos, melhorar: [{titulo, detalhe, momento, categoria, gravidade}]; no detalhe dos fracos inclui a frase dita e o "devias ter dito"; categoria: Descoberta | Apresentação | Objeções | Fecho
 - proximos_passos: ações concretas para esta lead, incluindo uma mensagem de WhatsApp pronta a enviar (sem emojis)
