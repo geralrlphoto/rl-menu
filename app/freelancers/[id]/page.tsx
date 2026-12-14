@@ -99,6 +99,9 @@ type Mensagem    = { id: string; freelancer_id: string; casamento_id: string | n
 const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 const DIAS  = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
+// As janelas abrem dentro da página, para herdarem o design (vidro.css, .fl-jan)
+const sitioJanelas = () => document.querySelector('.fl-janelas') ?? document.body
+
 function fmtDate(d: string | null) {
   if (!d) return '—'
   const [y,m,dd] = d.split('-').map(Number)
@@ -1049,6 +1052,7 @@ function FreelancerDetailInner() {
       {tab === 'notificacoes' && <NotificacoesAdminTab freelancerId={id} notificacoes={notificacoes} casamentos={casamentos} onRefresh={load} viewAsFreelancer={viewAsFreelancer} onOpenCasamento={(cid) => { setPendingExpandCasamentoId(cid); setTab('casamentos') }} />}
       </div>
     </main>
+    <div className="fl-janelas" />
     </div>
   )
 }
@@ -2490,7 +2494,7 @@ function CasamentosTab({ freelancerId, casamentos, etapaDe, filtroInicial, onFil
 
       {/* ── Modal · Ver Encomendas (fotos enviadas a este membro) ───────── */}
       {encomendasOpen && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={() => setEncomendasOpen(false)}>
+        <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={() => setEncomendasOpen(false)}>
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
           <div className="relative z-10 w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl border border-gold/25 overflow-hidden"
             style={{ background: 'linear-gradient(180deg, #100c08, #0b0905)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.85)' }}
@@ -2584,14 +2588,14 @@ function CasamentosTab({ freelancerId, casamentos, etapaDe, filtroInicial, onFil
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
 
       {/* ── Aba lateral · Relatório Diário ──────────────────────
            Drawer encostado à direita. Conteúdo ainda em branco
            (placeholder) — será preenchido numa próxima iteração. */}
       {reportCasamento && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[200] flex justify-end"
+        <div className="fl-jan fixed inset-0 z-[200] flex justify-end"
           onClick={() => setReportCasamento(null)}>
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
           <div className="relative z-10 h-full w-full max-w-5xl flex flex-col border-l border-gold/30 animate-in slide-in-from-right duration-300"
@@ -2642,12 +2646,12 @@ function CasamentosTab({ freelancerId, casamentos, etapaDe, filtroInicial, onFil
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
 
       {/* ── Modal Preview · Ver Briefing ────────────────────── */}
       {previewBriefingUrl && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+        <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4"
           onClick={() => setPreviewBriefingUrl(null)}>
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
           <div className="relative z-10 w-full max-w-5xl h-[88vh] rounded-3xl overflow-hidden border border-gold/30 flex flex-col"
@@ -2685,7 +2689,7 @@ function CasamentosTab({ freelancerId, casamentos, etapaDe, filtroInicial, onFil
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
 
     </div>
@@ -2715,8 +2719,8 @@ function CasamentoFicha({ casamento: c, onClose, onEdit, onConfirm, onDelete, is
     setConfirming(false)
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+  return createPortal(
+    <div className="fl-jan fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
       <div className="relative w-full max-w-md bg-[#0e0e0e] border border-white/10 rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
 
@@ -2910,7 +2914,7 @@ function CasamentoFicha({ casamento: c, onClose, onEdit, onConfirm, onDelete, is
 
       {/* ── Modal Preview · Ver Briefing ────────────────────── */}
       {showBriefingPreview && c.briefing_url && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+        <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4"
           onClick={() => setShowBriefingPreview(false)}>
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
           <div className="relative z-10 w-full max-w-5xl h-[88vh] rounded-3xl overflow-hidden border border-gold/30 flex flex-col"
@@ -2945,9 +2949,10 @@ function CasamentoFicha({ casamento: c, onClose, onEdit, onConfirm, onDelete, is
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
-    </div>
+    </div>,
+    sitioJanelas()
   )
 }
 
@@ -3503,7 +3508,7 @@ function VerFotosAlbum({ nome, referencia, fotos }: { nome: string; referencia: 
         <span className="font-mono text-white/70">{lista.length}</span>
       </button>
       {aberto && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={() => setAberto(false)}>
+        <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={() => setAberto(false)}>
           <div className="absolute inset-0 bg-black/85 backdrop-blur-md" />
           <div className="relative z-10 w-full max-w-2xl rounded-3xl border border-white/[0.08] bg-[#111] shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="h-0.5 w-full bg-gold/60" />
@@ -3538,7 +3543,7 @@ function VerFotosAlbum({ nome, referencia, fotos }: { nome: string; referencia: 
             </div>
           </div>
         </div>,
-        document.body,
+        sitioJanelas(),
       )}
     </>
   )
@@ -4127,7 +4132,7 @@ function EdicaoTab({ freelancerId, edicao, casamentos, fotosSelecaoMap, onRefres
 
       {/* ── Modal Preview: Seleção dos Noivos (inline) ───────────────────── */}
       {(selecaoPreview || selecaoError) && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+        <div className="fl-jan fixed inset-0 z-[100] flex items-center justify-center p-4"
           onClick={() => { setSelecaoPreview(null); setSelecaoRows([]); setSelecaoError(null) }}>
           <div className="absolute inset-0 bg-black/85 backdrop-blur-md" />
           <div className="relative z-10 w-full max-w-2xl rounded-3xl overflow-hidden border border-gold/25 shadow-2xl"
@@ -4242,7 +4247,7 @@ function EdicaoTab({ freelancerId, edicao, casamentos, fotosSelecaoMap, onRefres
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
     </div>
   )
@@ -5494,7 +5499,7 @@ function EnviarTarefaModal({ senderId, onClose }: { senderId: string; onClose: (
   if (!mounted || typeof document === 'undefined') return null
 
   const modal = (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
       <div className="relative z-10 w-full max-w-md rounded-3xl overflow-hidden border border-blue-500/30 shadow-2xl"
         style={{ background: 'linear-gradient(180deg, #0a1018, #060810)' }}
@@ -5604,7 +5609,7 @@ function EnviarTarefaModal({ senderId, onClose }: { senderId: string; onClose: (
     </div>
   )
 
-  return createPortal(modal, document.body)
+  return createPortal(modal, sitioJanelas())
 }
 
 // ── Modal Ver Resposta — apresenta a resposta de conclusão (read-only) ──
@@ -5628,7 +5633,7 @@ function VerRespostaModal({ task, onClose }: { task: TarefaItem; onClose: () => 
   }
 
   const modal = (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
       <div className="relative z-10 w-full max-w-lg rounded-3xl overflow-hidden border border-emerald-500/30 shadow-2xl"
         style={{ background: 'linear-gradient(180deg, #0a1410, #060b09)' }}
@@ -5695,7 +5700,7 @@ function VerRespostaModal({ task, onClose }: { task: TarefaItem; onClose: () => 
     </div>
   )
 
-  return createPortal(modal, document.body)
+  return createPortal(modal, sitioJanelas())
 }
 
 // ── Modal Concluir Tarefa — exige resposta antes de marcar como Concluída ───
@@ -5717,7 +5722,7 @@ function ConcluirTarefaModal({ task, onClose, onConfirm }: { task: TarefaItem; o
   if (!mounted || typeof document === 'undefined') return null
 
   const modal = (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
       <div className="relative z-10 w-full max-w-lg rounded-3xl overflow-hidden border border-emerald-500/30 shadow-2xl"
         style={{ background: 'linear-gradient(180deg, #0a1410, #060b09)' }}
@@ -5782,7 +5787,7 @@ function ConcluirTarefaModal({ task, onClose, onConfirm }: { task: TarefaItem; o
     </div>
   )
 
-  return createPortal(modal, document.body)
+  return createPortal(modal, sitioJanelas())
 }
 
 // ── Modal Nova Tarefa ─────────────────────────────────────
@@ -5817,8 +5822,8 @@ function NovaTarefaModal({ onClose, onCreate }: { onClose: () => void; onCreate:
     })
   }
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" onClick={onClose}>
+  return createPortal(
+    <div className="fl-jan fixed inset-0 z-[100] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/85 backdrop-blur-md" />
       <div className="relative z-10 w-full max-w-md rounded-3xl overflow-hidden border border-gold/25 shadow-2xl"
         style={{ background: 'linear-gradient(180deg, #100c08, #0b0905)' }}
@@ -5892,7 +5897,8 @@ function NovaTarefaModal({ onClose, onCreate }: { onClose: () => void; onCreate:
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    sitioJanelas()
   )
 }
 
@@ -6470,7 +6476,7 @@ function CalendarioTab({ freelancerId, casamentos, edicao, album, notificacoes, 
 
       {/* Modal — Informar Indisponibilidade */}
       {showIndispForm && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+        <div className="fl-jan fixed inset-0 z-[100] flex items-center justify-center p-4"
           onClick={() => setShowIndispForm(false)}>
           <div className="absolute inset-0 bg-black/85 backdrop-blur-md" />
           <div className="relative z-10 w-full max-w-md rounded-3xl overflow-hidden border shadow-2xl"
@@ -6544,7 +6550,7 @@ function CalendarioTab({ freelancerId, casamentos, edicao, album, notificacoes, 
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
     </div>
   )
@@ -6594,7 +6600,7 @@ function DiaPreviewModal({ iso, events, typeMeta, onClose, onDeletePreWedding, a
   const typeOrder: CalEvento['type'][] = ['casamento', 'prazo-selecao', 'prazo-edicao', 'edicao', 'album', 'tarefa-atribuida', 'tarefa-pessoal', 'notificacao']
 
   const modal = (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
       <div className="relative z-10 w-full max-w-xl rounded-3xl overflow-hidden border border-gold/25 shadow-2xl flex flex-col"
         style={{ background: 'linear-gradient(180deg, #100c08, #0a0805)', maxHeight: '85vh' }}
@@ -6686,7 +6692,7 @@ function DiaPreviewModal({ iso, events, typeMeta, onClose, onDeletePreWedding, a
     </div>
   )
 
-  return createPortal(modal, document.body)
+  return createPortal(modal, sitioJanelas())
 }
 
 // ─── Dados Pessoais Tab ──────────────────────────────────────────────────────
@@ -8083,8 +8089,8 @@ function PagamentosAdminTab({ freelancerId, pagamentos: pagamentosRaw, casamento
       </div>
 
       {/* ── Edit modal ──────────────────────────────────────────────────── */}
-      {editId && editForm && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => { setEditId(null); setEditForm(null) }}>
+      {editId && editForm && createPortal(
+        <div className="fl-jan fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => { setEditId(null); setEditForm(null) }}>
           <div className="bg-[#0e0b07] border border-gold/20 rounded-2xl p-6 max-w-lg w-full max-h-[85vh] overflow-y-auto shadow-2xl"
             style={{ boxShadow: '0 30px 60px -10px rgba(0,0,0,0.7), 0 0 40px -10px rgba(201,164,92,0.25)' }}
             onClick={e => e.stopPropagation()}>
@@ -8104,7 +8110,8 @@ function PagamentosAdminTab({ freelancerId, pagamentos: pagamentosRaw, casamento
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        sitioJanelas()
       )}
     </div>
   )
@@ -9103,7 +9110,7 @@ function AtribuirTarefaAdminModal({ freelancerId, freelancerNome, onClose }: { f
   if (!mounted || typeof document === 'undefined') return null
 
   const modal = (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
       <div className="relative z-10 w-full max-w-md rounded-3xl overflow-hidden border border-purple-500/35 shadow-2xl"
         style={{ background: 'linear-gradient(180deg, #14081a, #0a050e)' }}
@@ -9197,7 +9204,7 @@ function AtribuirTarefaAdminModal({ freelancerId, freelancerNome, onClose }: { f
     </div>
   )
 
-  return createPortal(modal, document.body)
+  return createPortal(modal, sitioJanelas())
 }
 
 // ── Modal Conversação — mostra toda a thread de uma tarefa ────────
@@ -9260,7 +9267,7 @@ function ConversacaoModal({ threadId, title, currentFreelancerId, currentFreelan
   }
 
   const modal = (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
       <div className="relative z-10 w-full max-w-2xl rounded-3xl overflow-hidden border border-gold/30 shadow-2xl flex flex-col"
         style={{ background: 'linear-gradient(180deg, #100c08, #0a0805)', maxHeight: '85vh' }}
@@ -9362,7 +9369,7 @@ function ConversacaoModal({ threadId, title, currentFreelancerId, currentFreelan
     </div>
   )
 
-  return createPortal(modal, document.body)
+  return createPortal(modal, sitioJanelas())
 }
 
 // ── Modal Responder à Tarefa atribuída ────────────────────────────
@@ -9392,7 +9399,7 @@ function ResponderTarefaModal({ notif, onClose, onSend }: { notif: Notificacao; 
   const meta = parseNotifMeta(notif.mensagem)
 
   const modal = (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
+    <div className="fl-jan fixed inset-0 z-[200] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
       <div className="relative z-10 w-full max-w-lg rounded-3xl overflow-hidden border border-blue-500/30 shadow-2xl"
         style={{ background: 'linear-gradient(180deg, #0a1018, #060810)' }}
@@ -9462,7 +9469,7 @@ function ResponderTarefaModal({ notif, onClose, onSend }: { notif: Notificacao; 
     </div>
   )
 
-  return createPortal(modal, document.body)
+  return createPortal(modal, sitioJanelas())
 }
 
 // ─── Notas Tab ────────────────────────────────────────────────────────────────
@@ -9748,7 +9755,7 @@ function ListaConvidadosButton({
         Lista{lista.length > 0 ? ` (${lista.length})` : ' ⚠'}
       </button>
       {mounted && open && createPortal(
-        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        <div className="fl-jan fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setOpen(false)}>
           <div className="bg-[#0f0f0f] border border-white/10 rounded-2xl p-6 max-w-md w-full max-h-[80vh] overflow-y-auto flex flex-col gap-4"
             onClick={e => e.stopPropagation()}>
@@ -9797,7 +9804,7 @@ function ListaConvidadosButton({
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
     </>
   )
@@ -9852,80 +9859,26 @@ function WorkflowButton({
         {workflow ? '✓ Workflow' : '+ Workflow'}
       </button>
       {mounted && open && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-          style={{ background: 'rgba(14,11,7,0.92)', backdropFilter: 'blur(6px)' }}
+        <div className="fl-jan fixed inset-0 z-[100] flex items-center justify-center p-4"
           onClick={() => setOpen(false)}>
-          <div className="relative max-w-xl w-full max-h-[90vh] overflow-y-auto"
-            style={{ background: '#120e09', border: '0.5px solid #4a3a1e', fontFamily: 'Georgia, "Times New Roman", serif' }}
-            onClick={e => e.stopPropagation()}>
-
-            {/* Corner ornaments (top) */}
-            <div className="absolute top-0 left-0 w-[50px] h-[50px] pointer-events-none" style={{ borderTop: '0.5px solid #3a2a12', borderLeft: '0.5px solid #3a2a12' }} />
-            <div className="absolute top-0 right-0 w-[50px] h-[50px] pointer-events-none" style={{ borderTop: '0.5px solid #3a2a12', borderRight: '0.5px solid #3a2a12' }} />
-
-            {/* Close */}
-            <button onClick={() => setOpen(false)}
-              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center text-[#7a6340] hover:text-[#c9a96e] transition-colors text-base z-10"
-              title="Fechar (Esc)">✕</button>
-
-            <div className="px-12 pt-12 pb-10 flex flex-col gap-6">
-              {/* Header */}
-              <div className="text-center">
-                <p className="text-[9px] tracking-[0.5em] uppercase mb-3" style={{ color: '#7a6340' }}>Workflow de Envio</p>
-                <h2 className="text-[28px] leading-tight" style={{ color: '#f0e8d8', fontWeight: 400 }}>{label.split(' via ')[0]}</h2>
-                {label.includes(' via ') && (
-                  <p className="text-[22px] italic mt-0.5" style={{ color: '#c9a96e', fontWeight: 300 }}>via {label.split(' via ')[1]}</p>
-                )}
-                <div className="my-5 text-[12px] tracking-[0.35em]" style={{ color: '#6a5430' }}>&mdash;&nbsp;·&nbsp;&#9670;&nbsp;·&nbsp;&mdash;</div>
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-xl">{label}</h2>
+                <p className="text-[13px] text-white/50 mt-1">Os passos do envio das fotos aos convidados, contactos e observações.</p>
               </div>
-
-              {/* Description */}
-              <p className="text-[13px] italic leading-relaxed text-center" style={{ color: '#a09070' }}>
-                Descreve o procedimento de envio das fotos aos convidados —<br/>passos, contactos e observações.
-              </p>
-
-              {/* Textarea */}
-              <textarea
-                value={draft}
-                onChange={e => setDraft(e.target.value)}
-                placeholder="Os passos do envio…"
-                rows={10}
-                spellCheck={false}
-                style={{ fontFamily: 'Georgia, "Times New Roman", serif', background: '#0e0b07', borderColor: '#4a3a1e', color: '#d4c9b0' }}
-                className="w-full border px-5 py-4 text-[14px] leading-[1.7] focus:outline-none resize-y min-h-[200px] placeholder:text-[#5a4f3a] placeholder:italic"
-                onFocus={e => e.currentTarget.style.borderColor = '#c9a96e'}
-                onBlur={e => e.currentTarget.style.borderColor = '#4a3a1e'}
-                autoFocus
-              />
-
-              {/* Actions */}
-              <div className="flex gap-4 pt-2 justify-end items-center">
-                <button onClick={() => setOpen(false)}
-                  className="px-5 py-3 text-[10px] tracking-[0.4em] uppercase transition-colors"
-                  style={{ color: '#7a6340' }}
-                  onMouseEnter={e => e.currentTarget.style.color = '#c9a96e'}
-                  onMouseLeave={e => e.currentTarget.style.color = '#7a6340'}>
-                  Cancelar
-                </button>
-                <button onClick={guardar} disabled={saving}
-                  className="px-8 py-3 text-[10px] tracking-[0.4em] uppercase transition-all disabled:opacity-50 disabled:cursor-wait"
-                  style={{ background: 'transparent', color: '#c9a96e', border: '0.5px solid #c9a96e' }}
-                  onMouseEnter={e => { if (!saving) { e.currentTarget.style.background = '#c9a96e'; e.currentTarget.style.color = '#0e0b07' } }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#c9a96e' }}>
-                  {saving ? 'A guardar…' : 'Guardar'}
-                </button>
-              </div>
-
-              {/* Footer mark */}
-              <p className="text-[9px] tracking-[0.5em] uppercase text-center mt-2" style={{ color: '#3a2a12' }}>RL Photo · Video</p>
+              <button onClick={() => setOpen(false)} title="Fechar (Esc)"
+                className="w-8 h-8 shrink-0 flex items-center justify-center rounded-full border border-white/10">✕</button>
             </div>
-
-            {/* Corner ornaments (bottom) */}
-            <div className="absolute bottom-0 left-0 w-[50px] h-[50px] pointer-events-none" style={{ borderBottom: '0.5px solid #3a2a12', borderLeft: '0.5px solid #3a2a12' }} />
-            <div className="absolute bottom-0 right-0 w-[50px] h-[50px] pointer-events-none" style={{ borderBottom: '0.5px solid #3a2a12', borderRight: '0.5px solid #3a2a12' }} />
+            <textarea value={draft} onChange={e => setDraft(e.target.value)} placeholder="Os passos do envio…" rows={10} spellCheck={false} autoFocus
+              className="w-full border border-white/10 px-4 py-3 leading-relaxed resize-y min-h-[200px]" />
+            <div className="flex gap-2 pt-4 justify-end">
+              <button onClick={() => setOpen(false)} className="fl-btn">Cancelar</button>
+              <button onClick={guardar} disabled={saving} className="fl-btn ouro disabled:opacity-50">{saving ? 'A guardar…' : 'Guardar'}</button>
+            </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
     </>
   )
@@ -10586,7 +10539,7 @@ function UrlEntryCard({
 
       {/* ── Modal Preview: Seleção dos Noivos (Fotos Editadas) ── */}
       {(selecaoPreview || selecaoError) && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+        <div className="fl-jan fixed inset-0 z-[100] flex items-center justify-center p-4"
           onClick={() => { setSelecaoPreview(null); setSelecaoRows([]); setSelecaoError(null) }}>
           <div className="absolute inset-0 bg-black/85 backdrop-blur-md" />
           <div className="relative z-10 w-full max-w-2xl rounded-3xl overflow-hidden border border-gold/25 shadow-2xl"
@@ -10707,12 +10660,12 @@ function UrlEntryCard({
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
 
       {/* ── Modal Workflow (alerta laranja) ──────────────────────────── */}
       {workflowOpen && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+        <div className="fl-jan fixed inset-0 z-[110] flex items-center justify-center p-4"
           onClick={() => setWorkflowOpen(false)}>
           <div className="absolute inset-0 bg-black/85 backdrop-blur-md" />
           <div className="relative z-10 w-full max-w-xl rounded-3xl overflow-hidden border shadow-2xl"
@@ -10803,7 +10756,7 @@ function UrlEntryCard({
             </div>
           </div>
         </div>,
-        document.body
+        sitioJanelas()
       )}
 
       {/* Pulse keyframes para o botao laranja */}

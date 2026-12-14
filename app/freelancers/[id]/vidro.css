@@ -96,6 +96,21 @@
 .fl-v main [style*="168,85,247"],.fl-v main [style*="168, 85, 247"]{color:var(--g)!important;background:rgba(216,190,147,.12)!important;border-color:rgba(216,190,147,.35)!important}
 .fl-v main [style*="216, 180, 254"],.fl-v main [style*="#d8b4fe"]{color:var(--g)!important}
 
+/* ── janelas por cima da página ── */
+.fl-v main:has(.fl-jan){z-index:200}
+.fl-v .fl-jan{color:var(--tx);z-index:200}
+.fl-v .fl-jan:not(:has(>.absolute)),.fl-v .fl-jan>.absolute.inset-0{background:rgba(8,6,4,.78)!important;backdrop-filter:blur(8px)!important}
+.fl-v .fl-jan>:last-child{border:1px solid rgba(255,255,255,.1)!important;background:#15110c!important;box-shadow:0 40px 90px -30px #000!important}
+.fl-v .fl-jan:not(.justify-end)>:last-child{border-radius:24px!important}
+.fl-v .fl-jan>:last-child>:is(.h-0\.5,.h-1):first-child{display:none}
+.fl-v .fl-jan :is(h2,h3){font-size:19px!important;font-weight:600!important;line-height:1.3;color:var(--tx)!important}
+.fl-v .fl-jan .text-white\/25,.fl-v .fl-jan :is([class*="text-white/3"],[class*="text-white/4"],[class*="text-white/5"]){color:var(--tx2)}
+.fl-v .fl-jan .rounded-2xl{border-radius:18px}.fl-v .fl-jan .rounded-xl{border-radius:16px}
+.fl-v .fl-jan .border-b{border-color:var(--linha)}
+.fl-v .fl-jan [class*="bg-black/"]:not(input,textarea,select,.absolute){background:transparent}
+.fl-v .fl-jan :is(button,a):is([class*="rounded-lg"],[class*="rounded-xl"],[class*="rounded-md"]){min-height:38px;border-radius:13px!important;font-size:13px!important}
+.fl-v .fl-jan :is(button,a):is([class~="bg-blue-500"],[class~="bg-emerald-500"],[class~="bg-purple-500"],[class~="bg-violet-500"],[class~="bg-gold"]){color:#1a140c!important;background:linear-gradient(160deg,#ecdcbc,#d8be93)!important;box-shadow:none!important}
+
 @media(max-width:1023px){.fl-v .vc-capa{padding-top:6px}.fl-v .vc-hora{display:none}}
 @media(max-width:720px){
   .fl-v .vc-linha{gap:16px;padding-right:0}
