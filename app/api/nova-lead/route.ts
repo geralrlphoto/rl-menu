@@ -64,10 +64,14 @@ export async function POST(req: NextRequest) {
         motivo_contacto ? `Motivo do contacto: ${motivo_contacto}` : '',
         mensagem ?? '',
       ].filter(Boolean).join('\n\n'),
-      // Respostas tal como foram escritas (separador "O casal" da ficha do evento)
+      // Cópia de todas as respostas, tal como foram escritas: não muda se a lead for editada
+      // (separador "O casal" da ficha do evento). Pergunta nova no formulário = campo novo aqui.
       formulario: {
         zona: zona_residencia ?? '', motivo: motivo_contacto ?? '', estilo: estilo ?? '',
         visao_20anos: visao_20anos ?? '', trabalho_favorito: trabalho_favorito ?? '', evitar: mensagem ?? '',
+        como_chegou: como_chegou ?? '', servicos: servicos ?? '', orcamento: orcamento ?? '', num_convidados: num_convidados ?? '',
+        tipo_evento: tipo_evento ?? '', tipo_cerimonia: tipo_cerimonia ?? '', data_casamento: data_casamento ?? '',
+        local_casamento: local_casamento ?? '', enviado_em: new Date().toISOString(),
       },
       lead_prioridade: qualificarLead(orcamento, data_casamento), // QUENTE / MORNA / FRIA
       consentimento_marketing: body.consentimento_marketing === true,

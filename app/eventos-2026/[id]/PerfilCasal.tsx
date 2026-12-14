@@ -69,7 +69,7 @@ function Formulario({ lead }: { lead: Lead }) {
   ])
   const factos = filtrar([
     ['Cerimónia', lead.tipo_cerimonia], ['Convidados', lead.num_convidados], ['Orçamento previsto', lead.orcamento],
-    ['Onde vivem', f('zona') || m.zona], ['Como chegaram', lead.como_chegou], ['Serviços que pediram', lead.servicos],
+    ['Onde vivem', f('zona') || m.zona], ['Como chegaram', f('como_chegou') || lead.como_chegou], ['Serviços que pediram', lead.servicos],
   ])
   if (!palavras.length && !factos.length) return null
   return (
