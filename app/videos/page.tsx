@@ -40,6 +40,13 @@ function lerTitulo(v: Video): { tipo: string; nome: string } {
   if (nome === nome.toUpperCase()) nome = nome.toLocaleLowerCase('pt-PT').replace(/(^|[\s|&-])(\p{L})/gu, (_, a, b) => a + b.toLocaleUpperCase('pt-PT')).replace(/ E /g, ' e ')
   return { tipo: par?.[1] ?? 'Outros', nome: nome.replace(/\s*[|&]\s*/g, ' e ') }
 }
+/** Filas sempre cheias, seja qual for o número de vídeos: primeiro as de dois, depois as de três */
+function emFilas(l: Video[]): Video[][] {
+  const pares = l.length % 3 === 0 ? 0 : l.length % 3 === 2 ? 1 : 2
+  const filas: Video[][] = []
+  for (let i = 0; i < l.length;) { const n = filas.length < pares ? 2 : 3; filas.push(l.slice(i, i + n)); i += n }
+  return filas
+}
 /** Endereço do leitor: no Vimeo os vídeos não listados levam a chave que vem no link */
 function leitor(url: string): string | null {
   const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/)
@@ -219,8 +226,8 @@ export default function VideosPage() {
             {todos.length > 6 && <label className="cv-filtros vi-procura"><Icone d="M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4" /><input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar casal" aria-label="Procurar casal" /></label>}
           </div>
           {!visiveis.length && <p className="cv-panel vi-vazio">Nenhum vídeo encontrado.</p>}
-          <div className={`vi-grelha${visiveis.length >= 3 ? ' destaque' : ''}`}>
-            {visiveis.map(v => {
+          <div className={`vi-grelha${visiveis.length % 2 ? ' impar' : ''}`}>
+            {emFilas(visiveis).map((fila, i) => <div key={i} className={`vi-fila f${fila.length}`}>{fila.map(v => {
               const t = lerTitulo(v)
               return (
                 <button key={v.id} type="button" onClick={() => setAVer(v)} aria-label={`Ver ${t.tipo === 'Outros' ? '' : t.tipo + ' '}${t.nome}`}>
@@ -230,7 +237,7 @@ export default function VideosPage() {
                   <span className="vi-texto"><b>{t.nome}</b><small>{[t.tipo === 'Outros' ? '' : t.tipo, duracao(v.duracao_seg)].filter(Boolean).join(' · ')}</small></span>
                 </button>
               )
-            })}
+            })}</div>)}
           </div>
         </>}
       </div>

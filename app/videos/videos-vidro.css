@@ -43,12 +43,19 @@
 .vi .vi-texto b{display:block;font-size:19px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
 .vi .vi-texto small{display:block;margin-top:5px;font-size:13.5px;font-variant-numeric:tabular-nums;color:rgba(243,237,226,.8)}
 @media (min-width:901px){
-  .vi .destaque button:first-child{grid-area:span 2/span 2;aspect-ratio:auto}
-  .vi .destaque button:first-child .vi-texto{left:30px;bottom:28px}
-  .vi .destaque button:first-child b{font-size:34px}
-  .vi .destaque button:first-child small{font-size:15px}
-  .vi .destaque button:first-child i{right:28px;bottom:28px;width:60px;height:60px}
+  /* em filas de margem a margem; nas de dois, o cartão largo troca de lado de fila para fila */
+  .vi .vi-grelha{display:flex;flex-direction:column}
+  .vi .vi-fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .vi .f2,.vi .f1{aspect-ratio:4/1}
+  .vi .f2{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  .vi .f2:nth-child(even){grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  .vi .f1{grid-template-columns:minmax(0,1fr)}
+  .vi :is(.f1,.f2) button{aspect-ratio:auto;min-height:0}
+  .vi :is(.f1,.f2) .vi-texto{left:28px;bottom:26px}
+  .vi :is(.f1,.f2) b{font-size:26px}
+  .vi :is(.f1,.f2) i{right:26px;bottom:26px;width:54px;height:54px}
 }
+@media (max-width:900px){.vi .vi-fila{display:contents}}
 
 /* janelas */
 .vi .vi-janela{margin:auto;padding:0;max-width:none;max-height:none;overflow:hidden auto;border-radius:26px;color:var(--tx);background:#14100b;border:1px solid rgba(216,190,147,.28);box-shadow:0 40px 100px -20px #000}
@@ -93,6 +100,6 @@
 /* capas com barras pretas dos lados (gravadas em 4:3): ampliadas até as barras saírem */
 .vi .vi-grelha .barras{transform:scale(1.42);transform-origin:50% 35%}
 .vi .vi-grelha button:hover .barras{transform:scale(1.47)}
-@media (min-width:641px) and (max-width:900px){.vi .vi-grelha button:first-child:nth-last-child(odd){grid-column:1/-1}}
+@media (min-width:641px) and (max-width:900px){.vi .vi-grelha.impar .vi-fila:first-child button:first-child{grid-column:1/-1}}
 /* a fotografia desvia-se para a direita: as alianças ficam livres e o título respira */
 @media (min-width:901px){.vi .vi-fundo span{left:14%;right:-14%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%)}}
