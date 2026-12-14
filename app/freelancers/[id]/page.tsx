@@ -11,6 +11,7 @@ import RelogioHero from '@/app/photo/RelogioHero'
 import AgendaMembro from './AgendaMembro'
 import './fl-rl.css'
 import './vidro.css'
+import { fotosEscolhidas } from '@/lib/fotosEscolhidas'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -4166,6 +4167,7 @@ function EdicaoTab({ freelancerId, edicao, casamentos, fotosSelecaoMap, onRefres
               ) : selecaoRows.length > 0 ? (
                 selecaoRows.map((sel: any, idx: number) => {
                 const counts: Array<{ label: string; value: string | null }> = [
+                  ...(sel.preparacao ? [{ label: 'Preparação', value: sel.preparacao }] : []), // só nos batizados
                   { label: 'Sessão Noivos',  value: sel.sessao_noivos },
                   { label: 'Fotos da Noiva', value: sel.fotos_noiva },
                   { label: 'Fotos do Noivo', value: sel.fotos_noivo },
@@ -4175,9 +4177,7 @@ function EdicaoTab({ freelancerId, edicao, casamentos, fotosSelecaoMap, onRefres
                   { label: 'Sala & Animação',value: sel.sala_animacao },
                   { label: 'Fotos p/ Álbum', value: sel.fotos_album },
                 ]
-                const totalFotos = counts.reduce((acc, c) => {
-                  const n = Number(c.value); return acc + (Number.isFinite(n) ? n : 0)
-                }, 0)
+                const totalFotos = new Set(counts.flatMap(c => fotosEscolhidas(c.value))).size
                 const fmt = (d: string | null | undefined) => {
                   if (!d) return '—'
                   try {
@@ -4214,14 +4214,13 @@ function EdicaoTab({ freelancerId, edicao, casamentos, fotosSelecaoMap, onRefres
                       </p>
                     </div>
 
-                    <p className="text-[10px] tracking-[0.4em] text-white/35 uppercase mb-2">Contagem de Fotos</p>
+                    <p className="text-[10px] tracking-[0.4em] text-white/35 uppercase mb-2">Fotos por momento</p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
                       {counts.map(c => (
                         <div key={c.label} className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
                           <p className="text-[9px] tracking-[0.25em] text-white/30 uppercase mb-1 leading-tight">{c.label}</p>
-                          <p className="text-xl text-white/90 font-light tabular-nums leading-none" style={{ fontFamily: 'Georgia, serif' }}>
-                            {c.value || '—'}
-                          </p>
+                          <p className="text-xl text-white/90 tabular-nums leading-none">{fotosEscolhidas(c.value).length}</p>
+                          {c.value && <p className="text-[12px] text-white/60 leading-relaxed mt-2 break-words whitespace-pre-line">{c.value}</p>}
                         </div>
                       ))}
                     </div>
@@ -10574,6 +10573,7 @@ function UrlEntryCard({
               ) : selecaoRows.length > 0 ? (
                 selecaoRows.map((sel: any, idx: number) => {
                 const counts: Array<{ label: string; value: string | null }> = [
+                  ...(sel.preparacao ? [{ label: 'Preparação', value: sel.preparacao }] : []), // só nos batizados
                   { label: 'Sessão Noivos',  value: sel.sessao_noivos },
                   { label: 'Fotos da Noiva', value: sel.fotos_noiva },
                   { label: 'Fotos do Noivo', value: sel.fotos_noivo },
@@ -10583,9 +10583,7 @@ function UrlEntryCard({
                   { label: 'Sala & Animação',value: sel.sala_animacao },
                   { label: 'Fotos p/ Álbum', value: sel.fotos_album },
                 ]
-                const totalFotos = counts.reduce((acc, c) => {
-                  const n = Number(c.value); return acc + (Number.isFinite(n) ? n : 0)
-                }, 0)
+                const totalFotos = new Set(counts.flatMap(c => fotosEscolhidas(c.value))).size
                 const fmt = (d: string | null | undefined) => {
                   if (!d) return '—'
                   try {
@@ -10625,14 +10623,13 @@ function UrlEntryCard({
                     </div>
 
                     {/* Contagens */}
-                    <p className="text-[10px] tracking-[0.4em] text-white/35 uppercase mb-2">Contagem de Fotos</p>
+                    <p className="text-[10px] tracking-[0.4em] text-white/35 uppercase mb-2">Fotos por momento</p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
                       {counts.map(c => (
                         <div key={c.label} className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
                           <p className="text-[9px] tracking-[0.25em] text-white/30 uppercase mb-1 leading-tight">{c.label}</p>
-                          <p className="text-xl text-white/90 font-light tabular-nums leading-none" style={{ fontFamily: 'Georgia, serif' }}>
-                            {c.value || '—'}
-                          </p>
+                          <p className="text-xl text-white/90 tabular-nums leading-none">{fotosEscolhidas(c.value).length}</p>
+                          {c.value && <p className="text-[12px] text-white/60 leading-relaxed mt-2 break-words whitespace-pre-line">{c.value}</p>}
                         </div>
                       ))}
                     </div>
