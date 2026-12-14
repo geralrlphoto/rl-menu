@@ -38,7 +38,7 @@ const TEXTOS = [
 ]
 
 // Respostas vazias de conteúdo ("Nada", "Nenhuma", "De momento não."...) não se mostram
-const vazia = (v: string) => /^(\.+|nada|nenhuma?( preocupa[çc][ãa]o)?|n[ãa]o|de momento n[ãa]o|n\/a)[\s.!]*$/i.test(v.trim())
+const vazia = (v: string) => /^(\.+|nada|nenhuma?( preocupa[çc][ãa]o)?|n[ãa]o( sei| ainda)?|ainda n[ãa]o|sim|link|de momento n[ãa]o|n\/a)[\s.!]*$/i.test(v.trim())
 
 // Leads antigas só têm o texto em `mensagem`: "Zona: …", "Motivo do contacto: …" e, no fim, o que não gostam
 function lerMensagem(m: string | null) {
