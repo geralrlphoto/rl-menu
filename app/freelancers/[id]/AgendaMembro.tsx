@@ -54,8 +54,7 @@ export default function AgendaMembro({ casamentos, preWeddings, prazos, indispon
     <section className="fl-agenda mb-12">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-2 mb-5">
         <div>
-          <p className="font-cond text-[11px] font-medium tracking-[0.2em] uppercase text-[#C9A84C]">Agenda</p>
-          <h2 className="font-cond font-semibold text-white text-3xl sm:text-[34px] leading-tight mt-1">Próximos 30 dias</h2>
+          <h2 className="font-cond font-semibold text-white text-[21px] leading-tight">Próximos 30 dias</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2 pb-1.5 font-cond text-[13px]">
           <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-white/70">

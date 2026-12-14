@@ -8,9 +8,9 @@ import { TasksWidget } from '@/app/components/FreelancerWidgets'
 import { etapaFotografo, entregasFotografo, nomeado, PASSOS_FOTOGRAFO, BRIEFING_DIAS, textoPrazo, PRAZO_SELECAO_DIAS, PRAZO_EDICAO_DIAS, PRAZO_ALBUM_EDITOR_DIAS, AVISO_DIAS, type EtapaInfo } from '@/lib/etapasFotografo'
 import { EnviarMaqueta } from '@/app/components/EnviarMaqueta'
 import RelogioHero from '@/app/photo/RelogioHero'
-import TempoSolLua from '@/app/photo/TempoSolLua'
 import AgendaMembro from './AgendaMembro'
 import './fl-rl.css'
+import './vidro.css'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -624,80 +624,61 @@ function FreelancerDetailInner() {
   const capa = (() => {
     switch (tab) {
       case null: return (
-        <CapaPortal relogio foto="/boas-vindas-camera.webp" eyebrow="RL Photo.Video · Equipa"
-          titulo={<>Olá, <span className="text-[#d8be93]">{primeiroNome}</span></>}
-          linha={<>Por fazer · Casamentos · <span className="text-[#d8be93]">Entregas</span></>}
+        <CapaPortal relogio
+          membro={freelancer} titulo={`Olá, ${primeiroNome}`}
           texto={afazer.length === 0 ? 'Está tudo em dia.' : `${afazer.length} ${afazer.length === 1 ? 'coisa' : 'coisas'} por fazer${emAtraso > 0 ? ` · ${emAtraso} em atraso` : ''}`}
-          lateral={`Equipa RL · ${anoAtual}`}
           botoes={<>
-            <button onClick={() => setTab('casamentos')} className={capaBtn}>Eventos <span className="text-[#d8be93]">→</span></button>
-            <button onClick={() => setTab('mensagens')} className={capaBtnSec}>/ Mensagens</button>
+            <button onClick={() => setTab('casamentos')} className="fl-btn ouro">Ver eventos</button>
+            <button onClick={() => setTab('mensagens')} className="fl-btn">Mensagens</button>
           </>}
-          numeros={{ titulo: 'Resumo', itens: [
+          numeros={[
             { l: 'Por fazer', v: afazer.length, s: 'eventos com ação', onClick: () => setTab('casamentos') },
-            { l: 'Em atraso', v: emAtraso, s: emAtraso > 0 ? 'passaram o prazo' : 'tudo no prazo', ouro: emAtraso > 0 },
+            { l: 'Em atraso', v: emAtraso, s: emAtraso > 0 ? 'passaram o prazo' : 'tudo no prazo', alerta: emAtraso > 0 },
             { l: 'Próximo evento', v: dtu === null ? '—' : dtu === 0 ? 'Hoje' : `${dtu} dias`, s: upcoming ? (upcoming.nome_noivos || upcoming.local) : 'sem marcações' },
-            { l: 'Avisos', v: contaNaoLidas.notificacoes + contaNaoLidas.mensagens, s: 'por ler', ouro: contaNaoLidas.notificacoes + contaNaoLidas.mensagens > 0, onClick: () => setTab('notificacoes') },
-          ] }} />
+            { l: 'Avisos', v: contaNaoLidas.notificacoes + contaNaoLidas.mensagens, s: 'por ler', onClick: () => setTab('notificacoes') },
+          ]} />
       )
       case 'casamentos': return (
-        <CapaPortal foto="/casamentos-2026.jpg" eyebrow="RL Photo.Video" titulo="EVENTOS"
-          linha={<>Confirmar · Briefing · <span className="text-[#d8be93]">Entregas</span></>}
-          texto={`${casamentos.length} ${casamentos.length === 1 ? 'evento' : 'eventos'} · ${upcomingList.length} por acontecer · ${afazer.length} com algo por fazer`}
-          lateral={`Eventos · ${anoAtual}`} />
+        <CapaPortal titulo="Eventos"
+          texto={`${casamentos.length} ${casamentos.length === 1 ? 'evento' : 'eventos'} · ${upcomingList.length} por acontecer · ${afazer.length} com algo por fazer`} />
       )
       case 'edicao': return (
-        <CapaPortal foto="/eventos-hero-2026.webp" eyebrow="RL Photo.Video" titulo="EDIÇÃO"
-          linha={<>Seleção · Edição · <span className="text-[#d8be93]">Entregue</span></>}
-          texto={`${edicao.length} trabalhos de edição · ${edicao.filter(e => e.status === 'EM EDIÇÃO').length} em edição`}
-          lateral="Edição de fotos" />
+        <CapaPortal titulo="Edição de fotos"
+          texto={`${edicao.length} trabalhos de edição · ${edicao.filter(e => e.status === 'EM EDIÇÃO').length} em edição`} />
       )
       case 'album': return (
-        <CapaPortal foto="/eventos-hero-2027.webp" eyebrow="RL Photo.Video" titulo="ÁLBUNS"
-          linha={<>Maqueta · Aprovação · <span className="text-[#d8be93]">Entregue</span></>}
-          texto={`${album.length} ${album.length === 1 ? 'álbum' : 'álbuns'}`}
-          lateral="Edição de álbuns" />
+        <CapaPortal titulo="Álbuns"
+          texto={`${album.length} ${album.length === 1 ? 'álbum' : 'álbuns'}`} />
       )
       case 'videos': return (
-        <CapaPortal foto="/eventos-hero-2026.webp" eyebrow="RL Photo.Video" titulo="VÍDEOS"
-          linha={<>Pasta · <span className="text-[#d8be93]">Vídeos</span></>}
-          texto="Os vídeos da equipa"
-          lateral="Vídeos" />
+        <CapaPortal titulo="Vídeos"
+          texto="Os vídeos da equipa" />
       )
       case 'tarefas': case 'notificacoes': case 'mensagens': return (
-        <CapaPortal foto="/crm-hero.webp" eyebrow="RL Photo.Video" titulo="MENSAGENS"
-          linha={<>Tarefas · Notificações · <span className="text-[#d8be93]">Mensagens</span></>}
-          texto={`${contaNaoLidas.notificacoes} notificações e ${contaNaoLidas.mensagens} mensagens por ler`}
-          lateral="Falar com a produção" />
+        <CapaPortal titulo="Mensagens e tarefas"
+          texto={`${contaNaoLidas.notificacoes} notificações e ${contaNaoLidas.mensagens} mensagens por ler`} />
       )
       case 'calendario': return (
-        <CapaPortal foto="/eventos-hero-2028.webp" eyebrow="RL Photo.Video" titulo="CALENDÁRIO"
-          linha={<>Casamentos · Prazos · <span className="text-[#d8be93]">Disponibilidade</span></>}
-          texto="O mês com os casamentos, as entregas, os prazos e as tarefas."
-          lateral={`Agenda · ${anoAtual}`} />
+        <CapaPortal titulo="Calendário"
+          texto="O mês com os casamentos, as entregas, os prazos e as tarefas." />
       )
       case 'pagamentos': return (
-        <CapaPortal foto="/casamentos-2027.jpg" eyebrow="RL Photo.Video" titulo="PAGAMENTOS"
-          linha={<>Por pagar · <span className="text-[#d8be93]">Pago</span></>}
-          texto={pagPorPagar.length === 0 ? 'Não há pagamentos por fazer.' : `${pagPorPagar.length} por pagar · ${valorPorPagar.toLocaleString('pt-PT')} €`}
-          lateral="Pagamentos" />
+        <CapaPortal titulo="Pagamentos"
+          texto={pagPorPagar.length === 0 ? 'Não há pagamentos por fazer.' : `${pagPorPagar.length} por pagar · ${valorPorPagar.toLocaleString('pt-PT')} €`} />
       )
       case 'definicoes': return (
-        <CapaPortal foto="/prewedding-hero.webp" eyebrow="RL Photo.Video" titulo="PERFIL"
-          linha={<>Dados · Fotografia · <span className="text-[#d8be93]">Pagamentos</span></>}
-          texto="Os teus dados, a tua fotografia e a forma como recebes os pagamentos."
-          lateral="Dados pessoais" />
+        <CapaPortal titulo="Dados pessoais"
+          texto="Os teus dados, a tua fotografia e a forma como recebes os pagamentos." />
       )
       default: return (
-        <CapaPortal foto="/boas-vindas-camera-m.webp" eyebrow="RL Photo.Video" titulo="NOTAS" lateral="Equipa RL" />
+        <CapaPortal titulo="Notas" />
       )
     }
   })()
 
   return (
-    <div className="min-h-screen text-white relative overflow-x-clip fl-rl font-cond">
-      {/* Jost fina para o "Olá" (como os nomes no portal dos noivos). Num <link>, porque o build tira os @import dos .css */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300&display=swap" />
+    <div className="min-h-screen text-white relative overflow-x-clip fl-rl fl-v">
+      <div className="vf-fundo" aria-hidden><span style={{ backgroundImage: `url('${isVideografo ? '/video/timeline.webp' : '/fotografia/camara.webp'}')` }} /></div>
       {/* ── Animações premium ─────────────────────────────────────────── */}
       <style jsx global>{`
         @keyframes proxCasamentoGlow {
@@ -734,14 +715,15 @@ function FreelancerDetailInner() {
         setTab={setTab}
         itens={itensMenu}
         viewAsFreelancer={viewAsFreelancer}
+        porLer={contaNaoLidas.notificacoes + contaNaoLidas.mensagens}
       />
 
-    <main className="relative z-10 min-h-screen px-4 sm:px-6 py-6 lg:pl-[232px] lg:pr-4">
+    <main className="relative z-10 min-h-screen px-4 sm:px-6 py-6">
       {/* Hamburguer menu — apenas mobile (desktop usa sidebar) */}
       <div className="mb-6 lg:hidden">
         {/* Barra fixa com botão hamburguer + tab activa */}
-        <div className="flex items-center justify-between px-1">
-          <span className="text-[13px] tracking-[0.3em] uppercase text-white/40 font-light">
+        <div className={`flex items-center justify-between pl-1 ${viewAsFreelancer ? 'pr-1' : 'pr-[60px]'}`}>
+          <span className="text-[15px] font-semibold">
             {itensMenu.find(it => itemMenuAtivo(it, tab))?.label ?? 'Início'}
           </span>
           <button
@@ -756,16 +738,10 @@ function FreelancerDetailInner() {
 
         {/* Dropdown overlay */}
         {mobileMenuOpen && (
-          <div className="mt-2 rounded-2xl border border-white/15 bg-black/90 backdrop-blur-xl overflow-hidden"
-            style={{ boxShadow: '0 20px 40px -10px rgba(0,0,0,0.7)' }}>
+          <div className="mt-2 vf-tele">
             {itensMenu.map((it, i) => {
-              const cls = `w-full flex items-center gap-3 px-5 py-4 text-left transition-colors border-b border-white/[0.06] ${itemMenuAtivo(it, tab) ? 'text-white bg-white/10' : 'text-white/50 hover:text-white hover:bg-white/5'}`
-              const inner = (
-                <>
-                  <span className="w-5 text-center text-lg">{it.icon}</span>
-                  <span className="text-[13px] tracking-[0.3em] uppercase font-semibold">{it.label}</span>
-                </>
-              )
+              const cls = `vf-item ${itemMenuAtivo(it, tab) ? 'on' : ''}`
+              const inner = <><IconeMenu nome={it.icon} />{it.label}</>
               if (it.href) return <a key={i} href={it.href} onClick={() => setMobileMenuOpen(false)} className={cls}>{inner}</a>
               return <button key={i} onClick={() => { setTab(it.key); if (it.key === null) setEditForm(null); setMobileMenuOpen(false) }} className={cls}>{inner}</button>
             })}
@@ -775,9 +751,9 @@ function FreelancerDetailInner() {
                 await fetch('/api/freelancer-auth', { method: 'DELETE' })
                 window.location.href = '/login'
               }}
-              className="w-full flex items-center gap-3 px-5 py-4 text-left transition-colors text-red-400/70 hover:text-red-400 hover:bg-red-500/5">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-              <span className="text-[13px] tracking-[0.3em] uppercase font-semibold">Sair</span>
+              className="vf-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Sair
             </button>
           </div>
         )}
@@ -1077,145 +1053,67 @@ function FreelancerDetailInner() {
   )
 }
 
-// ─── Capa de cada página (o layout do /crm e do /photo) ──────────────────────
-/* Foto local da Vercel (não gasta egress do Supabase), a preto e branco à direita,
-   linha dourada vertical, título grande e, quando há, um cartão de números ao lado. */
-type CapaNumero = { l: string; v: string | number; s?: string; ouro?: boolean; onClick?: () => void }
+// ─── Abertura de cada página (vidro.css) ─────────────────────────────────────
+type CapaNumero = { l: string; v: string | number; s?: string; alerta?: boolean; onClick?: () => void }
 
-function CapaPortal({ foto, eyebrow, titulo, linha, texto, lateral, numeros, botoes, relogio }: {
-  foto: string
-  eyebrow: string
+function CapaPortal({ titulo, texto, membro, numeros, botoes, relogio }: {
   titulo: ReactNode
-  linha?: ReactNode
   texto?: ReactNode
-  lateral?: string
-  numeros?: { titulo: string; itens: CapaNumero[] }
+  /** Início: a cara do membro ao lado do nome */
+  membro?: Freelancer | null
+  numeros?: CapaNumero[]
   botoes?: ReactNode
-  /** Início: relógio ao centro e tempo no canto, com a foto esbatida a cinzento (como o /photo) */
   relogio?: boolean
 }) {
   return (
-    <section className="relative -mx-4 sm:-mx-6 lg:mx-0 lg:-mr-4 -mt-6 mb-10 min-h-[460px] lg:min-h-[62vh] flex flex-col overflow-hidden font-cond">
-      {relogio ? (
-        <>
-          {/* Fundo do /photo: foto a toda a largura, preto e branco e esbatida, brilho dourado,
-              pontilhado e anéis finos, a fundir com o cinzento em cima e em baixo */}
-          <div className="absolute inset-0 bg-cover bg-[center_35%] grayscale opacity-[0.22]" style={{ backgroundImage: `url('${foto}')` }} />
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 55% 50% at 55% 38%, rgba(216,190,147,0.10), transparent 70%)' }} />
-          <div className="absolute inset-0 opacity-40" style={{
-            backgroundImage: 'radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px)', backgroundSize: '26px 26px',
-            maskImage: 'radial-gradient(ellipse 70% 60% at 50% 42%, #000 25%, transparent 75%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 70% 60% at 50% 42%, #000 25%, transparent 75%)',
-          }} />
-          <svg className="pointer-events-none absolute left-[55%] top-[40%] -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] opacity-[0.09]"
-            viewBox="0 0 100 100" fill="none" stroke="#d8be93" strokeWidth="0.1" aria-hidden>
-            <circle cx="50" cy="50" r="18" />
-            <circle cx="50" cy="50" r="30" strokeDasharray="0.5 1.2" />
-            <circle cx="50" cy="50" r="44" />
-          </svg>
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, #0b0b0b 0%, rgba(11,11,11,0.45) 20%, rgba(11,11,11,0.55) 65%, #070707 100%)' }} />
-          <div className="hidden xl:block absolute top-4 right-20 z-10 mt-2"><TempoSolLua /></div>
-          <div className="relative flex justify-center text-center pt-16 sm:pt-20 px-5"><RelogioHero /></div>
-        </>
-      ) : (
-        <div className="absolute inset-y-0 right-0 w-full lg:w-[64%]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={foto} alt="" className="absolute inset-0 w-full h-full object-cover object-[center_35%] grayscale opacity-40 lg:opacity-55" />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #070707 0%, rgba(7,7,7,0.75) 30%, rgba(7,7,7,0.15) 70%, rgba(7,7,7,0.5) 100%)' }} />
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(0deg, #070707 0%, transparent 35%, transparent 75%, rgba(7,7,7,0.6) 100%)' }} />
+    <section className="vc-capa">
+      <div className="vc-linha">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {membro?.foto_url && <img src={membro.foto_url} alt={membro.nome} className="vc-foto" />}
+        <div className="vc-quem">
+          <h1>{titulo}</h1>
+          {texto && <p>{texto}</p>}
+          {botoes && <div className="vc-bts">{botoes}</div>}
         </div>
-      )}
-      <div className="absolute top-0 bottom-0 left-6 sm:left-10 lg:left-12 w-px bg-[#d8be93]/45" />
-      {lateral && (
-        <p className="hidden md:block absolute right-6 top-1/2 -translate-y-1/2 text-[11px] tracking-[0.4em] uppercase text-white/30 [writing-mode:vertical-rl]">{lateral}</p>
-      )}
-      {!relogio && <>
-        <span className="hidden lg:block absolute left-[34%] top-[22%] w-2.5 h-2.5 rounded-full bg-[#d8be93]" />
-        <span className="hidden lg:block absolute left-[33.2%] top-[27%] w-11 h-11 rounded-full border border-[#d8be93]/45" />
-      </>}
-
-      <div className={`relative flex-1 grid grid-cols-[minmax(0,1fr)] ${numeros ? 'xl:grid-cols-[minmax(0,1fr)_330px]' : ''} gap-8 items-end pl-11 sm:pl-16 lg:pl-20 pr-5 sm:pr-14 ${relogio ? 'pt-20 lg:pt-28' : 'pt-20'} pb-10 lg:pb-14`}>
-        <div className="min-w-0">
-          <p className="text-[12px] sm:text-[15px] font-bold tracking-[0.5em] uppercase text-[#d8be93]">{eyebrow}</p>
-          <h1 className={`text-white mt-2 break-words ${relogio
-            ? 'fl-jost leading-[1.04] text-[46px] sm:text-[72px] lg:text-[84px]'
-            : 'font-bold leading-[0.9] text-[44px] min-[400px]:text-[52px] sm:text-[88px] lg:text-[104px]'}`}>{titulo}</h1>
-          {linha && (
-            <div className="flex items-center gap-4 mt-5">
-              <span className="hidden sm:block w-12 h-px bg-[#d8be93]" />
-              <p className="text-[12px] sm:text-[16px] tracking-[0.22em] uppercase text-white/70">{linha}</p>
-            </div>
-          )}
-          {texto && <p className="font-light text-white/50 text-[15px] sm:text-[17px] leading-relaxed mt-4 max-w-xl">{texto}</p>}
-          {botoes && <div className="flex flex-wrap items-center gap-3 mt-7">{botoes}</div>}
-        </div>
-
-        {numeros && (
-          <aside className="rounded-[22px] border border-[#d8be93]/30 bg-[#111111]/80 backdrop-blur-xl p-5 shadow-[0_0_48px_-22px_rgba(216,190,147,0.5)]">
-            <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] uppercase text-white/85">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#d8be93] shadow-[0_0_8px_#d8be93]" />
-              {numeros.titulo}
-            </p>
-            <div className="grid grid-cols-2 mt-3">
-              {numeros.itens.map((x, i) => {
-                const Tag = x.onClick ? 'button' : 'div'
-                return (
-                  <Tag key={x.l} onClick={x.onClick}
-                    className={`py-3 min-w-0 text-left ${i % 2 === 0 ? 'pr-3 border-r border-white/[0.07]' : 'pl-3'} ${i < numeros.itens.length - 2 ? 'border-b border-white/[0.07]' : ''} ${x.onClick ? 'hover:bg-white/[0.02] transition-colors' : ''}`}>
-                    <p className="text-[11px] text-white/50 truncate">{x.l}</p>
-                    <p className={`font-semibold text-[22px] leading-none mt-1.5 truncate ${x.ouro ? 'text-[#d8be93]' : 'text-white'}`}>{x.v}</p>
-                    {x.s && <p className="text-[10.5px] text-white/30 mt-1 truncate">{x.s}</p>}
-                  </Tag>
-                )
-              })}
-            </div>
-          </aside>
-        )}
+        {relogio && <div className="vc-hora"><RelogioHero /></div>}
       </div>
+      {numeros && (
+        <div className="vc-kpis">
+          {numeros.map(x => {
+            const Tag = x.onClick ? 'button' : 'div'
+            return <Tag key={x.l} onClick={x.onClick} className={x.alerta ? 'alerta' : ''}><span>{x.l}</span><b>{x.v}</b><small>{x.s}</small></Tag>
+          })}
+        </div>
+      )}
     </section>
   )
 }
 
-/* Botões da capa: principal (dourado) e secundário, como "Nova lead" e "/ Follow up" no CRM */
-const capaBtn = 'inline-flex items-center gap-2.5 border border-[#d8be93]/70 bg-[#d8be93]/15 hover:bg-[#d8be93]/30 px-6 py-3.5 text-[14px] font-semibold tracking-[0.18em] uppercase text-white transition-all shadow-[0_0_34px_-12px_rgba(216,190,147,0.7)]'
-const capaBtnSec = 'inline-flex items-center gap-2 border border-white/15 hover:border-white/35 bg-black/30 px-6 py-3.5 text-[14px] font-semibold tracking-[0.18em] uppercase text-white/85 transition-all'
-
-/* Título de secção: etiqueta dourada + título forte (como "Atalhos · Ferramentas do CRM") */
-function TituloSecao({ etiqueta, titulo, extra }: { etiqueta: string; titulo: string; extra?: ReactNode }) {
+function TituloSecao({ titulo, nota, extra }: { titulo: string; nota?: string; extra?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-      <div>
-        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#d8be93]">{etiqueta}</p>
-        <h2 className="font-semibold text-white text-[26px] sm:text-[28px] leading-tight mt-1">{titulo}</h2>
-      </div>
+    <div className="vs-titulo">
+      <div><h2>{titulo}</h2>{nota && <p>{nota}</p>}</div>
       {extra}
     </div>
   )
 }
 
-/* Atalho numerado (o cartão do CRM): círculo dourado com o ícone, número, nome e seta */
-function AtalhoPortal({ num, label, icon, onClick, href, contador, primary }: {
-  num: number; label: string; icon: string; onClick?: () => void; href?: string; contador?: number; primary?: boolean
-}) {
-  const cls = 'group relative w-full flex items-center gap-3.5 rounded-[18px] border bg-[#111111]/90 px-4 py-3.5 text-left font-cond transition-all duration-300 hover:-translate-y-0.5 hover:border-[#d8be93]/45 hover:shadow-[0_0_30px_-16px_rgba(216,190,147,0.6)]'
-  const estilo = {
-    borderColor: primary ? 'rgba(216,190,147,0.4)' : 'rgba(216,190,147,0.14)',
-    borderLeft: `2px solid rgba(216,190,147,${primary ? 0.9 : 0.35})`,
-  }
-  const inner = (
-    <>
-      <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-[#d8be93] text-[15px] transition-transform duration-300 group-hover:scale-110"
-        style={{ background: `rgba(216,190,147,${primary ? 0.2 : 0.1})` }}>{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[11px] tracking-[0.15em] text-[#d8be93]/60">{String(num).padStart(2, '0')}</span>
-        <span className="block text-[16px] font-semibold leading-tight text-white truncate">{label}</span>
-      </span>
-      {!!contador && <span className="shrink-0 min-w-[24px] h-6 px-1.5 rounded-full bg-[#d8be93]/15 text-[#d8be93] text-[12px] font-semibold flex items-center justify-center">{contador}</span>}
-      <span className="shrink-0 text-white/25 transition-all group-hover:text-[#d8be93] group-hover:translate-x-0.5">{href ? '↗' : '→'}</span>
-    </>
-  )
-  if (href) return <a href={href} className={cls} style={estilo}>{inner}</a>
-  return <button onClick={onClick} className={cls} style={estilo}>{inner}</button>
+/* Ícones de linha do menu (os mesmos traços da barra da equipa) */
+const ICONES: Record<string, string> = {
+  inicio: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
+  eventos: 'M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0112 7.4 4.2 4.2 0 0119.5 10c0 5.4-7.5 10-7.5 10z',
+  edicao: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',
+  album: 'M4 5h7a1 1 0 011 1v14a2 2 0 00-2-2H4zM20 5h-7a1 1 0 00-1 1v14a2 2 0 012-2h6z',
+  videos: 'M3 7h12v10H3zM15 11l6-3v8l-6-3z',
+  mensagens: 'M4 5h16v11H9l-5 4z',
+  calendario: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  pagamentos: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  dados: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-6 8-6s8 2 8 6',
+  fluxo: 'M5 4h6v5H5zM13 15h6v5h-6zM8 9v8h5',
+  guia: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 16.8v.2',
+}
+function IconeMenu({ nome }: { nome: string }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ICONES[nome]} /></svg>
 }
 
 // ─── SidebarNavAdmin ───────────────────────────────────────────────────────
@@ -1318,14 +1216,14 @@ function InicioMesa({ freelancer, freelancerId, casamentos, proximos, etapaDe, e
     <div className="fade-in-up">
       {/* Alertas: prazos a terminar nos próximos 7 dias (logo no topo, para o membro ver primeiro) */}
       <section className="mb-12">
-        <TituloSecao etiqueta="Alertas" titulo="Prazos a terminar"
+        <TituloSecao titulo="Prazos a terminar"
           extra={<span className={`mb-1 text-[12px] tracking-[0.12em] uppercase ${alertas.length ? 'fl-aviso' : 'text-white/40'}`}>
             {alertas.length ? `${alertas.length} nos próximos ${DIAS_ALERTA} dias` : `Nada nos próximos ${DIAS_ALERTA} dias`}
           </span>} />
         {alertas.length === 0 ? (
           <p className="text-[14px] text-white/45">Sem prazos a terminar nos próximos {DIAS_ALERTA} dias. Quando faltar uma semana para um prazo, aparece aqui.</p>
         ) : (
-          <ul className="fl-cartao" style={{ borderLeftColor: 'var(--aviso)' }}>
+          <ul className="fl-cartao" >
             {alertas.map(a => (
               <li key={a.key} className="fl-linha grid grid-cols-[72px_1fr_auto] items-center gap-4 py-3.5">
                 <span className="fl-aviso leading-none">
@@ -1347,20 +1245,21 @@ function InicioMesa({ freelancer, freelancerId, casamentos, proximos, etapaDe, e
         indisponiveis={agendaIndisponiveis} abrirCasamento={abrirCasamento} abrirCalendario={() => irPara('calendario')}
         verAtrasos={() => document.getElementById('membro-por-fazer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
 
-      {/* Atalhos */}
-      <section className="mb-12">
-        <TituloSecao etiqueta="Atalhos" titulo="O teu portal" />
-        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-          {atalhos.map((it, i) => (
-            <AtalhoPortal key={it.label} num={i + 1} label={it.label} icon={it.icon} href={it.href}
-              onClick={it.href ? undefined : () => irPara(it.key)} contador={contadorDe(it)} primary={i === 0} />
-          ))}
+      {/* Atalhos: só no telemóvel, porque no computador o menu está sempre à vista */}
+      <section className="mb-12 vs-so-tele">
+        <TituloSecao titulo="O teu portal" />
+        <div className="vs-atalhos">
+          {atalhos.map(it => {
+            const inner = <><IconeMenu nome={it.icon} /><span>{it.label}</span>{!!contadorDe(it) && <em>{contadorDe(it)}</em>}</>
+            return it.href ? <a key={it.label} href={it.href} className="vf-item">{inner}</a>
+              : <button key={it.label} onClick={() => irPara(it.key)} className="vf-item">{inner}</button>
+          })}
         </div>
       </section>
 
       {/* Hoje: o que há para fazer */}
       <section id="membro-por-fazer" className="scroll-mt-6">
-        <TituloSecao etiqueta={hoje} titulo="Por fazer"
+        <TituloSecao titulo="Por fazer" nota={hoje.charAt(0).toUpperCase() + hoje.slice(1)}
           extra={<button onClick={() => irPara('casamentos')} className="mb-1 text-[12px] tracking-[0.16em] uppercase text-white/40 hover:text-[#d8be93]">Todos os casamentos →</button>} />
         {afazer.length === 0 ? (
           <p className="text-[14px] text-white/45 py-6">Não há nada por fazer agora. Quando entrar um casamento novo ou chegar um prazo, aparece aqui.</p>
@@ -1403,7 +1302,7 @@ function InicioMesa({ freelancer, freelancerId, casamentos, proximos, etapaDe, e
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-10 mt-12">
         {/* Próximos casamentos */}
         <section>
-          <TituloSecao etiqueta="Agenda" titulo="Próximos casamentos" />
+          <TituloSecao titulo="Próximos casamentos" />
           {proximos.length === 0 ? (
             <p className="text-[14px] text-white/45 py-6">Sem casamentos marcados.</p>
           ) : (
@@ -1433,7 +1332,7 @@ function InicioMesa({ freelancer, freelancerId, casamentos, proximos, etapaDe, e
         <aside className="space-y-10">
           {!isVideografo && (
             <section>
-              <TituloSecao etiqueta="Edição" titulo="Edição de fotos" />
+              <TituloSecao titulo="Edição de fotos" />
               <div className="grid grid-cols-3 gap-2">
                 {([
                   ['Novos', edicao.filter(e => e.status === 'NOVO TRABALHO').length],
@@ -1449,7 +1348,7 @@ function InicioMesa({ freelancer, freelancerId, casamentos, proximos, etapaDe, e
             </section>
           )}
           <section>
-            <TituloSecao etiqueta="Equipa" titulo="Tarefas" />
+            <TituloSecao titulo="Tarefas" />
             <TasksWidget freelancerId={freelancerId} />
           </section>
         </aside>
@@ -1465,18 +1364,18 @@ type ItemMenu = { key: AdminTabKey; label: string; icon: string; href?: string; 
    do item (Tarefas, Notificações e Mensagens juntos). */
 function itensMenuMembro({ isVideografo, isFotografo, freelancerId }: { isVideografo: boolean; isFotografo: boolean; freelancerId?: string }): ItemMenu[] {
   return [
-    { key: null,          label: 'Início',              icon: '⌂' },
-    { key: 'casamentos',  label: 'Eventos',             icon: '◆' },
-    ...(!isVideografo ? [{ key: 'edicao' as AdminTabKey, label: 'Edição de fotos', icon: '✎' }] : []),
-    ...(isFotografo ? [{ key: 'album' as AdminTabKey, label: 'Edição Álbum', icon: '◫' }] : []),
-    { key: 'videos',      label: 'Vídeos',              icon: '▶' },
-    { key: 'tarefas',     label: 'Mensagens e tarefas', icon: '◷', grupo: ['tarefas', 'notificacoes', 'mensagens'] },
-    { key: 'calendario',  label: 'Calendário',          icon: '◉' },
-    { key: 'pagamentos',  label: 'Pagamentos',          icon: '$' },
-    { key: 'definicoes',  label: 'Dados Pessoais',      icon: '☻' },
+    { key: null,          label: 'Início',              icon: 'inicio' },
+    { key: 'casamentos',  label: 'Eventos',             icon: 'eventos' },
+    ...(!isVideografo ? [{ key: 'edicao' as AdminTabKey, label: 'Edição de fotos', icon: 'edicao' }] : []),
+    ...(isFotografo ? [{ key: 'album' as AdminTabKey, label: 'Edição Álbum', icon: 'album' }] : []),
+    { key: 'videos',      label: 'Vídeos',              icon: 'videos' },
+    { key: 'tarefas',     label: 'Mensagens e tarefas', icon: 'mensagens', grupo: ['tarefas', 'notificacoes', 'mensagens'] },
+    { key: 'calendario',  label: 'Calendário',          icon: 'calendario' },
+    { key: 'pagamentos',  label: 'Pagamentos',          icon: 'pagamentos' },
+    { key: 'definicoes',  label: 'Dados Pessoais',      icon: 'dados' },
     ...(isFotografo ? [
-      { key: null as AdminTabKey, label: 'Fluxo de Trabalho', icon: '❖', href: '/fluxo-trabalho' },
-      { key: null as AdminTabKey, label: 'Guia do Portal',    icon: '?', href: `/painel-fotografo/guia${freelancerId ? `?freelancer=${freelancerId}` : ''}` },
+      { key: null as AdminTabKey, label: 'Fluxo de Trabalho', icon: 'fluxo', href: '/fluxo-trabalho' },
+      { key: null as AdminTabKey, label: 'Guia do Portal',    icon: 'guia', href: `/painel-fotografo/guia${freelancerId ? `?freelancer=${freelancerId}` : ''}` },
     ] : []),
   ]
 }
@@ -1503,80 +1402,47 @@ function SubSeparadores({ atual, opcoes, onChange }: { atual: AdminTabKey; opcoe
   )
 }
 
+const FUNCAO: Record<string, string> = { FOTOGRAFO: 'Fotógrafo', VIDEOGRAFO: 'Videógrafo', 'VIDEÓGRAFO': 'Videógrafo', EDITOR: 'Editor' }
+
 function SidebarNavAdmin({
   freelancer,
   tab,
   setTab,
   itens,
   viewAsFreelancer,
+  porLer,
 }: {
   freelancer: Freelancer | null
   tab: AdminTabKey
   setTab: (t: AdminTabKey) => void
   itens: ItemMenu[]
   viewAsFreelancer?: boolean
+  porLer: number
 }) {
 
-  // Menu lateral compacto (novo layout): 200px, letra condensada, item ativo em pill dourada suave
   return (
-    <aside className="hidden lg:flex fixed top-4 left-4 w-[200px] max-h-[calc(100vh-32px)] rounded-[20px] overflow-hidden z-20 flex-col font-cond bg-[#0b0b0b]" style={{ border: '1px solid rgba(216,190,147,0.14)', boxShadow: '0 20px 50px -10px rgba(0,0,0,0.8)' }}>
-      {/* Logo */}
-      <div className="flex items-center gap-2.5 px-5 pt-6 pb-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo_rl_gold.png" alt="RL Photo·Video" className="w-7 h-7 object-contain" />
-        <div className="min-w-0">
-          <p className="text-[12px] font-bold tracking-[0.14em] uppercase text-[#d8be93] leading-none whitespace-nowrap">RL Photo.Video</p>
-          {!viewAsFreelancer && <p className="text-[10px] tracking-[0.25em] uppercase text-white/30 mt-1">Admin · Equipa</p>}
-        </div>
-      </div>
-
-      {/* Membro */}
+    <aside className="vf-menu">
       {freelancer && (
-        <div className="mx-3 mb-4 flex items-center gap-2.5 rounded-[14px] bg-white/[0.03] px-3 py-2.5" style={{ border: '1px solid rgba(216,190,147,0.14)' }}>
-          {freelancer.foto_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={freelancer.foto_url} alt={freelancer.nome} className="w-8 h-8 rounded-full object-cover border border-[#d8be93]/40 shrink-0" />
-          ) : (
-            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold text-[#d8be93] bg-[#d8be93]/10 border border-[#d8be93]/40 shrink-0">
-              {(freelancer.nome ?? '?').charAt(0)}
-            </div>
-          )}
-          <div className="min-w-0">
-            <p className="text-[14px] font-semibold text-white truncate leading-tight">{freelancer.nome}</p>
-            {freelancer.status && <p className="text-[10px] tracking-[0.2em] uppercase text-[#d8be93]/70 truncate">{freelancer.status}</p>}
-          </div>
+        <div className="vf-membro">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {freelancer.foto_url ? <img src={freelancer.foto_url} alt="" className="vf-cara" /> : <span className="vf-cara">{(freelancer.nome ?? '?').charAt(0)}</span>}
+          <div className="min-w-0"><b>{freelancer.nome}</b>{freelancer.status && <small>{FUNCAO[freelancer.status] ?? freelancer.status}</small>}</div>
         </div>
       )}
-
-      {/* Navegação */}
-      <nav className="min-h-0 overflow-y-auto px-3 pb-3 flex flex-col gap-0.5">
+      <nav className="vf-nav">
         {itens.map((it, i) => {
-          const active = itemMenuAtivo(it, tab)
-          const cls = `group w-full flex items-center gap-2.5 rounded-full pl-3 pr-3 py-2 text-left text-[13px] tracking-[0.12em] uppercase transition-all ${
-            active ? 'bg-[#d8be93]/12 text-white font-semibold shadow-[inset_2px_0_0_#d8be93]' : 'text-white/50 hover:text-white hover:bg-white/[0.04]'
-          }`
-          const inner = (
-            <>
-              <span className={`w-4 text-center text-[12px] ${active ? 'text-[#d8be93]' : 'text-white/25 group-hover:text-[#d8be93]/70'}`}>{it.icon}</span>
-              <span className="truncate">{it.label}</span>
-            </>
-          )
+          const cls = `vf-item ${itemMenuAtivo(it, tab) ? 'on' : ''}`
+          const inner = <><IconeMenu nome={it.icon} /><span>{it.label}</span>{it.grupo && !!porLer && <em>{porLer}</em>}</>
           if (it.href) return <a key={i} href={it.href} className={cls}>{inner}</a>
           return <button key={i} onClick={() => setTab(it.key)} className={cls}>{inner}</button>
         })}
       </nav>
-
-      {/* Rodapé */}
-      <div className="px-5 py-4 border-t border-[#d8be93]/10">
-        {!viewAsFreelancer && (
+      {!viewAsFreelancer && (
+        <div className="vf-pe">
           <a href={`/login?next=${encodeURIComponent(`/freelancers/${freelancer?.id ?? ''}?view=freelancer`)}`} target="_blank" rel="noopener noreferrer"
-            className="block text-[11px] tracking-[0.2em] uppercase text-white/35 hover:text-[#d8be93] transition-colors"
-            title="Login como o membro (precisa do email + password dele)">
-            ↗ Ver como membro
-          </a>
-        )}
-        <p className="text-[10px] text-white/20 mt-2">© RL Photo.Video</p>
-      </div>
+            title="Login como o membro (precisa do email + password dele)">Ver como membro ↗</a>
+        </div>
+      )}
     </aside>
   )
 }
@@ -2074,7 +1940,7 @@ function CasamentosTab({ freelancerId, casamentos, etapaDe, filtroInicial, onFil
     <div className="space-y-5 fade-in-up">
 
       {/* ── Cabeçalho: o título está na capa (CapaPortal) ── */}
-      <TituloSecao etiqueta={`Etapas 01 a ${fotografo ? '06' : '03'}`} titulo="Os teus casamentos"
+      <TituloSecao titulo="Os teus eventos" nota={`Etapas 1 a ${fotografo ? 6 : 3}`}
         extra={!viewAsFreelancer ? (
           <button onClick={() => { setShowAdd(true); setEditing(null); setForm({}) }} className="fl-btn mb-1">+ Novo evento</button>
         ) : undefined} />
@@ -3937,7 +3803,7 @@ function EdicaoTab({ freelancerId, edicao, casamentos, fotosSelecaoMap, onRefres
       {/* Barra de progresso (se há trabalhos) */}
       {total > 0 && (
         <div className="rounded-full h-1.5 bg-white/[0.05] overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-blue-400 via-amber-400 to-emerald-500 transition-all duration-500"
+          <div className="h-full bg-[#d8be93] transition-all duration-500"
             style={{ width: `${pct}%`, boxShadow: '0 0 12px rgba(52,211,153,0.4)' }} />
         </div>
       )}
@@ -7979,7 +7845,7 @@ function PagamentosAdminTab({ freelancerId, pagamentos: pagamentosRaw, casamento
       )}
 
       {/* ── Main grid: tabela + side panels ─────────────────────────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-4">
         <div className="space-y-4">
           {/* Filter tabs */}
           <div className="flex flex-wrap gap-2">
