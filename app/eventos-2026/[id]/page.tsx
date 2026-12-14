@@ -4643,7 +4643,7 @@ export default function EventoPage() {
       </DrawerBloco>
 
 
-      <DrawerBloco tab="casal" sub="Quem são e o que é ou não importante para eles, segundo a reunião.">
+      <DrawerBloco tab="casal" sub="Quem são e o que é ou não importante para eles, segundo o formulário e a reunião.">
         <PerfilCasal eventoId={e.id} referencia={e.referencia ?? undefined} onLigar={() => setAba('entregas')} />
       </DrawerBloco>
 

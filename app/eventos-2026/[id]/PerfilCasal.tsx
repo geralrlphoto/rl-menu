@@ -3,11 +3,18 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
 /* Separador "O casal": quem são e o que é (ou não) importante para eles.
-   Vem da análise da reunião (crm_analises_reuniao) da lead ligada ao evento.
+   Vem da análise da reunião (crm_analises_reuniao) e do formulário de nova lead
+   (crm_contacts) da lead ligada ao evento.
    Só leitura. */
 
+type Lead = {
+  id: string; nome: string; data_entrada: string | null; como_chegou: string | null; mensagem: string | null; notas: string | null
+  tipo_cerimonia: string | null; num_convidados: string | null; orcamento: string | null; servicos: string | null
+  formulario: Record<string, string | string[]> | null
+}
+
 type Dados = {
-  lead: { id: string; nome: string } | null
+  lead: Lead | null
   analise: {
     data_reuniao: string | null
     resumo: string | null
@@ -30,6 +37,54 @@ const TEXTOS = [
   { k: 'concorrencia', titulo: 'Outros fornecedores' },
 ]
 
+// Respostas vazias de conteúdo ("Nada", "Nenhuma", "De momento não."...) não se mostram
+const vazia = (v: string) => /^(\.+|nada|nenhuma?( preocupa[çc][ãa]o)?|n[ãa]o|de momento n[ãa]o|n\/a)[\s.!]*$/i.test(v.trim())
+
+// Leads antigas só têm o texto em `mensagem`: "Zona: …", "Motivo do contacto: …" e, no fim, o que não gostam
+function lerMensagem(m: string | null) {
+  const blocos = (m ?? '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
+  const iz = blocos.findIndex(b => b.startsWith('Zona:'))
+  const depois = iz < 0 ? [] : blocos.slice(iz + 1)
+  const motivo = depois.find(b => b.startsWith('Motivo do contacto:'))
+  return {
+    zona: iz < 0 ? '' : blocos[iz].slice(5).trim(),
+    motivo: motivo ? motivo.slice(19).trim() : '',
+    evitar: depois.filter(b => b !== motivo).join('\n\n'),
+    livre: (iz < 0 ? blocos : blocos.slice(0, iz)).join('\n\n'),
+  }
+}
+
+function Formulario({ lead }: { lead: Lead }) {
+  const m = lerMensagem(lead.mensagem)
+  const f = (k: string) => { const v = lead.formulario?.[k]; return Array.isArray(v) ? v.join(', ') : v ?? '' }
+  const filtrar = (ls: [string, string | null][]) => ls.filter(([, v]) => v && v.trim() && !vazia(v)) as [string, string][]
+  const palavras = filtrar([
+    ['O que não gostam em fotos ou vídeo', f('evitar') || m.evitar],
+    ['Porque nos contactaram', f('motivo') || m.motivo],
+    ['O estilo deles', f('estilo')],
+    ['Como imaginam ver as fotos e o filme daqui a 20 anos', f('visao_20anos')],
+    ['Trabalho nosso que os emocionou', f('trabalho_favorito')],
+    ['Mensagem', m.livre],
+    ['Notas nossas na lead', lead.notas],
+  ])
+  const factos = filtrar([
+    ['Cerimónia', lead.tipo_cerimonia], ['Convidados', lead.num_convidados], ['Orçamento previsto', lead.orcamento],
+    ['Onde vivem', f('zona') || m.zona], ['Como chegaram', lead.como_chegou], ['Serviços que pediram', lead.servicos],
+  ])
+  if (!palavras.length && !factos.length) return null
+  return (
+    <div className="ficha-card fv-perfil">
+      <h2>O que escreveram no formulário</h2>
+      {palavras.length > 0 && <dl>{palavras.map(([t, v]) => <div key={t}><dt>{t}</dt><dd className="pre">{v.trim()}</dd></div>)}</dl>}
+      {factos.length > 0 && <dl className="fv-factos">{factos.map(([t, v]) => <div key={t}><dt>{t}</dt><dd>{v.trim()}</dd></div>)}</dl>}
+      <p className="fv-fonte">
+        {lead.data_entrada ? `Lead de ${lead.data_entrada.slice(0, 10).split('-').reverse().join('/')}. ` : ''}
+        <Link href={`/crm/${lead.id}`}>Abrir a lead</Link>
+      </p>
+    </div>
+  )
+}
+
 export default function PerfilCasal({ eventoId, referencia, onLigar }: { eventoId: string; referencia?: string; onLigar: () => void }) {
   const [d, setD] = useState<Dados | null>(null)
   const [erro, setErro] = useState(false)
@@ -48,17 +103,19 @@ export default function PerfilCasal({ eventoId, referencia, onLigar }: { eventoI
   if (!d.lead) return (
     <div className="ficha-card fv-vazio">
       <h2>Este evento não está ligado a uma lead</h2>
-      <p>O perfil vem da análise da reunião, que fica guardada na lead do CRM. Liga a lead no Histórico, ao fundo das Entregas.</p>
+      <p>O perfil vem do formulário e da análise da reunião, guardados na lead do CRM. Liga a lead no Histórico, ao fundo das Entregas.</p>
       <button type="button" onClick={onLigar}>Abrir Entregas</button>
     </div>
   )
 
   if (!d.analise) return (
-    <div className="ficha-card fv-vazio">
-      <h2>Ainda sem análise da reunião</h2>
-      <p>Quando a reunião com {d.lead.nome.trim()} for analisada, o perfil aparece aqui sozinho.</p>
-      <Link href={`/crm/${d.lead.id}`}>Abrir a lead</Link>
-    </div>
+    <>
+      <Formulario lead={d.lead} />
+      <div className="ficha-card fv-vazio">
+        <h2>Ainda sem análise da reunião</h2>
+        <p>Quando a reunião com {d.lead.nome.trim()} for analisada, o perfil completo aparece aqui sozinho.</p>
+      </div>
+    </>
   )
 
   const { perfil, o_que_importa: oq, data_reuniao, resumo } = d.analise
@@ -91,6 +148,7 @@ export default function PerfilCasal({ eventoId, referencia, onLigar }: { eventoI
           <Link href={`/crm/${d.lead.id}`}>Ver o relatório completo</Link>
         </p>
       </div>
+      <Formulario lead={d.lead} />
     </>
   )
 }

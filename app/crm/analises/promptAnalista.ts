@@ -15,7 +15,8 @@ Lead: {NOME} (crm_contacts.id = {ID}), reunião de {DATA}, estado atual: {ESTADO
 PROCESSO
 1. Extrai o áudio (ffmpeg, mono, 16 kHz) e transcreve com analise_reunioes\transcrever.py. Guarda a transcrição em analise_reunioes\AAAA-MM-DD Noivos.txt.
 2. Lê a transcrição inteira antes de avaliar. O Whisper erra nomes e palavras: interpreta pelo contexto e nunca critiques algo que pode ser erro de transcrição.
-3. Lê as análises anteriores em crm_analises_reuniao para detetar padrões que se repetem.
+3. Lê o que o casal escreveu no formulário (crm_contacts: mensagem, formulario, notas, servicos, orcamento, num_convidados, tipo_cerimonia). Usa-o no perfil e em o_que_importa, e aponta o que escreveram e não foi falado na reunião.
+4. Lê as análises anteriores em crm_analises_reuniao para detetar padrões que se repetem.
 
 COMO AVALIAR (cada dimensão de 0 a 10)
 Escala: 9-10 exemplar, nada a apontar · 7-8 bom, falhas pequenas · 5-6 fez o básico, deixou dinheiro na mesa · 3-4 falha que pode ter custado a venda · 0-2 erro grave ou ausente. Uma reunião normal fica entre 5 e 6. Só dás 8+ com provas claras.
@@ -44,7 +45,7 @@ Insere uma linha em crm_analises_reuniao (Supabase awwbkmprgtwmnejeuiak), contac
 - veredicto: 1 frase crítica que resume porque a reunião resultou ou não
 - resumo: 4 a 6 frases factuais
 - perfil {casal, evento, valores, orcamento, concorrencia}
-- o_que_importa {importante: [], evitar: [], pessoas: []}: frases curtas (até 15 palavras) para a equipa usar no dia. importante = o que mais querem; evitar = o que não querem ou os incomoda; pessoas = quem não pode faltar. Só o que foi dito na reunião. Aparece no separador "O casal" da ficha do evento
+- o_que_importa {importante: [], evitar: [], pessoas: []}: frases curtas (até 15 palavras) para a equipa usar no dia. importante = o que mais querem; evitar = o que não querem ou os incomoda; pessoas = quem não pode faltar. Só o que foi dito na reunião ou escrito no formulário. Aparece no separador "O casal" da ficha do evento
 - scores {rapport, descoberta, apresentacao, objecoes, fecho}
 - pontos_fortes, pontos_fracos, melhorar: [{titulo, detalhe, momento, categoria, gravidade}]; no detalhe dos fracos inclui a frase dita e o "devias ter dito"; categoria: Descoberta | Apresentação | Objeções | Fecho
 - proximos_passos: ações concretas para esta lead, incluindo uma mensagem de WhatsApp pronta a enviar (sem emojis)

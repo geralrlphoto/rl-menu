@@ -139,3 +139,6 @@
 .fv .fv-fonte a{color:var(--ouro);text-decoration:underline;text-underline-offset:3px}
 .fv .fv-vazio p{margin-top:8px;max-width:60ch;font-size:14px;line-height:1.6;color:var(--tx2)}
 .fv .fv-vazio :is(button,a){display:inline-block;margin-top:16px;padding:10px 18px;border-radius:14px;font-size:13.5px;font-weight:600;color:#1a140c;background:var(--ouro)}
+.fv .fv-perfil dd.pre{white-space:pre-line}
+.fv .fv-perfil dl.fv-factos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:18px 24px}
+.fv .fv-perfil dl+dl.fv-factos{margin-top:20px;padding-top:18px;border-top:1px solid var(--linha)}

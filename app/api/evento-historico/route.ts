@@ -57,7 +57,9 @@ export async function GET(req: NextRequest) {
   if (searchParams.get('casal')) {
     if (!ev?.crm_contact_id) return NextResponse.json({ lead: null, analise: null })
     const [l, a] = await Promise.all([
-      supabase.from('crm_contacts').select('id,nome').eq('id', ev.crm_contact_id).maybeSingle(),
+      supabase.from('crm_contacts')
+        .select('id,nome,data_entrada,como_chegou,mensagem,notas,tipo_cerimonia,num_convidados,orcamento,servicos,formulario')
+        .eq('id', ev.crm_contact_id).maybeSingle(),
       supabase.from('crm_analises_reuniao').select('data_reuniao,resumo,perfil,o_que_importa')
         .eq('contact_id', ev.crm_contact_id).order('data_reuniao', { ascending: false }).limit(1).maybeSingle(),
     ])
