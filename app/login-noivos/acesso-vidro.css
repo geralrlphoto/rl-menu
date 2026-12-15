@@ -15,6 +15,8 @@
 
 /* fotografia */
 .av-foto{position:absolute;inset:0;background:url('/login-noivos/fundo-silhueta.webp') 46% 40%/cover no-repeat}
+.av.batizado .av-foto{background-image:url('/login-noivos/fundo-batizado.webp');
+  -webkit-mask-image:linear-gradient(#000 45%,transparent 96%);mask-image:linear-gradient(#000 45%,transparent 96%)}
 .av-sombra{position:absolute;inset:0;background:
   linear-gradient(0deg,rgba(11,8,5,.86) 0%,rgba(11,8,5,.3) 34%,rgba(11,8,5,0) 60%),
   linear-gradient(90deg,rgba(11,8,5,0) 50%,rgba(11,8,5,.6) 100%),
