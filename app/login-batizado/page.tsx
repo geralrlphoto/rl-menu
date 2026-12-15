@@ -410,7 +410,7 @@ function PaisLoginInner() {
             <div className="flex items-center justify-between pt-1 gap-3 flex-wrap">
               <p className="text-[10.5px] tracking-wider"
                 style={{ color: '#8B7549', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
-                🔒 Sessão expira após 10 min de inactividade
+                🔒 Sessão expira após 60 min de inactividade
               </p>
               <button type="button" onClick={handleForgot}
                 className="text-[12px] tracking-wide transition-colors"

@@ -2,17 +2,16 @@
 
 import { useEffect, useState, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { RodaFotos, CSS_LOGIN } from './RodaFotos'
+import './acesso-vidro.css'
 
 /* RL PHOTO.VIDEO · Acesso ao Portal dos noivos
  *
- * Entrada: parede inclinada de fotos do portfólio
- * à esquerda (RodaFotos.tsx); à direita o formulário. Marfim e dourado.
+ * Fotografia da silhueta a toda a página e formulário ao centro (acesso-vidro.css).
  * Auth: POST /api/noivos-auth; recuperação: RecoverChatModal (/api/noivos-recover). */
 
 export default function NoivosLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FAF7F2]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#040302]" />}>
       <NoivosLoginInner />
     </Suspense>
   )
@@ -102,64 +101,63 @@ function NoivosLoginInner() {
     }
   }
 
-  function handlePortalToken() {
-    // Botão secundário: redireciona para introdução manual do token
-    // (ou abre Fala connosco se ainda não tiverem link).
-    setToast('Procurem o vosso link directo no e-mail RL, ou falem connosco.')
-  }
-
   const [recoverOpen, setRecoverOpen] = useState(false)
   function handleForgot() {
     setRecoverOpen(true)
   }
 
-  const [fase2, setFase2] = useState(true)
-
   return (
-    <main className={`ln${fase2 ? ' fase2' : ''}`}>
-      <style dangerouslySetInnerHTML={{ __html: CSS_LOGIN }} />
-      <RodaFotos onFase2={() => setFase2(true)} />
+    <main className="av">
+      <div className="av-foto" aria-hidden />
+      <div className="av-sombra" aria-hidden />
 
-      <section className="ln-lado">
-        <div className="ln-topo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/login-noivos/logo-ouro.png" alt="RL Photo Video" />
-          <span className="mono">Portal privado dos noivos</span>
-        </div>
-        <h1>O vosso dia,<br />a vossa <em>história.</em></h1>
-        <div className="ln-sub">
+      <section className="av-marca">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/login-noivos/logo-ouro.png" alt="RL Photo Video" />
+        <div>
+          <h1>O vosso dia,{' '}<br />a vossa <span>história.</span></h1>
           <p>Fotografias, vídeos e memórias do vosso casamento, num só lugar.</p>
-          <p>Entrem com o e-mail da noiva. Simples e seguro.</p>
         </div>
-        <form onSubmit={handleSubmit} autoComplete="on">
-          <label className="ln-campo">
-            <span className="mono">E-mail <i>(noiva)</i></span>
-            <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
-              autoComplete="email" placeholder="exemplo@dominio.com" />
-          </label>
-          <label className="ln-campo">
-            <span className="mono">Palavra-passe</span>
-            <input type={showPwd ? 'text' : 'password'} value={pwd} onChange={e => { setPwd(e.target.value); setError(null) }}
-              autoComplete="current-password" placeholder="A vossa palavra-passe" style={{ paddingRight: 90 }} />
-            <button type="button" className="ln-mostrar" onClick={() => setShowPwd(v => !v)}>{showPwd ? 'Esconder' : 'Mostrar'}</button>
-          </label>
-          <div className="ln-linha">
-            <span>🔒 A sessão termina após 10 min sem atividade</span>
-            <button type="button" onClick={handleForgot}>Recuperar palavra-passe</button>
-          </div>
-          {error && <p className="ln-erro">{error}</p>}
-          <div className="ln-acoes">
-            <button className="ln-btn" type="submit" disabled={loading}><span>{loading ? 'A entrar…' : 'Iniciar sessão'}</span><span className="seta">→</span></button>
-            <button className="ln-btn vidro" type="button" onClick={handlePortalToken}><span>Entrar com o link do portal</span></button>
-          </div>
-        </form>
-        <p className="ln-ajuda">Precisam de ajuda? <button type="button" onClick={() => setToast('Email: geral@rlphotovideo.pt · WhatsApp: +351 968 000 000')}>Falem connosco</button></p>
       </section>
 
-      {toast && <div className="ln-toast">{toast}</div>}
+      <div className="av-fora">
+        <section className="av-painel">
+          <h2>Entrar no portal</h2>
+          <p className="av-intro">Usem o e-mail da noiva ou do noivo. A palavra-passe é a mesma.</p>
+          <form onSubmit={handleSubmit} autoComplete="on" noValidate>
+            <div className="av-campo">
+              <label htmlFor="av-email">E-mail da noiva ou do noivo</label>
+              <input id="av-email" type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
+                autoComplete="email" placeholder="exemplo@dominio.com" aria-invalid={!!error} />
+            </div>
+            <div className="av-campo">
+              <label htmlFor="av-pwd">Palavra-passe</label>
+              <div className="av-caixa">
+                <input id="av-pwd" type={showPwd ? 'text' : 'password'} value={pwd} onChange={e => { setPwd(e.target.value); setError(null) }}
+                  autoComplete="current-password" placeholder="A vossa palavra-passe" aria-invalid={!!error} />
+                <button type="button" className="av-mostrar" onClick={() => setShowPwd(v => !v)}>{showPwd ? 'Esconder' : 'Mostrar'}</button>
+              </div>
+            </div>
+            <div className="av-linha">
+              <p className="av-nota">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                A sessão termina após 60 min sem atividade.
+              </p>
+              <button type="button" className="av-link av-recuperar" onClick={handleForgot}>Recuperar palavra-passe</button>
+            </div>
+            {error && <p className="av-erro" role="alert">{error}</p>}
+            <button className="av-entrar" type="submit" disabled={loading}>{loading ? 'A entrar…' : 'Iniciar sessão'}<span className="av-seta" aria-hidden>→</span></button>
+          </form>
+          <div className="av-ajuda">
+            Precisam de ajuda? Falem connosco.<br />
+            <a className="av-link" href="https://wa.me/351912932768" target="_blank" rel="noreferrer">WhatsApp</a>
+            <a className="av-link" href="mailto:geral@rlphotovideo.pt">geral@rlphotovideo.pt</a>
+          </div>
+        </section>
+      </div>
 
-      {/* ── Modal de recuperação de palavra-passe (chat-agente) ────────── */}
-      {recoverOpen && <RecoverChatModal onClose={() => setRecoverOpen(false)} />}
+      {toast && !error && <div className="av-toast" role="status">{toast}</div>}
+      {recoverOpen && <div className="av-rec"><RecoverChatModal onClose={() => setRecoverOpen(false)} /></div>}
     </main>
   )
 }

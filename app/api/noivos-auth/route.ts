@@ -52,6 +52,12 @@ export async function POST(req: NextRequest) {
 
   const supabase = db()
   const emailNorm = String(email).trim().toLowerCase()
+  // No ilike, % e * são wildcards e apanhavam os e-mails de todos os casais: recusa-se.
+  // O _ também é, mas existe em e-mails verdadeiros: esse é escapado.
+  if (/[%*\\]/.test(emailNorm)) {
+    return NextResponse.json({ ok: false, reason: 'invalid_credentials' }, { status: 401 })
+  }
+  const emailLike = emailNorm.replace(/_/g, '\\_')
 
   // ── 1) Recolhe TODOS os candidatos (referência + tipo + nome) pelo email
   //      O email pode estar em várias fichas (testes, recasamentos, etc).
@@ -77,7 +83,7 @@ export async function POST(req: NextRequest) {
     const { data } = await supabase
       .from('dados_contrato_cps')
       .select('referencia_evento, tipo_evento, nome_noivos')
-      .ilike(col, emailNorm)
+      .ilike(col, emailLike)
       .order('id', { ascending: false })
     for (const row of data ?? []) {
       if (row?.referencia_evento) pushCandidate({
@@ -95,7 +101,7 @@ export async function POST(req: NextRequest) {
       const { data } = await supabase
         .from(tbl)
         .select('referencia, tipo_evento, nome_noiva, nome_noivo')
-        .ilike(col, emailNorm)
+        .ilike(col, emailLike)
       for (const row of data ?? []) {
         if (row?.referencia) pushCandidate({
           referencia:    row.referencia,
@@ -239,7 +245,7 @@ export async function POST(req: NextRequest) {
   })
 
   // SEMPRE session cookie (sem maxAge) — morre ao fechar o browser.
-  // Segurança extra: JWT exp curto (10 min) + renovação automática
+  // Segurança extra: JWT exp curto (60 min) + renovação automática
   // pelo heartbeat enquanto os noivos estão no portal.
   // O parâmetro `remember` é ignorado por design.
   res.cookies.set(NV_COOKIE_NAME, token, {
@@ -257,7 +263,7 @@ export async function GET(req: NextRequest) {
   const session = await verifyNvSession(c)
   if (!session) return NextResponse.json({ ok: false })
 
-  // Sliding window: cada GET válido renova o cookie por mais 10 min.
+  // Sliding window: cada GET válido renova o cookie por mais 60 min.
   // O portal-cliente chama isto a cada ~3 min via heartbeat enquanto
   // o utilizador está activo.
   const renewed = await makeNvSession({

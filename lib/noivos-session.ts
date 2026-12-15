@@ -17,9 +17,9 @@ const SECRET = () =>
   process.env.AUTH_SECRET ??
   'rl-noivos-fallback-dev-secret-do-not-use-in-prod'
 
-// 10 minutos — sessão estrita. Renovada por heartbeat (sliding window)
+// 60 minutos sem atividade (decisão do Rui, 15/12/2026). Renovada por heartbeat (sliding window)
 // enquanto os noivos estão activos no portal.
-const SESSION_TTL_SECONDS = 60 * 10
+const SESSION_TTL_SECONDS = 60 * 60
 
 export type NvPayload = {
   referencia: string            // ex: CAS_011_26_RL — chave em `portais`

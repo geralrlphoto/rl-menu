@@ -561,7 +561,7 @@ export default function PortalRefPage() {
 
   // ── Heartbeat de sessão dos pais ──────────────────────────────────────────
   //    Cada GET /api/noivos-auth válido renova o cookie nv_session por
-  //    mais 10 min (sliding window) ENQUANTO o tab está aberto.
+  //    mais 60 min (sliding window) ENQUANTO o tab está aberto.
   useEffect(() => {
     if (isAdmin) return
     let canceled = false

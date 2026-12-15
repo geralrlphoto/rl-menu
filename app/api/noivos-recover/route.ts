@@ -145,6 +145,8 @@ export async function POST(req: NextRequest) {
   if (!email || !phone || !nif) {
     return NextResponse.json({ ok: false, reason: 'missing_fields' }, { status: 400 })
   }
+  // % e * são wildcards no ilike: nunca fazem parte de um e-mail dos noivos
+  if (/[%*\\]/.test(email)) return NextResponse.json({ ok: false, reason: 'no_match' })
 
   // Rate-limit antes de qualquer query pesada
   const ip = getClientIp(req)
@@ -259,7 +261,7 @@ export async function POST(req: NextRequest) {
         const { data: rows, error } = await sb
           .from(src.table)
           .select(src.cols)
-          .ilike(col, email)
+          .ilike(col, email.replace(/_/g, '\\_'))
         if (error) continue
         for (const r of rows ?? []) {
           const casal: CasalRow = {

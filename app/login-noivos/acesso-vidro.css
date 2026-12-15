@@ -1,0 +1,142 @@
+/* ============================================================
+   Acesso dos noivos em vidro.
+   Uma fotografia a toda a largura e o formulário por cima, com a letra e o dourado do portal em vidro.
+   ============================================================ */
+@font-face{font-family:'RL Montserrat';src:url('/fonts/Montserrat-var.ttf') format('truetype');font-weight:100 900;font-display:swap}
+
+.av{--ouro:#d8be93;--tx:#f3ede2;--tx2:rgba(243,237,226,.76);--tx3:rgba(243,237,226,.62);
+  position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;background:#040302;color:var(--tx);
+  display:flex;align-items:stretch;justify-content:space-between;gap:40px;padding:20px;
+  font-family:'RL Montserrat',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.av *,.av *::before,.av *::after{box-sizing:border-box}
+.av button,.av input{font:inherit;color:inherit}
+.av button{cursor:pointer}
+.av :is(button,a):focus-visible{outline:2px solid var(--ouro);outline-offset:3px;border-radius:6px}
+
+/* fotografia */
+.av-foto{position:absolute;inset:0;background:url('/login-noivos/fundo-silhueta.webp') 46% 40%/cover no-repeat}
+.av-sombra{position:absolute;inset:0;background:
+  linear-gradient(0deg,rgba(11,8,5,.86) 0%,rgba(11,8,5,.3) 34%,rgba(11,8,5,0) 60%),
+  linear-gradient(90deg,rgba(11,8,5,0) 50%,rgba(11,8,5,.6) 100%),
+  linear-gradient(180deg,rgba(11,8,5,.55),rgba(11,8,5,0) 26%)}
+
+/* texto sobre a fotografia */
+.av-marca{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:20px 0 24px 28px}
+.av-marca img{height:64px;width:auto;align-self:flex-start;filter:brightness(0) invert(.96) sepia(.12)}
+.av h1{margin:0;font-weight:600;font-size:clamp(36px,3.7vw,56px);line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+.av h1 span{color:var(--ouro)}
+.av-marca p{margin:14px 0 0;max-width:38ch;font-size:16px;line-height:1.55;color:var(--tx2)}
+
+/* painel */
+.av-painel{position:relative;flex:none;width:min(440px,100%);display:flex;flex-direction:column;justify-content:center;padding:40px 36px;
+  border-radius:28px;border:1px solid rgba(255,255,255,.1);background:rgba(15,12,9,.62);
+  -webkit-backdrop-filter:blur(26px) saturate(1.15);backdrop-filter:blur(26px) saturate(1.15);
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.07)}
+.av h2{margin:0;font-weight:600;font-size:26px;letter-spacing:-.015em;line-height:1.2}
+.av-intro{margin:8px 0 28px;font-size:14.5px;line-height:1.5;color:var(--tx2)}
+.av-painel form{display:flex;flex-direction:column;gap:18px}
+.av-campo label{display:block;margin:0 0 8px;font-size:13.5px;font-weight:500;color:var(--tx)}
+.av-caixa{position:relative}
+.av-campo input{width:100%;height:52px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.055);
+  font-size:16px;color:var(--tx);outline:0;transition:border-color .2s,background .2s}
+.av-campo input::placeholder{color:rgba(243,237,226,.5)}
+.av-campo input:hover{border-color:rgba(255,255,255,.26)}
+.av-campo input:focus{border-color:var(--ouro);background:rgba(255,255,255,.08);box-shadow:0 0 0 3px rgba(216,190,147,.16)}
+.av-campo input[aria-invalid=true]{border-color:#e39a86}
+.av-campo input:-webkit-autofill{-webkit-text-fill-color:#f3ede2;caret-color:#f3ede2;box-shadow:0 0 0 60px #221c15 inset}
+.av-caixa input{padding-right:100px}
+.av-mostrar{position:absolute;right:4px;top:4px;height:44px;padding:0 14px;border:0;background:none;font-size:13.5px!important;font-weight:500;color:var(--ouro)!important}
+.av-mostrar:hover,.av-link:hover{color:#f0deba!important}
+.av-link{padding:0;border:0;background:none;font-size:13.5px!important;font-weight:500;color:var(--ouro)!important;text-decoration:none}
+.av-recuperar{align-self:flex-start;min-height:32px;margin-top:-8px}
+.av-erro{margin:0;padding:12px 14px;border-radius:12px;background:rgba(200,96,72,.16);border:1px solid rgba(227,154,134,.36);font-size:14px;line-height:1.45;color:#f6c9bc}
+.av-entrar{height:54px;border:0;border-radius:14px;background:linear-gradient(160deg,#ecdcbc,#d8be93);color:#1a140c!important;font-size:15.5px!important;font-weight:600!important;transition:filter .2s,transform .2s}
+.av-entrar:hover{filter:brightness(1.06)}
+.av-entrar:active{transform:scale(.985)}
+.av-entrar:disabled{opacity:.6;cursor:default}
+.av-nota{display:flex;gap:9px;align-items:center;margin:22px 0 0;font-size:13px;line-height:1.45;color:var(--tx3)}
+.av-nota svg{flex:none;width:15px;height:15px;color:var(--ouro)}
+.av-ajuda{margin:22px 0 0;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);font-size:13.5px;line-height:1.7;color:var(--tx2)}
+.av-ajuda a{display:inline-block;margin-right:16px}
+
+.av-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;max-width:calc(100vw - 32px);padding:14px 20px;border-radius:14px;
+  background:rgba(20,16,12,.96);border:1px solid rgba(216,190,147,.4);box-shadow:0 18px 44px -10px rgba(0,0,0,.7);font-size:14px;line-height:1.45;color:var(--tx)}
+
+/* recuperar a palavra-passe: a mesma conversa, em vidro */
+.av-rec>div{background:rgba(8,6,4,.6)!important;backdrop-filter:blur(14px)!important}
+.av-rec>div>div{background:rgba(18,14,10,.94)!important;border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 40px 100px -30px #000!important}
+.av-rec *{font-family:'RL Montserrat',system-ui,sans-serif!important}
+.av-rec p,.av-rec button{color:var(--tx)!important;letter-spacing:0!important;text-transform:none!important}
+.av-rec p.uppercase{font-size:12.5px!important;color:var(--tx3)!important}
+.av-rec .border-t,.av-rec .border-b{border-color:rgba(255,255,255,.1)!important;background:none!important}
+.av-rec .justify-start>div{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.1)!important;color:var(--tx)!important;font-size:14px!important}
+.av-rec .justify-end>div{background:#d8be93!important;color:#1a140c!important;box-shadow:none!important;font-size:14px!important}
+.av-rec .w-11{background:rgba(216,190,147,.14)!important;box-shadow:none!important}
+.av-rec .w-11 span{color:var(--ouro)!important}
+.av-rec input{min-width:0;height:48px;font-size:16px!important;background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.16)!important;color:var(--tx)!important;box-shadow:none!important}
+.av-rec input:focus{border-color:var(--ouro)!important}
+.av-rec input::placeholder{color:rgba(243,237,226,.5)}
+.av-rec form button,.av-rec button.font-bold{height:48px;border-radius:12px;background:#d8be93!important;color:#1a140c!important;font-size:14px!important;font-weight:600!important;box-shadow:none!important}
+
+@media (max-width:900px){
+  .av{display:block;padding:0;overflow:visible}
+  .av-foto{position:absolute;inset:0 0 auto;height:58svh;background-position:46% 30%}
+  .av-sombra{inset:0 0 auto;height:calc(58svh + 1px);background:linear-gradient(0deg,#040302 0%,rgba(4,3,2,.5) 30%,rgba(4,3,2,0) 58%),linear-gradient(180deg,rgba(11,8,5,.62),rgba(11,8,5,0) 34%)}
+  .av-marca{height:44svh;min-height:300px;padding:18px 22px 24px}
+  .av-marca img{height:50px}
+  .av h1{font-size:clamp(30px,8.6vw,44px)}
+  .av-marca p{display:none}
+  .av-painel{width:auto;max-width:520px;margin:0 auto;padding:26px 22px 24px;border-radius:24px}
+  .av-fora{padding:0 14px 24px}
+  .av h2{font-size:23px}
+  .av-intro{margin-bottom:22px}
+}
+/* telemóvel: o aviso da sessão fica depois dos botões */
+.av-seta{display:none}
+@media (max-width:900px){
+  .av-linha{display:contents}
+  .av-linha .av-nota{order:5;margin:4px 0 0}
+}
+
+/* computador: como o /login da equipa. Fotografia a toda a página e o acesso
+   numa coluna estreita ao centro, sem cartão, por baixo dos rostos */
+@media (min-width:901px){
+  .av{--topo:41svh;--fl:max(103.5vw,150svh);--fa:calc(var(--fl) * .5625);display:block;padding:0 0 20px;text-align:center}
+  /* sempre a toda a largura; sobe 10% para os rostos ficarem acima do título */
+  .av-foto{inset:calc(var(--fa) * -.1) auto auto 50%;width:var(--fl);height:var(--fa);transform:translateX(-48.5%);background-size:100% 100%;background-position:0 0}
+  .av-sombra{inset:0;background:linear-gradient(180deg,rgba(4,3,2,.5) 0%,rgba(4,3,2,0) 16%,rgba(4,3,2,0) 34%,rgba(4,3,2,.62) 50%,rgba(4,3,2,.86) 72%,#040302 100%)}
+  .av-marca{display:block;padding:var(--topo) 32px 0}
+  .av-marca img{position:absolute;top:20px;left:32px;height:60px}
+  .av h1{font-size:40px;line-height:1.1;letter-spacing:-.03em}
+  .av h1 br{display:none}
+  .av-marca p{max-width:none;margin:10px 0 0;font-size:15px;color:var(--tx)}
+  .av-fora{display:block;width:auto;padding:0 32px}
+  .av-painel{display:block;width:360px;max-width:100%;margin:0 auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .av-painel h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .av-intro{margin:4px -60px 16px;font-size:14px}
+  .av-painel form{gap:12px}
+  .av-campo{text-align:left}
+  .av-campo label{margin-bottom:6px}
+  .av-campo input{height:48px;border-radius:12px;background:rgba(24,20,16,.82)}
+  .av-mostrar{top:2px}
+  .av-entrar{height:48px;margin:0;border-radius:12px}
+  .av-linha{order:5;display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
+  .av-linha .av-nota{margin:0;font-size:12.5px}
+  .av-recuperar{align-self:center;margin:0}
+  .av-ajuda{margin:8px -60px 0;padding:0;border:0;white-space:nowrap;font-size:13px}
+  .av-ajuda br{display:none}
+  .av-ajuda a{margin:0 0 0 10px;font-size:13px!important}
+}
+@media (min-width:901px) and (max-height:820px){
+  .av{--topo:39svh;padding-bottom:10px}
+  .av-marca img{height:48px;top:14px}
+  .av h1{font-size:32px}
+  .av-marca p{display:none}
+  .av-intro{margin-bottom:10px}
+  .av-painel form{gap:8px}
+  .av-campo label{margin-bottom:4px;font-size:13px}
+  .av-campo input,.av-entrar{height:44px}
+  .av-mostrar{top:0}
+  .av-recuperar{min-height:26px}
+  .av-ajuda{margin-top:2px}
+}
