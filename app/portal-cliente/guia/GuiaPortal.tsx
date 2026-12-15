@@ -10,6 +10,7 @@
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './guia.css'
+import './guia-vidro.css'
 import { PRAZO_VIDEO_DIAS } from '@/lib/crm'
 import { useVidro } from '../atmosphere/PortalShell'
 
@@ -1025,6 +1026,8 @@ function VideoRoda({ onClose }: { onClose: () => void }) {
 }
 
 export default function GuiaPortal() {
+  const vidro = useVidro()
+  const vc = vidro ? ' vidro' : ''
   const [open, setOpen] = useState(false)
   const [videos, setVideos] = useState(false)
   // Link "Guia do portal" do menu lateral (?guia=1) abre o guia logo
@@ -1088,12 +1091,12 @@ export default function GuiaPortal() {
 
   return (
     <>
-      <button type="button" className="guia-rl guia-fab" onClick={() => { setOpen(true); setTopicIdx(null) }}>
+      <button type="button" className={`guia-rl guia-fab${vc}`} onClick={() => { setOpen(true); setTopicIdx(null) }}>
         Guia do Portal <span className="ic">◆</span>
       </button>
 
       {open && mounted && createPortal(
-        <div className="guia-rl guia-overlay" onClick={close}>
+        <div className={`guia-rl guia-overlay${vc}`} onClick={close}>
           <div className="guia-modal" role="dialog" aria-modal="true" aria-label="Guia do Portal" onClick={e => e.stopPropagation()}>
             <button type="button" className="guia-close" onClick={close} aria-label="Fechar">✕</button>
 
@@ -1109,7 +1112,7 @@ export default function GuiaPortal() {
                   <p className="kicker"><span className="pulse" />Guia do portal dos noivos</p>
                   <div className="capa-body">
                     <p className="brand">RL Photo.Video</p>
-                    <h2 className="capa-titulo">Guia do<br />Portal</h2>
+                    <h2 className="capa-titulo">{vidro ? <>Guia do<br /><em>portal</em></> : <>Guia do<br />Portal</>}</h2>
                     <div className="sub"><span className="ln" /><p>Tudo o que precisam de saber, passo a passo</p></div>
                     <div className="pills">
                       <span className="pill gold">{TOPICS.length} temas</span>

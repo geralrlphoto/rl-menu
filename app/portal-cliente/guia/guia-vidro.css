@@ -1,0 +1,127 @@
+/* ============================================================
+   Guia do portal em vidro: só nos portais em vidro (useVidro).
+   O mesmo aspeto do portal: foto sépia escurecida, Montserrat,
+   cartões de vidro escuro, dourado #d8be93, sem maiúsculas
+   espaçadas. Tudo dentro de .guia-rl.vidro.
+   ============================================================ */
+@font-face{font-family:'RL Montserrat';src:url('/fonts/Montserrat-var.ttf') format('truetype');font-weight:100 900;font-display:swap}
+
+.guia-rl.vidro{
+  --g-bg:rgba(15,12,9,.86); --g-surface:rgba(255,255,255,.035); --g-raised:rgba(255,255,255,.06);
+  --g-gold:#d8be93; --g-gold-faint:rgba(216,190,147,.12); --g-gold-line:rgba(216,190,147,.24); --g-gold-strong:rgba(216,190,147,.6);
+  --g-ink:#f3ede2; --g-ink-2:rgba(243,237,226,.74); --g-ink-3:rgba(243,237,226,.52); --g-line:rgba(255,255,255,.08);
+  --g-f:'RL Montserrat',system-ui,sans-serif;
+}
+.guia-rl.vidro, .guia-rl.vidro *:not(svg):not(path){font-family:'RL Montserrat',system-ui,sans-serif}
+
+/* botão flutuante */
+.guia-rl.vidro.guia-fab{background:rgba(15,12,9,.84);backdrop-filter:blur(18px);border-color:rgba(255,255,255,.12)!important;
+  font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;border-radius:16px;padding:12px 18px;animation:none;color:#f3ede2!important}
+.guia-rl.vidro.guia-fab:hover{border-color:rgba(216,190,147,.5)!important}
+
+/* janela */
+.guia-rl.vidro.guia-overlay{background:rgba(8,6,4,.55);backdrop-filter:blur(16px) saturate(1.05);-webkit-backdrop-filter:blur(16px) saturate(1.05)}
+.guia-rl.vidro .guia-modal{background:var(--g-bg);border:1px solid rgba(255,255,255,.09);border-radius:28px;
+  backdrop-filter:blur(26px) saturate(1.1);-webkit-backdrop-filter:blur(26px) saturate(1.1);
+  box-shadow:0 40px 120px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.05)}
+.guia-rl.vidro .guia-close{border-color:rgba(255,255,255,.12)!important;background:rgba(255,255,255,.05)!important;color:rgba(243,237,226,.7)!important}
+.guia-rl.vidro .guia-close:hover{color:#fff!important;border-color:rgba(216,190,147,.5)!important}
+
+/* barras de deslocamento discretas */
+.guia-rl.vidro :is(.guia-home,.guia-side,.guia-stage){scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+.guia-rl.vidro :is(.guia-home,.guia-side,.guia-stage)::-webkit-scrollbar{width:6px}
+.guia-rl.vidro :is(.guia-home,.guia-side,.guia-stage)::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:6px}
+
+/* capa: foto sépia, título em frase */
+.guia-rl.vidro .guia-capa{min-height:400px;padding:30px 56px 40px 56px}
+.guia-rl.vidro .guia-capa .vline{display:none}
+.guia-rl.vidro .guia-capa .foto{width:70%}
+.guia-rl.vidro .guia-capa .foto img{filter:grayscale(1) sepia(.45) brightness(.8);opacity:.75}
+.guia-rl.vidro .guia-capa .foto::before{background:linear-gradient(90deg,rgba(15,12,9,1) 0%,rgba(15,12,9,.8) 30%,rgba(15,12,9,.25) 70%,rgba(15,12,9,.55) 100%)}
+.guia-rl.vidro .guia-capa .foto::after{background:linear-gradient(0deg,rgba(15,12,9,1) 0%,transparent 45%,transparent 75%,rgba(15,12,9,.6) 100%)}
+.guia-rl.vidro .guia-capa .kicker{font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--g-gold)}
+.guia-rl.vidro .guia-capa .kicker .pulse{width:6px;height:6px;box-shadow:none}
+.guia-rl.vidro .guia-capa .brand{font-size:13px;font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--g-ink-3)}
+.guia-rl.vidro .guia-capa .capa-titulo{font-weight:600;text-transform:none;letter-spacing:-.02em;line-height:1.02;font-size:clamp(48px,6.4vw,80px);margin-top:10px}
+.guia-rl.vidro .guia-capa .sub .ln{display:none}
+.guia-rl.vidro .guia-capa .sub p{font-size:16px;letter-spacing:0;text-transform:none;color:var(--g-ink-2)}
+.guia-rl.vidro .pill{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:13px;color:var(--g-ink-2);backdrop-filter:blur(10px)}
+.guia-rl.vidro .pill.gold{border-color:rgba(216,190,147,.35);background:rgba(216,190,147,.1);color:var(--g-gold)}
+.guia-rl.vidro .guia-cta{border-radius:14px;padding:13px 22px;font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;
+  background:var(--g-gold)!important;color:#1a140c!important;box-shadow:0 10px 30px -12px rgba(216,190,147,.6)}
+.guia-rl.vidro .guia-cta-out{background:rgba(255,255,255,.05)!important;color:#f3ede2!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:none;backdrop-filter:blur(10px)}
+.guia-rl.vidro .guia-cta-out:hover{border-color:rgba(216,190,147,.5)!important}
+.guia-rl.vidro .guia-cta-out svg{color:var(--g-gold)}
+
+/* temas */
+.guia-rl.vidro .guia-temas{padding:6px 40px 40px}
+.guia-rl.vidro .sec-eyebrow{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--g-gold)}
+.guia-rl.vidro .guia-topic{background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.08)!important;border-left:1px solid rgba(255,255,255,.08)!important;border-radius:20px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.guia-rl.vidro .guia-topic:hover{background:rgba(216,190,147,.07)!important;border-color:rgba(216,190,147,.4)!important;box-shadow:0 16px 40px -22px rgba(0,0,0,.8)}
+.guia-rl.vidro .guia-topic .tic{background:rgba(216,190,147,.1);border:1px solid rgba(216,190,147,.25)}
+.guia-rl.vidro .guia-topic .n{letter-spacing:0;color:var(--g-ink-3)}
+.guia-rl.vidro .guia-topic h3{font-size:19px;font-weight:600;text-transform:none;letter-spacing:-.01em;line-height:1.15;color:#f3ede2}
+.guia-rl.vidro .guia-topic p{font-size:13.5px;color:var(--g-ink-3)}
+.guia-rl.vidro .guia-topic .foot{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--g-ink-3)}
+.guia-rl.vidro .guia-topic .go{border-color:rgba(216,190,147,.45);color:var(--g-gold)}
+.guia-rl.vidro .guia-topic:hover .go{background:var(--g-gold);color:#1a140c}
+
+/* passos */
+.guia-rl.vidro .guia-side{background:rgba(255,255,255,.02);border-right-color:rgba(255,255,255,.07)}
+.guia-rl.vidro .guia-side .back{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--g-ink-3)}
+.guia-rl.vidro .guia-side .tab{border-radius:14px;color:var(--g-ink-2)}
+.guia-rl.vidro .guia-side .tab .t{font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
+.guia-rl.vidro .guia-side .tab svg{background:rgba(255,255,255,.05)}
+.guia-rl.vidro .guia-side .tab:hover{background:rgba(255,255,255,.05)}
+.guia-rl.vidro .guia-side .tab.on{background:rgba(216,190,147,.12);border-color:rgba(216,190,147,.35)!important;color:var(--g-gold)}
+.guia-rl.vidro .guia-text .count{font-size:12.5px;letter-spacing:0;text-transform:none;color:var(--g-ink-3)}
+.guia-rl.vidro .guia-text .count .pulse{width:6px;height:6px;box-shadow:none}
+.guia-rl.vidro .guia-text h3{font-weight:600;text-transform:none;letter-spacing:-.02em;line-height:1.08;font-size:clamp(30px,3.2vw,42px);color:#f3ede2}
+.guia-rl.vidro .guia-text .desc{font-size:16px;color:var(--g-ink-2)}
+.guia-rl.vidro .guia-text .tip,.guia-rl.vidro .guia-list{border:1px solid rgba(255,255,255,.08);border-left:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(255,255,255,.035)}
+.guia-rl.vidro .guia-text .tip span:first-child{letter-spacing:0;text-transform:none;font-weight:600;font-size:12px}
+.guia-rl.vidro .guia-list dt{font-weight:500}
+.guia-rl.vidro .guia-btn{border-radius:14px;font-size:13.5px!important;font-weight:500;letter-spacing:0;text-transform:none;
+  background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.14)!important;color:#f3ede2!important}
+.guia-rl.vidro .guia-btn.primary{background:var(--g-gold)!important;border-color:var(--g-gold)!important;color:#1a140c!important;font-weight:600}
+.guia-rl.vidro .guia-btn.icon{width:46px}
+.guia-rl.vidro .guia-dots button{background:rgba(255,255,255,.1)!important}
+.guia-rl.vidro .guia-dots button.done{background:rgba(216,190,147,.35)!important}
+.guia-rl.vidro .guia-controls{background:linear-gradient(0deg,rgba(15,12,9,.98) 70%,rgba(15,12,9,0))}
+
+/* telemóvel de demonstração em vidro */
+.guia-rl.vidro .guia-phone{background:linear-gradient(160deg,rgba(40,33,25,.9),rgba(12,10,8,.95));border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 30px 70px -20px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08)}
+.guia-rl.vidro .guia-phone .screen{background:#0f0c09}
+.guia-rl.vidro .guia-phone .topbar .brand{letter-spacing:.04em;font-weight:600}
+.guia-rl.vidro .m-h,.guia-rl.vidro .m-title{text-transform:none;font-weight:600;letter-spacing:-.01em}
+.guia-rl.vidro .m-sub,.guia-rl.vidro .m-label,.guia-rl.vidro .m-card .lab{letter-spacing:0;text-transform:none;font-weight:500}
+.guia-rl.vidro .m-card{border:1px solid rgba(255,255,255,.08);border-left:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.04)}
+.guia-rl.vidro .m-card.gold{border-color:rgba(216,190,147,.4);background:rgba(216,190,147,.1);color:var(--g-gold)}
+.guia-rl.vidro .m-btn{border-radius:10px;letter-spacing:0;text-transform:none;font-size:11px}
+.guia-rl.vidro .m-btn.gold{color:#1a140c}
+.guia-rl.vidro .m-chip{letter-spacing:0;text-transform:none}
+.guia-rl.vidro .m-chip.ok{color:#1a140c}
+.guia-rl.vidro .m-drop{border:1px solid rgba(216,190,147,.3);border-left:1px solid rgba(216,190,147,.3);background:rgba(255,255,255,.05)}
+.guia-rl.vidro .m-inbox.unread{background:rgba(216,190,147,.1);border-left:1px solid rgba(216,190,147,.35)}
+.guia-rl.vidro .m-mail .hd{text-transform:none;font-weight:600;background:#0f0c09}
+.guia-rl.vidro .m-img{filter:grayscale(1) sepia(.35)}
+
+/* vídeos: roda e leitor no mesmo dourado */
+.guia-rl.vidro .guia-roda{background:#0b0a08}
+.guia-rl.vidro .guia-roda-kicker{letter-spacing:0;text-transform:none;font-size:13px}
+.guia-rl.vidro .guia-roda-card .ver,.guia-rl.vidro .guia-roda-leitor .tag{letter-spacing:0;text-transform:none}
+.guia-rl.vidro .guia-roda-card .ver:hover{color:#1a140c!important}
+.guia-rl.vidro .guia-roda-barra .bt.play{color:#1a140c!important}
+
+@media (max-width:760px){
+  .guia-rl.vidro .guia-modal{border-radius:0}
+  .guia-rl.vidro .guia-capa{padding:22px 18px 30px 20px}
+  .guia-rl.vidro .guia-capa .foto{width:100%}
+  .guia-rl.vidro .guia-capa .capa-titulo{font-size:46px}
+  .guia-rl.vidro .guia-temas{padding:6px 16px 28px}
+  .guia-rl.vidro .guia-topic h3{font-size:17px}
+  .guia-rl.vidro .guia-side .tab{border-radius:12px}
+  .guia-rl.vidro .guia-text h3{font-size:28px}
+}
