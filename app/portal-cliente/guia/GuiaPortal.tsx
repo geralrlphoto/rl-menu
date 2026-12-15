@@ -11,6 +11,7 @@ import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, use
 import { createPortal } from 'react-dom'
 import './guia.css'
 import { PRAZO_VIDEO_DIAS } from '@/lib/crm'
+import { useVidro } from '../atmosphere/PortalShell'
 
 // Prazos do Wedding Film por pacote (dias úteis), da mesma fonte que o contrato
 const PV_S = PRAZO_VIDEO_DIAS.SIGNATURE, PV_E = PRAZO_VIDEO_DIAS.ESSENCIAL, PV_B = PRAZO_VIDEO_DIAS.BASIC
@@ -877,7 +878,7 @@ const TOPICS: Topic[] = [
 const STEP_MS = 7000
 
 // Vídeos tutoriais (ficheiros em public/tutoriais)
-const VIDEOS = [
+const VIDEOS_BASE = [
   { id: 'portal-promo', titulo: 'O vosso portal', texto: 'Tudo num só lugar, do contrato ao álbum.', dur: '0:36' },
   { id: 'primeiro-acesso', titulo: 'O primeiro acesso', texto: 'Entrar no portal, recuperar a palavra-passe e o guia.', dur: '0:52' },
   { id: 'escolher-proposta', titulo: 'Escolher a proposta', texto: 'O pacote no portal da reunião, os dados e o que recebem.', dur: '0:52' },
@@ -894,8 +895,26 @@ const VIDEOS = [
   { id: 'opiniao', titulo: 'A vossa opinião', texto: 'Dar a vossa avaliação depois da última entrega.', dur: '0:24' },
 ]
 
+// Portal em vidro: versões gravadas no design novo (public/tutoriais/vidro/<id>.mp4), com a duração delas
+const VIDRO_DUR: Record<string, string> = {
+  'contrato': '0:38',
+  'registar-pagamentos': '1:10',
+  'prewedding-reuniao': '1:00',
+  'estado-entregas': '0:57',
+  'selecao-fotografias': '1:04',
+  'selecao-e-album': '0:57',
+  'personalizar-album': '1:31',
+  'fotos-editadas': '0:41',
+  'videos-filme': '0:56',
+  'fotos-convidados': '0:42',
+  'opiniao': '0:27',
+  'primeiro-acesso': '1:07',
+}
+
 // Roda de vídeos em círculo (3D): rodar para a esquerda/direita, o da frente toca
 function VideoRoda({ onClose }: { onClose: () => void }) {
+  const vidro = useVidro()
+  const VIDEOS = VIDEOS_BASE.map(x => vidro && VIDRO_DUR[x.id] ? { ...x, dur: VIDRO_DUR[x.id], src: `/tutoriais/vidro/${x.id}.mp4` } : { ...x, src: `/tutoriais/${x.id}.mp4` })
   const N = VIDEOS.length
   const [rot, setRot] = useState(0)
   const [w, setW] = useState(460)
@@ -995,7 +1014,7 @@ function VideoRoda({ onClose }: { onClose: () => void }) {
               <span className="tag"><i />Tutorial · HD</span>
               <button type="button" className="fechar" onClick={fecharLeitor}>✕ Fechar</button>
             </div>
-            <video key={v.id} controls autoPlay playsInline poster={`/tutoriais/${v.id}.jpg`} src={`/tutoriais/${v.id}.mp4`} />
+            <video key={v.id} controls autoPlay playsInline poster={`/tutoriais/${v.id}.jpg`} src={v.src} />
             <div className="base"><b>{v.titulo}</b><span>{v.texto}</span></div>
           </div>
         </div>
