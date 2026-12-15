@@ -22,6 +22,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './atmosphere.css'
 import './tema-rl.css'
+import './portal-vidro.css'
 import { refDoEndereco, temTemaRLnoEndereco, ehBatizado } from '@/lib/portalTema'
 import GuiaPortal from '../guia/GuiaPortal'
 
@@ -63,6 +64,24 @@ export function useTemaRL(): boolean {
   const [on, setOn] = useState(false)
   useEffect(() => {
     setOn(temTemaRLnoEndereco(window.location.pathname, window.location.search))
+  }, [])
+  return on
+}
+
+/* Portal em vidro: ligado sempre nos portais desta lista (desde 2026-12-15 só o de teste).
+   Nos outros só com ?vidro=1, que fica ligado neste navegador enquanto se navega
+   (desliga com ?vidro=0). Para quem não o ligar, nada muda. */
+const PORTAIS_VIDRO = ['CAS_148_26_RL']
+export function useVidro(): boolean {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    if (PORTAIS_VIDRO.includes(refDoEndereco(window.location.pathname, window.location.search))) { setOn(true); return }
+    const q = new URLSearchParams(window.location.search).get('vidro')
+    try {
+      if (q === '1') localStorage.setItem('portal-vidro', '1')
+      if (q === '0') localStorage.removeItem('portal-vidro')
+      setOn(localStorage.getItem('portal-vidro') === '1')
+    } catch { setOn(q === '1') }
   }, [])
   return on
 }
@@ -111,6 +130,20 @@ export function PortalShell({
   const [menuOpen, setMenuOpen] = useState(false)
   const temaRL = useTemaRL()
   const batizado = useBatizado()
+  const vidro = useVidro() && temaRL
+  // Vidro: a foto do casal (a do menu ou a do topo da página) fica em fundo
+  const [fundo, setFundo] = useState('/portal-defaults/hero-default.webp')
+  useEffect(() => {
+    if (!vidro) return
+    let n = 0
+    const procurar = () => {
+      const img = document.querySelector<HTMLImageElement>('.portal-atmosphere .subhero img.img, .portal-atmosphere .couple-foto img')
+      if (img?.src) { setFundo(img.src); return }
+      if (++n < 8) t = window.setTimeout(procurar, 700)
+    }
+    let t = window.setTimeout(procurar, 50)
+    return () => window.clearTimeout(t)
+  }, [vidro])
   // Botão "Mais" da barra de atalhos do telemóvel (tema RL) abre o menu completo
   useEffect(() => {
     const abrir = () => { setMenuOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }
@@ -119,8 +152,9 @@ export function PortalShell({
   }, [])
 
   return (
-    <div className={`portal-atmosphere${temaRL ? ' tema-rl' : ''}`}>
+    <div className={`portal-atmosphere${temaRL ? ' tema-rl' : ''}${vidro ? ' vidro' : ''}`}>
       <style dangerouslySetInnerHTML={{ __html: ATMOSPHERE_FONTS }} />
+      {vidro && <div className="pv-fundo" aria-hidden><span style={{ backgroundImage: `url('${fundo}')` }} /></div>}
       <div className="grain" />
       <div className="shell">
         <aside className={`sidebar${menuOpen ? ' open' : ''}`}>
@@ -233,6 +267,7 @@ export function SidebarNav({
   const temaRL = useTemaRL()
   const avisos = useAvisosRL(temaRL)
   const batizado = useBatizado()
+  const vidro = useVidro()
 
   if (temaRL) {
     const nome = (l: string) => {
@@ -267,7 +302,7 @@ export function SidebarNav({
       const aviso = avisoDe(it.label)
       const inner = (
         <>
-          {getNavIconFor(it.label)}
+          {getNavIconFor(it.label, 18, vidro)}
           <span style={{ flex: 1, minWidth: 0 }}>{rotulo ?? nome(it.label)}</span>
           {aviso && !it.locked && (
             <span style={{ flexShrink: 0, borderRadius: 999, padding: '2px 8px', fontSize: 10, fontWeight: 700, letterSpacing: '.04em', color: cor(aviso.tom).c, border: `1px solid ${cor(aviso.tom).b}`, background: cor(aviso.tom).bg }}>{aviso.texto}</span>
@@ -327,7 +362,7 @@ export function SidebarNav({
             const it = atalho(re as RegExp)
             if (!it) return null
             const a = avisoDe(it.label)
-            const conteudo = <>{getNavIconFor(it.label, 20)}<span>{rot as string}</span>{a && !it.locked && <i className={`ponto ${a.tom}`} />}</>
+            const conteudo = <>{getNavIconFor(it.label, 20, vidro)}<span>{rot as string}</span>{a && !it.locked && <i className={`ponto ${a.tom}`} />}</>
             return it.locked || !it.href
               ? <button key={it.id} type="button" className="b" onClick={() => it.locked ? setCaixa(true) : it.onClick?.()} style={{ opacity: it.locked ? .4 : 1 }}>{conteudo}</button>
               : <a key={it.id} className={`b${it.active ? ' on' : ''}`} href={it.href}>{conteudo}</a>

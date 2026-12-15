@@ -7,7 +7,8 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import './contrato.css'
-import { useTemaRL } from './PortalShell'
+import { useTemaRL, useVidro } from './PortalShell'
+import { ContratoVidro } from './ContratoVidro'
 
 const fmtEur = (n: number | null | undefined): string => {
   if (n === null || n === undefined || isNaN(Number(n))) return '—'
@@ -136,6 +137,9 @@ export function ContratoView(props: ContratoViewProps) {
   const fotoItems = props.servicosFoto.filter(Boolean)
   const videoItems = props.servicosVideo.filter(Boolean)
   const temaRL = useTemaRL()
+  // Protótipo em vidro: só com ?vidro=1 (fica ligado enquanto se navega)
+  const vidro = useVidro()
+  if (temaRL && vidro) return <ContratoVidro {...props} fotoItems={fotoItems} videoItems={videoItems} />
   if (temaRL) return <ContratoRL {...props} fotoItems={fotoItems} videoItems={videoItems} />
 
   return (

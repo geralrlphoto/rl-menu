@@ -56,8 +56,19 @@ export function MailIcon({ className, size = 18 }: IconProps) {
   return (<svg {...base(size)} className={className}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>)
 }
 
+export function StarLineIcon({ className, size = 18 }: IconProps) {
+  return (<svg {...base(size)} className={className}><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>)
+}
+export function VideoIcon({ className, size = 18 }: IconProps) {
+  return (<svg {...base(size)} className={className}><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3z" /></svg>)
+}
+export function ClipboardIcon({ className, size = 18 }: IconProps) {
+  return (<svg {...base(size)} className={className}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" /></svg>)
+}
+
 /** Devolve o ícone para um item de nav baseado no título. */
-export function getNavIconFor(title: string, size = 18) {
+/** vidro: ícones próprios para Filme, Briefing e Opinião (só no portal em vidro) */
+export function getNavIconFor(title: string, size = 18, vidro = false) {
   const t = (title ?? '').toUpperCase()
   if (t === 'INÍCIO' || t === 'INICIO' || t === 'HOME')  return <HomeIcon size={size} />
   if (t.includes('SOBRE'))      return <StarIcon size={size} />
@@ -71,6 +82,9 @@ export function getNavIconFor(title: string, size = 18) {
   if (t.includes('FAME'))       return <HeartIcon size={size} />
   if (t.includes('PRESENT'))    return <GiftIcon size={size} />
   if (t.includes('CRONOG'))     return <ClockIcon size={size} />
+  if (vidro && t.includes('BRIEFING')) return <ClipboardIcon size={size} />
+  if (vidro && (t.includes('SATIS') || /\bSAT\b|OPINI/.test(t))) return <StarLineIcon size={size} />
+  if (vidro && (t.includes('VÍDEO') || t.includes('FILME'))) return <VideoIcon size={size} />
   if (t.includes('BRIEFING'))   return <DocumentIcon size={size} />
   if (t.includes('SATIS'))      return <ShieldIcon size={size} />
   if (t.includes('VÍDEO') || t.includes('FILME')) return <CameraIcon size={size} />

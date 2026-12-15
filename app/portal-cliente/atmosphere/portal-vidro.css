@@ -1,0 +1,184 @@
+/* ============================================================
+   Portal dos noivos em vidro (protótipo, só com ?vidro=1).
+   O mesmo aspeto das páginas de gestão (/crm, ficha do evento,
+   portal da equipa): foto do casal em fundo, sépia e escurecida,
+   Montserrat, cartões de vidro escuro, botões dourados.
+   Entra por cima de atmosphere.css + tema-rl.css: tudo dentro de
+   .portal-atmosphere.tema-rl.vidro, não toca em mais nada.
+   ============================================================ */
+@font-face{font-family:'RL Montserrat';src:url('/fonts/Montserrat-var.ttf') format('truetype');font-weight:100 900;font-display:swap}
+
+.portal-atmosphere.tema-rl.vidro{
+  --fd:'RL Montserrat',system-ui,sans-serif; --fb:'RL Montserrat',system-ui,sans-serif; --fm:'RL Montserrat',system-ui,sans-serif;
+  --tx:#f3ede2; --tx2:rgba(243,237,226,.64); --linha:rgba(255,255,255,.08); --vidro:rgba(15,12,9,.84); --vidro2:rgba(255,255,255,.035);
+  --ink:#f3ede2; --ink-2:rgba(243,237,226,.72); --ink-3:rgba(243,237,226,.56); --ink-4:rgba(243,237,226,.42);
+  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.07);
+  --feito:#a9d3ac; --atraso:#f0a08e;
+  --rl-glow:none; --rl-glow-lg:none;
+  background:#0b0a08; color:var(--tx);
+}
+.portal-atmosphere.tema-rl.vidro,
+.portal-atmosphere.tema-rl.vidro *:not(svg):not(path){font-family:'RL Montserrat',system-ui,sans-serif!important}
+.portal-atmosphere.tema-rl.vidro :is(a,button,summary,select):focus-visible{outline:2px solid #d8be93;outline-offset:2px}
+
+/* ── fundo ── */
+.portal-atmosphere.vidro .pv-fundo{position:fixed;inset:0;z-index:0;pointer-events:none}
+.portal-atmosphere.vidro .pv-fundo span{position:absolute;inset:0;background:center 38%/cover no-repeat;filter:grayscale(1) sepia(.45) brightness(.8)}
+.portal-atmosphere.vidro .pv-fundo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,6,4,.92),rgba(8,6,4,.7) 50%,rgba(8,6,4,.62)),linear-gradient(180deg,rgba(8,6,4,.45),rgba(8,6,4,.35) 30%,rgba(8,6,4,.92) 85%)}
+.portal-atmosphere.vidro .shell{position:relative;z-index:1}
+/* sem pontos, sem faixa tracejada, sem brilhos */
+.portal-atmosphere.tema-rl.vidro .main::before,.portal-atmosphere.tema-rl.vidro .main::after,
+.portal-atmosphere.tema-rl.vidro .cband::before,.portal-atmosphere.tema-rl.vidro .cband::after{display:none}
+
+/* ── letra ── */
+.portal-atmosphere.tema-rl.vidro :is(h1,h2,h3,.display,.atm-serif){font-weight:600!important;letter-spacing:-.015em!important;color:var(--tx)}
+.portal-atmosphere.tema-rl.vidro h1{line-height:1.1}
+.portal-atmosphere.tema-rl.vidro :is(h1,h2,h3) :is(em,i){font-style:normal;color:#d8be93}
+.portal-atmosphere.tema-rl.vidro :is(.eyebrow,.lbl,.nav-label,.code,.e,.l){font-size:12.5px!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important}
+.portal-atmosphere.tema-rl.vidro .eyebrow{color:#d8be93}
+.portal-atmosphere.tema-rl.vidro .main [style*="text-transform: uppercase"]{text-transform:none!important;letter-spacing:0!important}
+.portal-atmosphere.tema-rl.vidro .main [style*="letter-spacing: 0.2"],
+.portal-atmosphere.tema-rl.vidro .main [style*="letter-spacing: 0.3"],
+.portal-atmosphere.tema-rl.vidro .main [style*="letter-spacing: 0.4"]{letter-spacing:0!important}
+.portal-atmosphere.tema-rl.vidro .uppercase{text-transform:none!important}
+.portal-atmosphere.tema-rl.vidro [class*="tracking-"]{letter-spacing:0!important}
+/* números grandes: finos, como a hora das páginas de gestão */
+.portal-atmosphere.tema-rl.vidro :is(.num,.big,.days){font-weight:300!important;letter-spacing:-.01em}
+
+/* ── menu da esquerda: painel de vidro a flutuar (como o menu do portal da equipa) ── */
+@media (min-width:981px){
+  .portal-atmosphere.tema-rl.vidro .shell{grid-template-columns:300px minmax(0,1fr)}
+  .portal-atmosphere.tema-rl.vidro .sidebar{
+    top:20px;height:calc(100vh - 40px);margin:20px 0 20px 20px;padding:14px 12px 14px;
+    border:1px solid var(--linha);border-radius:24px;background:var(--vidro);
+    backdrop-filter:blur(22px) saturate(1.1);-webkit-backdrop-filter:blur(22px) saturate(1.1);
+    box-shadow:0 20px 50px -24px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04);scrollbar-width:none}
+  .portal-atmosphere.tema-rl.vidro .main{max-width:1180px;padding:30px 40px 70px}
+}
+.portal-atmosphere.tema-rl.vidro .sidebar{overflow-x:hidden}
+.portal-atmosphere.tema-rl.vidro .sidebar::-webkit-scrollbar{display:none}
+
+/* marca: logótipo pequeno, nome numa linha, sino à direita */
+.portal-atmosphere.tema-rl.vidro .sidebar .brand{gap:10px;padding:4px 6px 14px;border-bottom:1px solid var(--linha)}
+.portal-atmosphere.tema-rl.vidro .sidebar .brand img{width:30px;flex-shrink:0}
+.portal-atmosphere.tema-rl.vidro .sidebar .brand .wm{flex:1;min-width:0;font-size:14.5px!important;font-weight:600!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.portal-atmosphere.tema-rl.vidro .sidebar .brand .wm small{display:none}
+.portal-atmosphere.tema-rl.vidro .sidebar .brand button[aria-label="Notificações"]{width:36px!important;height:36px!important;border-radius:12px!important;border-color:var(--linha)!important;background:rgba(255,255,255,.05)!important;box-shadow:none!important}
+.portal-atmosphere.tema-rl.vidro .sidebar .brand button[aria-label="Notificações"] svg{width:17px;height:17px}
+
+/* o casal num cartão */
+.portal-atmosphere.tema-rl.vidro .sidebar .couple{display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:12px;align-items:center;
+  margin:12px 0 4px;padding:10px 12px;border:1px solid var(--linha)!important;border-radius:18px;background:var(--vidro2)}
+.portal-atmosphere.tema-rl.vidro .sidebar .couple .couple-foto{grid-row:1/span 3;width:46px;height:46px;margin:0;border:1.5px solid rgba(216,190,147,.55);box-shadow:none}
+.portal-atmosphere.tema-rl.vidro .sidebar .couple .couple-foto span{font-size:20px;font-weight:500}
+.portal-atmosphere.tema-rl.vidro .sidebar .couple .lbl{order:2;margin:0;font-size:11.5px!important;color:var(--tx2)}
+.portal-atmosphere.tema-rl.vidro .sidebar .couple .names{font-size:15px;font-weight:600;line-height:1.25;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.portal-atmosphere.tema-rl.vidro .sidebar .couple .date{font-size:12px;margin:1px 0 0;color:var(--tx2)}
+.portal-atmosphere.tema-rl.vidro .sidebar .couple .lbl{display:none}
+
+/* grupos e itens */
+.portal-atmosphere.tema-rl.vidro .sidebar .nav-label{margin:16px 12px 4px;font-size:11.5px!important;font-weight:600!important;color:rgba(243,237,226,.45)}
+.portal-atmosphere.tema-rl.vidro .sidebar nav{gap:1px;margin-top:8px!important}
+.portal-atmosphere.tema-rl.vidro .sidebar .nav-label+nav{margin-top:0!important}
+.portal-atmosphere.tema-rl.vidro .sidebar nav .nv{gap:12px;min-height:40px;border-radius:13px;border:0;padding:8px 12px;font-size:13.5px;font-weight:500;color:rgba(243,237,226,.82)}
+.portal-atmosphere.tema-rl.vidro .sidebar nav .nv svg{width:17px;height:17px;flex:0 0 17px;stroke:#d8be93}
+.portal-atmosphere.tema-rl.vidro .sidebar nav .nv:hover{background:rgba(255,255,255,.055);border:0;color:var(--tx)}
+.portal-atmosphere.tema-rl.vidro .sidebar nav .nv.on{color:#1a140c;font-weight:600;background:linear-gradient(160deg,#ecdcbc,#d8be93);box-shadow:none}
+.portal-atmosphere.tema-rl.vidro .sidebar nav .nv.on svg{stroke:#1a140c}
+/* avisos (Por assinar, Novo…) mais discretos */
+.portal-atmosphere.tema-rl.vidro .sidebar nav .nv span[style*="border-radius: 999"]{padding:2px 7px!important;font-size:10.5px!important;font-weight:600!important;letter-spacing:0!important;border-radius:8px!important}
+.portal-atmosphere.tema-rl.vidro .sidebar nav .nv.on span[style*="border-radius: 999"]{background:rgba(26,20,12,.12)!important;border-color:rgba(26,20,12,.3)!important;color:#7a2a1c!important}
+
+/* próximo passo: em baixo, no mesmo vidro */
+.portal-atmosphere.tema-rl.vidro .rl-proximo{margin:18px 0 0!important;margin-top:auto!important;padding:12px 14px!important;border-radius:18px!important;
+  border:1px solid rgba(216,190,147,.3)!important;background:rgba(216,190,147,.08)!important;box-shadow:none!important;transition:background .2s}
+.portal-atmosphere.tema-rl.vidro .rl-proximo:hover{background:rgba(216,190,147,.15)!important}
+.portal-atmosphere.tema-rl.vidro .rl-proximo span[style*="text-transform"]{font-size:11.5px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important}
+.portal-atmosphere.tema-rl.vidro .rl-proximo span[style*="font-size: 15px"]{margin-top:4px!important;font-size:14px!important;line-height:1.35}
+.portal-atmosphere.tema-rl.vidro .sidebar>nav:last-of-type{margin-bottom:18px}
+.portal-atmosphere.tema-rl.vidro .sidebar .mini .c{border-radius:18px!important;border:1px solid rgba(216,190,147,.3)!important;background:rgba(216,190,147,.08)!important;box-shadow:none!important}
+
+/* ── cartões: tudo em vidro ── */
+.portal-atmosphere.tema-rl.vidro :is(
+  .cband,.hcount,.dcard,.feat4 .f,.card-item,.subarticle,.tasks,
+  .fotos-page .fp-resumo,.fotos-page .fp-card,.fotos-page .fp-maquete,.fotos-page .fp-stat,.fotos-page .fp-album-prazo,
+  .pw-cenario,.pw-outfit .card,.pw-book,.pw-cal,.pw-dica){
+  border:1px solid var(--linha)!important;border-radius:24px!important;background:var(--vidro)!important;
+  backdrop-filter:blur(22px) saturate(1.1);-webkit-backdrop-filter:blur(22px) saturate(1.1);box-shadow:none!important}
+.portal-atmosphere.tema-rl.vidro :is(.dcard,.feat4 .f,.card-item,.fotos-page .fp-card):hover{transform:translateY(-2px);border-color:rgba(216,190,147,.45)!important}
+.portal-atmosphere.tema-rl.vidro .hcount{background:rgba(255,255,255,.035)!important;backdrop-filter:none}
+.portal-atmosphere.tema-rl.vidro .tasks{border-style:dashed!important}
+.portal-atmosphere.tema-rl.vidro :is(.dcard .roman,.feat4 .f .ico,.card-item .ico,.pw-cenario .num){background:rgba(216,190,147,.1)!important;border:1px solid rgba(216,190,147,.25);box-shadow:none!important;color:#d8be93}
+/* "Enviar fotos": a moldura branca é regra dos portais e fica */
+.portal-atmosphere.tema-rl.vidro .fotos-page .fp-callout{border-radius:24px!important;background:var(--vidro)!important;backdrop-filter:blur(22px)}
+
+/* cartões desenhados com estilos inline (as páginas novas do tema RL) */
+.portal-atmosphere.tema-rl.vidro .main :is(
+  [style*="background: rgba(17, 17, 17"],[style*="background: rgb(17, 17, 17)"],
+  [style*="background: rgba(14, 14, 14"],[style*="background: rgb(20, 20, 20)"],
+  [style*="background: rgb(11, 11, 11)"],[style*="background-color: rgb(20, 20, 20)"]){
+  background:var(--vidro)!important;border-color:var(--linha)!important;box-shadow:none!important;
+  backdrop-filter:blur(22px) saturate(1.1);-webkit-backdrop-filter:blur(22px) saturate(1.1)}
+.portal-atmosphere.tema-rl.vidro .main [style*="border-radius: 22px"],
+.portal-atmosphere.tema-rl.vidro .main [style*="border-radius: 28px"]{border-radius:24px!important}
+.portal-atmosphere.tema-rl.vidro .main [style*="rgba(216, 190, 147, 0.18) 1px, transparent 1px"]{display:none}
+
+/* ── topo das sub-páginas: foto num cartão de vidro ── */
+.portal-atmosphere.tema-rl.vidro .subhero{border:1px solid var(--linha)!important;border-radius:24px!important;box-shadow:none}
+.portal-atmosphere.tema-rl.vidro .subhero .img{filter:grayscale(1) sepia(.35) brightness(.85);opacity:.55}
+.portal-atmosphere.tema-rl.vidro .subhero .scrim{background:linear-gradient(100deg,rgba(15,12,9,.95) 0%,rgba(15,12,9,.72) 55%,rgba(15,12,9,.4) 100%)!important}
+.portal-atmosphere.tema-rl.vidro .subhero .cap .e{color:#d8be93}
+.portal-atmosphere.tema-rl.vidro .cband{background:var(--vidro)!important}
+
+/* ── botões: dourado cheio para o principal, vidro dourado para os outros ── */
+.portal-atmosphere.tema-rl.vidro :is(.atm-btn,.abtn,.gbtn,.back-hero,.fotos-page .fp-btn,.fotos-page .copy){
+  display:inline-flex;align-items:center;justify-content:center;gap:.45em;min-height:40px;border-radius:14px!important;
+  font-size:13.5px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;
+  color:var(--tx)!important;border:1px solid rgba(216,190,147,.35)!important;background:rgba(216,190,147,.1)!important;box-shadow:none!important;backdrop-filter:none}
+.portal-atmosphere.tema-rl.vidro :is(.atm-btn,.abtn,.gbtn,.back-hero,.fotos-page .fp-btn):hover{background:rgba(216,190,147,.22)!important}
+.portal-atmosphere.tema-rl.vidro :is(.atm-btn.solid,.abtn.primary,.fotos-page .fp-btn.available){color:#1a140c!important;border-color:transparent!important;background:linear-gradient(160deg,#ecdcbc,#d8be93)!important}
+.portal-atmosphere.tema-rl.vidro :is(.abtn.primary) svg{stroke:#1a140c}
+.portal-atmosphere.tema-rl.vidro .fotos-page .fp-btn.locked{border-style:dashed!important;opacity:.6}
+/* botões em pílula feitos com estilos inline: ficam com os cantos das páginas de gestão */
+.portal-atmosphere.tema-rl.vidro .main :is(a,button)[style*="border-radius: 999"]{border-radius:14px!important;letter-spacing:0!important;text-transform:none!important}
+.portal-atmosphere.tema-rl.vidro .main :is(a,button)[style*="background: rgb(216, 190, 147)"]{background:linear-gradient(160deg,#ecdcbc,#d8be93)!important;color:#1a140c!important;border-color:transparent!important}
+
+/* campos */
+.portal-atmosphere.tema-rl.vidro .main :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select){
+  border-radius:13px!important;color-scheme:dark;background-color:rgba(0,0,0,.35)!important;border-color:rgba(255,255,255,.1)!important}
+.portal-atmosphere.tema-rl.vidro .main :is(input,textarea,select):focus{border-color:rgba(216,190,147,.6)!important;outline:0}
+.portal-atmosphere.tema-rl.vidro input[type=checkbox]{accent-color:#d8be93}
+
+/* briefing (formulário antigo por baixo) */
+.portal-atmosphere.tema-rl.vidro .briefing-rl > div[class*="rounded-2xl"]{background:var(--vidro)!important;border:1px solid var(--linha)!important;border-radius:24px!important;backdrop-filter:blur(22px)}
+.portal-atmosphere.tema-rl.vidro .briefing-rl [class*="bg-white/[0.0"]{background-color:rgba(255,255,255,.035)!important}
+.portal-atmosphere.tema-rl.vidro .briefing-rl button[class*="rounded-"]{border-radius:13px!important}
+
+/* rodapé */
+.portal-atmosphere.tema-rl.vidro .foot::before{background:var(--linha)}
+
+/* ── telemóvel ── */
+@media (max-width:980px){
+  .portal-atmosphere.tema-rl.vidro .sidebar{background:rgba(11,9,7,.82);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-bottom:1px solid var(--linha)}
+  .portal-atmosphere.tema-rl.vidro .rl-barra{border-color:var(--linha);background:rgba(15,12,9,.9);box-shadow:0 10px 40px -10px rgba(0,0,0,.9)}
+  .portal-atmosphere.tema-rl.vidro .rl-barra .b{font-size:11px;font-weight:600}
+  .portal-atmosphere.tema-rl.vidro .rl-barra .b.on{color:#1a140c;background:linear-gradient(160deg,#ecdcbc,#d8be93)}
+}
+
+/* atalhos do Início */
+.portal-atmosphere.tema-rl.vidro .card-item h3{font-size:15px;font-weight:600!important;letter-spacing:0!important}
+.portal-atmosphere.tema-rl.vidro .card-item .more{font-size:12.5px!important;letter-spacing:0!important;text-transform:none!important;font-weight:500}
+/* botão flutuante do Guia */
+body:has(.portal-atmosphere.vidro) .guia-fab{font-family:'RL Montserrat',system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;font-size:13px!important;border-radius:14px!important;background:rgba(15,12,9,.9)!important;border-color:rgba(216,190,147,.35)!important;animation:none!important}
+
+/* Fotografias e Filme em roda: a roda fica, os textos e a ficha passam ao vidro */
+.portal-atmosphere.tema-rl.vidro .fr :is(.fr-mono,.k){font-size:12.5px!important;letter-spacing:0!important;text-transform:none!important;font-weight:500}
+.portal-atmosphere.tema-rl.vidro .fr em{font-style:normal;color:#d8be93}
+.portal-atmosphere.tema-rl.vidro .fr .fr-ficha{background:var(--vidro);border-color:var(--linha);border-radius:24px}
+.portal-atmosphere.tema-rl.vidro .fr .fr-ficha .nome{font-weight:600;letter-spacing:-.02em}
+.portal-atmosphere.tema-rl.vidro .fr .fr-chip{border-radius:14px;background:var(--vidro);border-color:var(--linha)}
+.portal-atmosphere.tema-rl.vidro .fr .fr-titulo h1{font-weight:600!important}
+
+/* títulos das sub-páginas vêm em maiúsculas do Notion: escrevem-se como frase */
+.portal-atmosphere.tema-rl.vidro .subhero h1{text-transform:lowercase;font-size:clamp(30px,3.6vw,50px)!important}
+.portal-atmosphere.tema-rl.vidro .subhero h1::first-letter{text-transform:uppercase}
