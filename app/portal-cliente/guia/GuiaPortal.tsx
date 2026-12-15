@@ -897,6 +897,7 @@ const VIDEOS_BASE = [
 
 // Portal em vidro: versões gravadas no design novo (public/tutoriais/vidro/<id>.mp4), com a duração delas
 const VIDRO_DUR: Record<string, string> = {
+  'portal-promo': '0:36',
   'contrato': '0:38',
   'registar-pagamentos': '1:10',
   'prewedding-reuniao': '1:00',
