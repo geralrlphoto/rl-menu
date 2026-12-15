@@ -34,7 +34,7 @@
 .portal-atmosphere.tema-rl.vidro :is(h1,h2,h3,.display,.atm-serif){font-weight:600!important;letter-spacing:-.015em!important;color:var(--tx)}
 .portal-atmosphere.tema-rl.vidro h1{line-height:1.1}
 .portal-atmosphere.tema-rl.vidro :is(h1,h2,h3) :is(em,i){font-style:normal;color:#d8be93}
-.portal-atmosphere.tema-rl.vidro :is(.eyebrow,.lbl,.nav-label,.code,.e,.l){font-size:12.5px!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important}
+.portal-atmosphere.tema-rl.vidro :is(.eyebrow,.lbl,.nav-label,.code,.subhero .cap .e,.sidebar .mini .c .l,.foot .sig){font-size:12.5px!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important}
 .portal-atmosphere.tema-rl.vidro .eyebrow{color:#d8be93}
 .portal-atmosphere.tema-rl.vidro .main [style*="text-transform: uppercase"]{text-transform:none!important;letter-spacing:0!important}
 .portal-atmosphere.tema-rl.vidro .main [style*="letter-spacing: 0.2"],
@@ -177,7 +177,7 @@ body:has(.portal-atmosphere.vidro) .guia-fab{font-family:'RL Montserrat',system-
 .portal-atmosphere.tema-rl.vidro .fr .fr-ficha{background:var(--vidro);border-color:var(--linha);border-radius:24px}
 .portal-atmosphere.tema-rl.vidro .fr .fr-ficha .nome{font-weight:600;letter-spacing:-.02em}
 .portal-atmosphere.tema-rl.vidro .fr .fr-chip{border-radius:14px;background:var(--vidro);border-color:var(--linha)}
-.portal-atmosphere.tema-rl.vidro .fr .fr-titulo h1{font-weight:600!important}
+.portal-atmosphere.tema-rl.vidro .fr .fr-titulo h1{font-weight:600!important;line-height:1.04;font-size:clamp(36px,4vw,62px)!important}
 
 /* títulos das sub-páginas vêm em maiúsculas do Notion: escrevem-se como frase */
 .portal-atmosphere.tema-rl.vidro .subhero h1{text-transform:lowercase;font-size:clamp(30px,3.6vw,50px)!important}
