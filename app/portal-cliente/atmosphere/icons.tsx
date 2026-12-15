@@ -68,6 +68,15 @@ export function ClipboardIcon({ className, size = 18 }: IconProps) {
 
 /** Devolve o ícone para um item de nav baseado no título. */
 /** vidro: ícones próprios para Filme, Briefing e Opinião (só no portal em vidro) */
+/* Guia de orçamento: a mesma roda do guia */
+function PieIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="8.2" /><path d="M12 3.8V12l5.8 5.8" />
+    </svg>
+  )
+}
+
 export function getNavIconFor(title: string, size = 18, vidro = false) {
   const t = (title ?? '').toUpperCase()
   if (t === 'INÍCIO' || t === 'INICIO' || t === 'HOME')  return <HomeIcon size={size} />
@@ -75,6 +84,7 @@ export function getNavIconFor(title: string, size = 18, vidro = false) {
   if (t.includes('ATEND'))      return <CalendarIcon size={size} />
   if (t.includes('CONTRAT'))    return <DocumentIcon size={size} />
   if (t.includes('PAGAMENT'))   return <CardIcon size={size} />
+  if (t.includes('ORÇAMENTO'))  return <PieIcon size={size} />
   if (t.includes('GUIA') && t.includes('PRÉ'))    return <BookIcon size={size} />
   if (t.includes('GUIA'))       return <BookIcon size={size} />
   if (t.includes('FOTO'))       return <CameraIcon size={size} />

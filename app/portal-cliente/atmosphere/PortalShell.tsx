@@ -24,6 +24,7 @@ import './atmosphere.css'
 import './tema-rl.css'
 import './portal-vidro.css'
 import { refDoEndereco, temTemaRLnoEndereco, ehBatizado } from '@/lib/portalTema'
+import { temGuiaOrcamento } from '@/lib/guiaOrcamento'
 import GuiaPortal from '../guia/GuiaPortal'
 
 // As fontes tem de ser injectadas em runtime: o Turbopack remove os
@@ -268,6 +269,12 @@ export function SidebarNav({
   const avisos = useAvisosRL(temaRL)
   const batizado = useBatizado()
   const vidro = useVidro()
+  // Guia de orçamento: só nos portais de lib/guiaOrcamento.ts
+  const [orc, setOrc] = useState<{ href: string; ativo: boolean } | null>(null)
+  useEffect(() => {
+    const ref = refDoEndereco(window.location.pathname, window.location.search)
+    if (temGuiaOrcamento(ref)) setOrc({ href: `/portal-cliente/guia-orcamento?portalRef=${encodeURIComponent(ref)}`, ativo: window.location.pathname === '/portal-cliente/guia-orcamento' })
+  }, [])
 
   if (temaRL) {
     const nome = (l: string) => {
@@ -339,7 +346,8 @@ export function SidebarNav({
           </div>
         )}
         {inicio && <nav style={{ marginTop: 18 }}>{linha(inicio)}</nav>}
-        {bloco(batizado ? 'Antes do batizado' : 'Antes do casamento', items.filter(i => grupo(i.label) === 'antes'))}
+        {bloco(batizado ? 'Antes do batizado' : 'Antes do casamento', items.filter(i => grupo(i.label) === 'antes'),
+          orc ? linha({ id: '__orcamento__', label: 'Orçamento', href: orc.href, active: orc.ativo, locked: !!falta }, 'Guia de orçamento') : null)}
         {bloco(batizado ? 'Depois do batizado' : 'Depois do casamento', items.filter(i => grupo(i.label) === 'depois'))}
         {/* O guia do portal só existe nos portais de casamento */}
         {bloco('Ajuda', items.filter(i => grupo(i.label) === 'ajuda'),
