@@ -49,12 +49,12 @@ F.comp = id => {
   const c = compDe(id) || { n:'', r:'' };
   return cabFolha(id ? 'Editar comparação' : 'Nova comparação', 'O que estão a comparar. Ao ligarem a uma rubrica, a proposta escolhida passa para o orçamento.') + `<form data-f="comp" data-id="${id || ''}">
     <label class="campo"><span>O que estão a comparar</span><input name="n" required maxlength="60" value="${esc(c.n)}" placeholder="Ex.: DJ, florista, vestido" autocomplete="off"></label>
-    <label class="campo"><span>Rubrica do orçamento</span><select name="r">${opc('', c.r, 'Nenhuma, por agora')}${SECCOES.map(s => `<optgroup label="${esc(s.nome)}">${rubricas(s.id).map(r => opc(r.id, c.r, r.nome)).join('')}</optgroup>`).join('')}</select></label>
+    <label class="campo"><span>Rubrica do orçamento</span><select name="r">${opc('', c.r, 'Nenhuma, por agora')}${SECCOES.map(s => `<optgroup label="${esc(s.nome)}">${rubricas(s.id).filter(r => !r.rl).map(r => opc(r.id, c.r, r.nome)).join('')}</optgroup>`).join('')}</select></label>
     <div class="bts fim"><button class="bt cheio">Guardar</button>${id ? `<button type="button" class="bt" data-a="comp-apagar" data-id="${id}">Apagar comparação</button>` : ''}</div></form>`;
 };
 F.prop = k => {
   const [cid, pid] = k.split('|'), c = compDe(cid);
-  if (!c) return cabFolha('Nova proposta', 'Primeiro, para que serviço é. As propostas do mesmo serviço ficam lado a lado.') + `<label class="campo"><span>Serviço</span><select id="prop-r"><option value="">Escolham</option>${SECCOES.map(s => `<optgroup label="${esc(s.nome)}">${rubricas(s.id).map(r => `<option value="${r.id}">${esc(r.nome)}${S.comp.some(x => x.r === r.id) ? ' (já tem propostas)' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+  if (!c) return cabFolha('Nova proposta', 'Primeiro, para que serviço é. As propostas do mesmo serviço ficam lado a lado.') + `<label class="campo"><span>Serviço</span><select id="prop-r"><option value="">Escolham</option>${SECCOES.map(s => `<optgroup label="${esc(s.nome)}">${rubricas(s.id).filter(r => !r.rl).map(r => `<option value="${r.id}">${esc(r.nome)}${S.comp.some(x => x.r === r.id) ? ' (já tem propostas)' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   const p = c.p.find(x => x.id === pid) || { f:'', v:null, s:[], x:'' }, pp = ppDe(c);
   const sv = servicosDe(c), sug = sv.length ? '' : '<p class="nota">Escrevam um serviço por linha. Nas propostas seguintes basta tocar para marcar.</p>';
   return cabFolha(pid ? 'Editar proposta' : 'Nova proposta', esc(c.n)) + `<form data-f="prop" data-id="${k}">

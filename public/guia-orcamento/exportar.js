@@ -73,14 +73,14 @@ async function fazerPdf() {
   SECCOES.forEach(s => {
     const rs = rubricas(s.id), com = rs.filter(r => !r.na && (r.prev || r.d.forn || r.pag.length || r.d.cont)), sem = rs.filter(r => !r.na && !com.includes(r)), nao = rs.filter(r => r.na); if (!rs.length) return;
     sub(s.nome, totais(rs).prev ? eur(totais(rs).prev) : '');
-    if (com.length) tabela([['Rubrica',4.6],['Fornecedor',3.6],['Estado',2.2],['Valor',2,'d']], com.map(r => [{ t:r.nome, s:[r.pp && r.prev ? `${eur(r.d.real ?? r.d.est)} por pessoa` : '', r.fora ? 'Fora do total' : '', r.d.nota || r.d.x || ''].filter(Boolean).join('. ') }, { t:r.d.forn, s:r.d.cont }, !r.prev ? '' : r.real == null ? 'Estimativa' : r.pago >= r.real ? 'Tudo pago' : r.pago ? `${eur(r.pago)} pagos` : 'Contratado', { t:r.prev ? eur(r.prev) : 'Sem valor', peso:1 }]), false, 3 + (sem.length ? 11 : 0) + (nao.length ? 6 : 0));
+    if (com.length) tabela([['Rubrica',4.6],['Fornecedor',3.6],['Estado',2.2],['Valor',2,'d']], com.map(r => [{ t:r.nome, s:[r.pp && r.prev ? `${eur(r.d.real ?? r.d.est)} por pessoa` : '', r.fora ? 'Fora do total' : '', r.d.nota || r.d.x || ''].filter(Boolean).join('. ') }, { t:r.d.forn, s:r.d.cont }, !r.prev ? '' : r.real == null ? 'Estimativa' : r.rl && !PORTAL.rl.certo ? `${eur(r.pago)} pagos` : r.pago >= r.real ? 'Tudo pago' : r.pago ? `${eur(r.pago)} pagos` : 'Contratado', { t:r.prev ? eur(r.prev) : 'Sem valor', peso:1 }]), false, 3 + (sem.length ? 11 : 0) + (nao.length ? 6 : 0));
     if (sem.length) texto(`Por decidir: ${sem.map(r => r.nome).join(', ')}.`, { tam:8.5, cor:X.leve, dep:1 });
     if (nao.length) texto(`Fora dos planos: ${nao.map(r => r.nome).join(', ')}.`, { tam:8.5, cor:X.leve, dep:1 });
   });
 
   if (ps.length) {
     cap('Pagamentos', `Faltam ${eur(ps.filter(p => !p.ok).reduce((a,p) => a + (p.v||0), 0))} em pagamentos marcados.`);
-    tabela([['Data',2.8],['Fornecedor',4.6],['Estado',2],['Valor',2,'d']], ps.map(p => { const at = !p.ok && p.d && p.d < hoje(); return [p.d ? dataLonga(p.d).replace(/ de /g, ' ') : 'Sem data', { t:p.r.d.forn || p.r.nome, s:p.r.d.forn ? p.r.nome : '' }, p.ok ? { t:'Pago', cor:X.ouro, peso:1 } : at ? { t:'Em atraso', cor:X.mal, peso:1 } : 'Por pagar', { t:eur(p.v), peso:1 }] }));
+    tabela([['Data',2.8],['Fornecedor',4.6],['Estado',2],['Valor',2,'d']], ps.map(p => { const at = !p.ok && p.d && p.d < hoje(); return [p.d ? dataLonga(p.d).replace(/ de /g, ' ') : p.q ? p.q.replace(/^./, c => c.toUpperCase()) : 'Sem data', { t:p.r.d.forn || p.r.nome, s:p.r.d.forn ? p.n || p.r.nome : '' }, p.ok ? { t:'Pago', cor:X.ouro, peso:1 } : at ? { t:'Em atraso', cor:X.mal, peso:1 } : 'Por pagar', { t:eur(p.v), peso:1 }] }));
   }
 
   const comps = S.comp.filter(k => k.p.length);

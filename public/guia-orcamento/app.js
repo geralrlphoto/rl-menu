@@ -50,17 +50,21 @@ const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const sec = id => SECCOES.find(s => s.id === id);
 const pessoas = () => S.casal.pessoas || 0;
 const orc = () => S.casal.orc || 0;
+/* no portal, o valor e os pagamentos à RL vêm de lá: uma linha só de leitura, no lugar da fotografia e do vídeo contratados */
+const rubricaRL = () => { const x = window.PORTAL?.rl; if (!x) return [];
+  const pago = x.pag.filter(p => p.ok).reduce((t,p) => t + p.v, 0);
+  return [{ id:'fv.rl', rl:true, nome:x.foto && x.video ? 'Fotografia e vídeo' : x.video ? 'Vídeo do dia' : x.foto ? 'Fotografia do dia' : 'O vosso contrato', desc:'', d:{ real:x.valor, forn:'RL Photo Video', cont:'912 923 768' }, sid:'fv', pp:false, est:null, real:x.valor, prev:x.valor, pag:x.pag, pago, na:false, fora:false, falta:Math.max(0, x.valor - pago) }] };
 function rubricas(sid) {
-  const s = sec(sid);
-  return [...s.r.map(([nome, desc, pp], i) => ({ id:`${sid}.${i}`, nome, desc, ppDef:!!pp })),
-          ...(S.proprias[sid] || []).map(p => ({ id:p.id, nome:p.nome, desc:'Rubrica vossa', propria:true }))]
+  const s = sec(sid), rl = sid === 'fv' ? rubricaRL() : [], cob = rl.length ? { 'fv.0':PORTAL.rl.foto, 'fv.1':PORTAL.rl.video } : {};
+  return rl.concat([...s.r.map(([nome, desc, pp], i) => ({ id:`${sid}.${i}`, nome, desc, ppDef:!!pp })),
+          ...(S.proprias[sid] || []).map(p => ({ id:p.id, nome:p.nome, desc:'Rubrica vossa', propria:true }))].filter(r => !cob[r.id])
     .map(r => {
       const d = S.r[r.id] || {}, pp = d.pp ?? r.ppDef ?? false, m = pp ? pessoas() : 1;
       const est = d.est == null ? null : d.est * m, real = d.real == null ? null : d.real * m;
       const pag = d.pag || [], pago = pag.filter(p => p.ok).reduce((t,p) => t + (p.v||0), 0);
       const prev = d.na ? 0 : real ?? est ?? 0;
       return { ...r, d, sid, pp, est, real, prev, pag, pago, na:!!d.na, fora:FORA_TOTAL.includes(r.id), falta:Math.max(0, prev - pago) };
-    });
+    }));
 }
 const todas = () => SECCOES.flatMap(s => rubricas(s.id));
 const rubrica = id => todas().find(r => r.id === id);
@@ -68,7 +72,7 @@ function totais(lista) {
   const l = lista.filter(r => !r.fora), soma = k => l.reduce((t,r) => t + (r[k]||0), 0);
   return { prev:soma('prev'), pago:soma('pago'), contratado:l.filter(r => r.real != null && !r.na).reduce((t,r) => t + r.real, 0) };
 }
-const geral = () => { const t = totais(todas()); t.folga = orc() - t.prev; t.porPagar = Math.max(0, t.contratado - t.pago); t.porContratar = Math.max(0, t.prev - t.pago - t.porPagar); return t };
+const geral = () => { const t = totais(todas()); t.folga = orc() ? orc() - t.prev : 0; t.porPagar = Math.max(0, t.contratado - t.pago); t.porContratar = Math.max(0, t.prev - t.pago - t.porPagar); return t };
 /* lugares de cada mesa: o número próprio ou o geral */
 const capDe = n => S.lug?.[n] ?? (n === 'Staff' ? 6 : S.cap);
 const passoLug = n => `<div class="lug" role="group" aria-label="Lugares da mesa"><button data-a="lug" data-id="${n}" data-n="-1" aria-label="Tirar um lugar">−</button><span><b>${capDe(n)}</b> lugares</span><button data-a="lug" data-id="${n}" data-n="1" aria-label="Juntar um lugar">+</button></div>`;
@@ -123,10 +127,11 @@ function barra(t, total) {
   return `<div class="barra" aria-hidden="true"><i class="b1" style="width:${w(t.pago)}"></i><i class="b2" style="width:${w(t.porPagar)}"></i><i class="b3" style="width:${w(t.porContratar)}"></i></div>
   <dl class="leg"><div><dt class="p1">Já pago</dt><dd>${eur(t.pago)}</dd></div><div><dt class="p2">Contratado, por pagar</dt><dd>${eur(t.porPagar)}</dd></div><div><dt class="p3">Estimado, por contratar</dt><dd>${eur(t.porContratar)}</dd></div></dl>`;
 }
+const selo = ok => `<span class="chk selo" role="img" aria-label="${ok ? 'Pago' : 'Por pagar'}"${ok ? ' aria-checked="true"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.500 4 4L18 8"/></svg></span>`;
 function linhaPag(p) {
   const atraso = !p.ok && p.d && p.d < hoje();
-  return `<li class="lp ${p.ok ? 'ok' : ''}">${check('pagar', `${p.r.id}|${p.i}`, p.ok, `Marcar como pago: ${p.r.nome}`)}
-    <button class="lp-t" data-a="rubrica" data-id="${esc(p.r.id)}"><b>${esc(p.r.d.forn || p.r.nome)}</b><span>${p.r.d.forn ? esc(p.r.nome) + ' · ' : ''}<em class="${atraso ? 'mal' : ''}">${p.d ? dataCurta(p.d) : 'sem data'}${atraso ? ', em atraso' : ''}</em></span></button><strong>${eur(p.v)}</strong></li>`;
+  return `<li class="lp ${p.ok ? 'ok' : ''}">${p.r.rl ? selo(p.ok) : check('pagar', `${p.r.id}|${p.i}`, p.ok, `Marcar como pago: ${p.r.nome}`)}
+    <button class="lp-t" data-a="rubrica" data-id="${esc(p.r.id)}"><b>${esc(p.so ? p.n : p.r.d.forn || p.r.nome)}</b><span>${p.so ? '' : p.r.d.forn ? esc(p.n || p.r.nome) + ' · ' : ''}<em class="${atraso ? 'mal' : ''}">${p.d ? (p.q && !atraso ? 'até ' : '') + dataCurta(p.d) : p.r.rl && p.ok ? 'pago' : p.q || 'sem data'}${atraso ? ', em atraso' : ''}</em></span></button><strong>${eur(p.v)}</strong></li>`;
 }
 const linhaTarefa = t => `<li class="lt ${t.ok ? 'ok' : ''}">${check(t.minha ? 'minha' : 'tarefa', t.id, t.ok, t.txt)}<span>${esc(t.txt)}${t.d ? `<em>${dataCurta(t.d)}</em>` : ''}</span>${t.s ? `<a href="#orcamento/${t.s}">Ver valores</a>` : t.minha ? `<button class="lk" data-a="tarefa-ficha" data-id="${t.id}" aria-label="Editar ${esc(t.txt)}">Editar</button>` : ''}</li>`;
 
@@ -140,7 +145,7 @@ const V = {
     const kpi = (h, n, v, d, mal) => `<a href="#${h}"><span>${n}</span><b class="${mal ? 'mal' : ''}">${v}</b><small>${d}</small></a>`;
     return `<section class="abre"><img src="${esc(window.PORTAL?.foto || 'img/cara.webp')}" alt=""><div><h1>${esc(c.a || 'Vocês')} e ${esc(c.b || 'nós')}</h1><p>${c.data ? dataLonga(c.data) : 'Data por marcar'}${c.local ? `, ${esc(c.local)}` : ''}</p></div>${f > 0 ? `<p class="faltam"><b>${f}</b>${f === 1 ? 'dia para o casamento' : 'dias para o casamento'}</p>` : f === 0 ? '<p class="faltam"><b>É hoje</b></p>' : ''}</section>
     ${orc() ? '' : '<p class="nota">Escrevam o vosso orçamento para começar. <button class="bt cheio" data-a="dados">Preencher os nossos dados</button></p>'}
-    <section class="kpis">${kpi('orcamento', t.folga < 0 ? 'Acima do orçamento' : 'Folga', eur(Math.abs(t.folga)), `de ${eur(orc())}`, t.folga < 0)}${kpi('orcamento/pagamentos', 'Próximo pagamento', px ? eur(px.v) : 'Nenhum', px ? `${esc(px.r.d.forn || px.r.nome)}${px.d ? ', ' + dataCurta(px.d) : ''}` : 'Nada por pagar')}${kpi('convidados', 'Confirmados', cv.sim, `${cv.env} sem resposta, ${cv.por} por convidar`)}${kpi('tarefas', 'Tarefas tratadas', ot, `de ${nt}`)}</section>
+    <section class="kpis">${orc() || !t.prev ? '' : kpi('orcamento', 'Previsto até agora', eur(t.prev), 'Falta o vosso total')}${!orc() && t.prev ? '' : kpi('orcamento', t.folga < 0 ? 'Acima do orçamento' : 'Folga', eur(Math.abs(t.folga)), `de ${eur(orc())}`, t.folga < 0)}${kpi('orcamento/pagamentos', 'Próximo pagamento', px ? eur(px.v) : 'Nenhum', px ? `${esc(px.r.d.forn || px.r.nome)}${px.d ? ', ' + dataCurta(px.d) : ''}` : 'Nada por pagar')}${kpi('convidados', 'Confirmados', cv.sim, `${cv.env} sem resposta, ${cv.por} por convidar`)}${kpi('tarefas', 'Tarefas tratadas', ot, `de ${nt}`)}</section>
     <section class="saldo"><div class="cab"><h2>Para onde vai o dinheiro</h2><a href="#orcamento">Ver secções</a></div>${rodaVista(t)}${t.folga < 0 ? '<p class="nota">Cortem primeiro nas secções de prioridade 4, depois nas de prioridade 3.</p>' : ''}</section>
     <div class="duas"><section><div class="cab"><h2>Próximos pagamentos</h2><a href="#orcamento/pagamentos">Ver todos</a></div>${prox.length ? `<ul>${prox.map(linhaPag).join('')}</ul>` : '<p class="nada">Nada por pagar. Os pagamentos aparecem aqui quando os marcarem numa rubrica.</p>'}</section>
     <section><div class="cab"><h2>O que tratar agora</h2><a href="#tarefas">Ver todas</a></div>${tar.length ? `<ul>${tar.map(linhaTarefa).join('')}</ul>` : '<p class="nada">Está tudo tratado.</p>'}</section></div>`;
@@ -164,7 +169,7 @@ const V = {
       const l = Object.values(g);
       return titulo('Orçamento', 'Todos os contactos num só sítio. No mês final vão agradecer.') + sg + (l.length ? `<ul class="forn">${l.map(rs => {
         const c = rs.map(r => r.d.cont).find(Boolean), tel = c && /^[+\d\s]{9,}$/.test(c) ? c.replace(/\s/g,'') : null, falta = rs.reduce((a,r) => a + r.falta, 0);
-        return `<li><button data-a="rubrica" data-id="${esc(rs[0].id)}"><b>${esc(rs[0].d.forn)}</b><span>${rs.map(r => esc(r.nome)).join(', ')}</span></button><div>${tel ? `<a href="tel:${esc(tel)}">${esc(c)}</a>` : `<span>${c ? esc(c) : 'Sem contacto'}</span>`}</div><div class="n"><b>${falta ? eur(falta) : 'Tudo pago'}</b><span>${falta ? 'em falta de ' : ''}${eur(rs.reduce((a,r) => a + r.prev, 0))}</span></div></li>`;
+        return `<li><button data-a="rubrica" data-id="${esc(rs[0].id)}"><b>${esc(rs[0].d.forn)}</b><span>${rs.map(r => esc(r.nome)).join(', ')}</span></button><div>${tel ? `<a href="tel:${esc(tel)}">${esc(c)}</a>` : `<span>${c ? esc(c) : 'Sem contacto'}</span>`}</div><div class="n"><b>${falta ? eur(falta) : rs.some(r => r.rl && !PORTAL.rl.certo) ? 'Já pago' : 'Tudo pago'}</b><span>${falta ? 'em falta de ' : ''}${eur(rs.reduce((a,r) => a + r.prev, 0))}</span></div></li>`;
       }).join('')}</ul>` : '<p class="nada">Escrevam o nome do fornecedor numa rubrica e ele aparece aqui.</p>')
       + dica(['Guardem também','O contrato assinado, o comprovativo de cada pagamento e o nome da pessoa que vos vai acompanhar no próprio dia. Nem sempre é quem vos atendeu na reunião.']);
     }
@@ -178,7 +183,7 @@ const V = {
   seccao(id) {
     const s = sec(id), rs = rubricas(id), x = totais(rs), sg = sugerido(s);
     const com = rs.filter(r => !r.na && (r.prev || r.d.forn || r.pag.length)), sem = rs.filter(r => !r.na && !com.includes(r)), nao = rs.filter(r => r.na);
-    const li = r => `<li><button class="rb" data-a="rubrica" data-id="${esc(r.id)}"><span class="nm"><b>${esc(r.nome)}</b><span>${r.d.forn ? esc(r.d.forn) : esc(r.desc)}${r.pp && r.prev ? `, ${eur(r.d.real ?? r.d.est)} por pessoa` : ''}${r.fora ? '' : ''}</span></span><span class="vl"><b>${r.na ? 'Não vamos ter' : r.prev ? eur(r.prev) : 'Acrescentar valor'}</b><span>${r.na || !r.prev ? '' : r.real == null ? 'Estimativa' : r.pago >= r.real ? 'Tudo pago' : r.pago ? `${eur(r.pago)} pagos` : 'Contratado'}</span></span>${ic('seta')}</button></li>`;
+    const li = r => `<li><button class="rb" data-a="rubrica" data-id="${esc(r.id)}"><span class="nm"><b>${esc(r.nome)}</b><span>${r.d.forn ? esc(r.d.forn) : esc(r.desc)}${r.pp && r.prev ? `, ${eur(r.d.real ?? r.d.est)} por pessoa` : ''}${r.fora ? '' : ''}</span></span><span class="vl"><b>${r.na ? 'Não vamos ter' : r.prev ? eur(r.prev) : 'Acrescentar valor'}</b><span>${r.na || !r.prev ? '' : r.real == null ? 'Estimativa' : r.rl && !PORTAL.rl.certo ? `${eur(r.pago)} pagos` : r.pago >= r.real ? 'Tudo pago' : r.pago ? `${eur(r.pago)} pagos` : 'Contratado'}</span></span>${ic('seta')}</button></li>`;
     return `<a class="volta" href="#orcamento">${ic('volta')}Orçamento</a>` + titulo(s.nome, s.quando) +
       `<div class="nums"><div><span>Previsto</span><b>${eur(x.prev)}</b></div><div><span>Já pago</span><b>${eur(x.pago)}</b></div>${sg ? `<div><span>Sugerido (${s.pct[0]}% a ${s.pct[1]}%${s.par ? `, com ${sec(s.par).nome.replace(/^./, c => c.toLowerCase())}` : ''})</span><b>${eur(Math.round(sg[0]))} a ${eur(Math.round(sg[1]))}</b></div>` : ''}</div>` +
       (com.length ? `<ul class="rubs">${com.map(li).join('')}</ul>` : '') +
@@ -283,6 +288,10 @@ const opc = (v, atual, n) => `<option value="${esc(v)}" ${v === atual ? 'selecte
 const F = {
   rubrica(id) {
     const r = rubrica(id); if (!r) return cabFolha('Rubrica apagada');
+    if (r.rl) return cabFolha('RL Photo Video', esc(r.nome)) + `<div class="nums"><div><span>Valor</span><b>${PORTAL.rl.certo ? eur(r.prev) : 'Por indicar'}</b></div><div><span>Já pago</span><b>${eur(r.pago)}</b></div>${PORTAL.rl.certo ? `<div><span>Em falta</span><b>${eur(r.falta)}</b></div>` : ''}</div>
+      <section class="pags"><div class="cab"><h3>Pagamentos</h3></div><ul>${r.pag.map((p,i) => linhaPag({ ...p, i, r, so:true })).join('')}</ul></section>
+      <p class="nota">Estes valores vêm da página Pagamentos do vosso portal. Registem lá cada pagamento. Assim que o confirmarmos, aparece aqui como pago.</p>
+      <div class="bts fim"><button class="bt cheio" data-a="fechar">Feito</button><a class="bt" href="tel:912923768">912 923 768</a></div>`;
     const marcado = r.pag.reduce((a,p) => a + (p.v||0), 0), dif = r.prev - marcado;
     if (r.na) return cabFolha(esc(r.nome), esc(r.desc)) + `<p class="nota">Tiraram esta rubrica dos planos.</p><button class="bt cheio" data-a="na" data-id="${id}">Voltar a incluir</button>`;
     return cabFolha(esc(r.nome), esc(r.desc)) + propsDaRubrica(id) + `<div class="grelha">

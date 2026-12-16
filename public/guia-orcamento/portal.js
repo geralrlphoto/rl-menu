@@ -2,7 +2,7 @@
    pela rota /api/guia-orcamento, para os dois noivos verem o mesmo em qualquer aparelho.
    Lê uma vez ao abrir, só escreve quando muda e não fica a perguntar: ao voltar ao separador confirma a versão. */
 (() => {
-  const V = '41', REF = (new URLSearchParams(location.search).get('ref') || '').toUpperCase();
+  const V = '42', REF = (new URLSearchParams(location.search).get('ref') || '').toUpperCase();
   const FICH = ['dados', 'app', 'graficos', 'ementa', 'musicas', 'propostas', 'folha', 'planta', 'exportar'];
   const carregar = () => FICH.forEach(f => { const s = document.createElement('script'); s.src = `${f}.js?v=${V}`; s.async = false; document.body.append(s) });
   const recado = (t, b) => { document.querySelector('#vista').innerHTML = `<div class="solta vazio-c"><h2>${t}</h2>${b ? '<button class="bt cheio" id="de-novo">Tentar outra vez</button>' : ''}</div>`; document.querySelector('#de-novo')?.addEventListener('click', () => top.location.reload()) };
@@ -22,7 +22,7 @@
     if (comId(m) && comId(d)) { const por = (l, id) => Array.isArray(l) ? l.find(i => i.id === id) : undefined; return [...new Set([...d, ...m].map(i => i.id))].map(id => fundir(por(b, id), por(m, id), por(d, id))).filter(Boolean) }
     return m;
   };
-  const P = window.PORTAL = { ref:REF, foto:'' };
+  const P = window.PORTAL = { ref:REF, foto:'', rl:null };
   let versao = 0, base = null, inicio = null, primeiro = null, sujo = false, aEnviar = false, rel = null, falhas = 0, redesenhar = false;
   const estado = (q, t) => { const e = document.querySelector('#estado'); if (e) { e.dataset.q = q; e.textContent = t } };
   const pendente = () => { try { sujo ? localStorage.setItem(PEND, JSON.stringify({ base, estado:S })) : localStorage.removeItem(PEND) } catch {} };
@@ -30,7 +30,9 @@
   const aplicar = novo => { S = novo; if (aEscrever()) redesenhar = true; else { redesenhar = false; desenhar() } };
   addEventListener('focusout', () => setTimeout(() => { if (redesenhar && !aEscrever()) { redesenhar = false; desenhar() } }, 60));
 
-  P.inicial = () => { const s = vazio(); Object.assign(s.casal, inicio.casal); [['fv.0', inicio.foto], ['fv.1', inicio.video]].forEach(([k, v]) => { if (v) s.r[k] = { est:v, real:v, forn:'RL Photo Video', cont:'912 923 768' } }); return s };
+  P.inicial = () => { const s = vazio(); Object.assign(s.casal, inicio.casal); return s };
+  /* pagamentos à RL: vêm sempre do portal, nunca se guardam no guia */
+  const novosRL = rl => rl !== undefined && tx(rl) !== tx(P.rl) && (P.rl = rl, true);
   P.comecar = () => primeiro || P.inicial();
   P.guardar = () => { sujo = true; pendente(); estado('espera', 'A guardar'); clearTimeout(rel); rel = setTimeout(enviar, 1500) };
   /* a sessão dura 60 minutos: enquanto escrevem, renova-se no máximo de 10 em 10 */
@@ -54,12 +56,12 @@
   addEventListener('online', () => enviar()); addEventListener('pagehide', () => enviar(true));
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) return enviar(true); if (sujo || aEnviar) return;
-    try { const r = await fetch(`${URLA}?ref=${encodeURIComponent(REF)}&v=${versao}`), d = r.ok && await r.json(); if (d && d.dados && !sujo && !aEnviar) { versao = d.versao; base = d.dados; aplicar(copia(d.dados)) } } catch {}
+    try { const r = await fetch(`${URLA}?ref=${encodeURIComponent(REF)}&v=${versao}`), d = r.ok && await r.json(); if (d && novosRL(d.rl)) aplicar(S); if (d && d.dados && !sujo && !aEnviar) { versao = d.versao; base = d.dados; aplicar(copia(d.dados)) } } catch {}
   });
   fetch(`${URLA}?ref=${encodeURIComponent(REF)}`).then(async r => {
     if (r.status === 401) return recado('A sessão terminou. Entrem outra vez no portal.', 1);
     if (!r.ok) throw new Error(r.status);
-    const d = await r.json(); inicio = d.inicial; P.foto = d.foto || ''; versao = d.versao || 0; base = d.dados || null; primeiro = copia(d.dados) || null;
+    const d = await r.json(); inicio = d.inicial; P.foto = d.foto || ''; P.rl = d.rl || null; versao = d.versao || 0; base = d.dados || null; primeiro = copia(d.dados) || null;
     /* ficou alguma coisa por enviar da última vez (sem rede ou sessão terminada) */
     let p = null; try { p = JSON.parse(localStorage.getItem(PEND)) } catch {}
     const junto = p?.estado && (d.dados ? fundir(p.base, p.estado, d.dados) : p.estado);
