@@ -1,6 +1,6 @@
 'use client'
 
-/* Guia de orçamento no portal dos noivos. O guia é a aplicação em public/guia-orcamento,
+/* O nosso casamento (guia de orçamento) no portal dos noivos. O guia é a aplicação em public/guia-orcamento,
    dentro de uma moldura, para o estilo dela não se misturar com o do portal. */
 import { useEffect, useState } from 'react'
 import { PortalShell, SidebarCouple, SidebarNav, type SidebarNavItem } from '../atmosphere/PortalShell'
@@ -18,7 +18,7 @@ export default function GuiaOrcamentoPage() {
   useEffect(() => {
     const r = (new URLSearchParams(window.location.search).get('portalRef') ?? '').toUpperCase()
     setRef(r)
-    document.title = 'Guia de orçamento · RL Photo Video'
+    document.title = 'O nosso casamento · RL Photo Video'
     if (r) fetch(`/api/portais?ref=${encodeURIComponent(r)}`).then(x => x.ok ? x.json() : null).then(d => setS(d?.portal?.settings ?? {})).catch(() => setS({}))
     return carregarNavPortal(PAGE_ID, setPaginas)
   }, [])
@@ -39,8 +39,8 @@ export default function GuiaOrcamentoPage() {
         <SidebarNav items={itens} />
       </>}>
         {ref !== null && (temGuiaOrcamento(ref)
-          ? <iframe className="guia-orc" src={`/guia-orcamento/index.html?ref=${encodeURIComponent(ref)}`} title="Guia de orçamento" />
-          : <p style={{ padding: '30vh 20px 0', textAlign: 'center' }}>O guia de orçamento ainda não está disponível neste portal.</p>)}
+          ? <iframe className="guia-orc" src={`/guia-orcamento/index.html?ref=${encodeURIComponent(ref)}`} title="O nosso casamento" />
+          : <p style={{ padding: '30vh 20px 0', textAlign: 'center' }}>Esta página ainda não está disponível neste portal.</p>)}
       </PortalShell>
     </div>
   )

@@ -269,7 +269,7 @@ export function SidebarNav({
   const avisos = useAvisosRL(temaRL)
   const batizado = useBatizado()
   const vidro = useVidro()
-  // Guia de orçamento: só nos portais de lib/guiaOrcamento.ts
+  // O nosso casamento (guia de orçamento): só nos portais de lib/guiaOrcamento.ts
   const [orc, setOrc] = useState<{ href: string; ativo: boolean } | null>(null)
   useEffect(() => {
     const ref = refDoEndereco(window.location.pathname, window.location.search)
@@ -346,8 +346,19 @@ export function SidebarNav({
           </div>
         )}
         {inicio && <nav style={{ marginTop: 18 }}>{linha(inicio)}</nav>}
-        {bloco(batizado ? 'Antes do batizado' : 'Antes do casamento', items.filter(i => grupo(i.label) === 'antes'),
-          orc ? linha({ id: '__orcamento__', label: 'Orçamento', href: orc.href, active: orc.ativo, locked: !!falta }, 'Guia de orçamento') : null)}
+        {/* O nosso casamento (orçamento, convidados, tarefas e o dia): botão próprio, fora dos grupos */}
+        {orc && (
+          <nav className="rl-nosso">
+            <a href={falta ? undefined : orc.href} role={falta ? 'button' : undefined} tabIndex={0} aria-disabled={falta ? true : undefined} aria-current={orc.ativo ? 'page' : undefined}
+              className={`bt-nosso${orc.ativo ? ' on' : ''}${falta ? ' fechado' : ''}`}
+              onClick={falta ? () => setCaixa(true) : undefined} onKeyDown={falta ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCaixa(true) } } : undefined}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="14" r="5.5" /><circle cx="15" cy="14" r="5.5" /><path d="m7 5 2-2 2 2-2 2.500z" /></svg>
+              <span><b>O nosso casamento</b><small>Orçamento e convidados</small></span>
+              <svg className="ir" viewBox="0 0 24 24" aria-hidden="true">{falta ? <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></> : <path d="m9 6 6 6-6 6" />}</svg>
+            </a>
+          </nav>
+        )}
+        {bloco(batizado ? 'Antes do batizado' : 'Antes do casamento', items.filter(i => grupo(i.label) === 'antes'))}
         {bloco(batizado ? 'Depois do batizado' : 'Depois do casamento', items.filter(i => grupo(i.label) === 'depois'))}
         {/* O guia do portal só existe nos portais de casamento */}
         {bloco('Ajuda', items.filter(i => grupo(i.label) === 'ajuda'),

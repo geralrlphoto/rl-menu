@@ -2,11 +2,11 @@
    pela rota /api/guia-orcamento, para os dois noivos verem o mesmo em qualquer aparelho.
    Lê uma vez ao abrir, só escreve quando muda e não fica a perguntar: ao voltar ao separador confirma a versão. */
 (() => {
-  const V = '42', REF = (new URLSearchParams(location.search).get('ref') || '').toUpperCase();
+  const V = '43', REF = (new URLSearchParams(location.search).get('ref') || '').toUpperCase();
   const FICH = ['dados', 'app', 'graficos', 'ementa', 'musicas', 'propostas', 'folha', 'planta', 'exportar'];
   const carregar = () => FICH.forEach(f => { const s = document.createElement('script'); s.src = `${f}.js?v=${V}`; s.async = false; document.body.append(s) });
   const recado = (t, b) => { document.querySelector('#vista').innerHTML = `<div class="solta vazio-c"><h2>${t}</h2>${b ? '<button class="bt cheio" id="de-novo">Tentar outra vez</button>' : ''}</div>`; document.querySelector('#de-novo')?.addEventListener('click', () => top.location.reload()) };
-  if (!REF) return ['localhost', '127.0.0.1'].includes(location.hostname) ? carregar() : recado('Abram o guia a partir do vosso portal.');
+  if (!REF) return ['localhost', '127.0.0.1'].includes(location.hostname) ? carregar() : recado('Abram esta página a partir do vosso portal.');
 
   document.documentElement.classList.add('embutido');
   const URLA = '/api/guia-orcamento', PEND = 'rl-guia-' + REF, copia = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
@@ -67,5 +67,5 @@
     const junto = p?.estado && (d.dados ? fundir(p.base, p.estado, d.dados) : p.estado);
     if (junto && tx(junto) !== tx(d.dados)) { primeiro = junto; sujo = true; rel = setTimeout(enviar, 2500) } else try { localStorage.removeItem(PEND) } catch {}
     carregar();
-  }).catch(() => recado('Não foi possível abrir o guia.', 1));
+  }).catch(() => recado('Não foi possível abrir esta página.', 1));
 })();

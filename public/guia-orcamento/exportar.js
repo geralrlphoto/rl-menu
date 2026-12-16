@@ -54,7 +54,7 @@ async function fazerPdf() {
   d.setFillColor(13, 11, 9); d.rect(0, 0, 210, 297, 'F'); d.addImage(capa, 'JPEG', 0, 0, 210, 140.07);
   est(30, 1, [243,237,226]); const ln = d.splitTextToSize(nc, 170); d.setLineHeightFactor(1.15); d.text(ln, X.ml, 166); let yc = 166 + (ln.length - 1) * 12.2; d.setLineHeightFactor(1.4);
   est(12, 0, [216,190,147]); const ld = d.splitTextToSize(lim([c.data ? dataLonga(c.data) : 'Data por marcar', c.local].filter(Boolean).join(', ')), 170); d.text(ld, X.ml, yc + 11); yc += 11 + (ld.length - 1) * 6;
-  est(10, 0, [190,181,167]); d.text('Guia de orçamento e organização do casamento', X.ml, yc + 9);
+  est(10, 0, [190,181,167]); d.text('O nosso casamento, orçamento e organização do casamento', X.ml, yc + 9);
   if (S.demo) d.text('Exemplo, com valores inventados', X.ml, yc + 16);
   d.addImage(logo, 'PNG', X.ml, 243, 26, 31); est(9, 0, [190,181,167]); d.text(`Atualizado a ${dataLonga(hoje())}`, X.mr, 272, { align:'right' });
 
@@ -150,7 +150,7 @@ async function fazerPdf() {
 
   const n = d.getNumberOfPages();
   for (let i = 2; i <= n; i++) { d.setPage(i); est(8, 0, X.leve); d.text(d.splitTextToSize(nc, 100)[0], X.ml, 14); d.text(caps[i] || '', X.mr, 14, { align:'right' }); d.text('RL Photo Video', X.ml, 287); d.text(`${i} de ${n}`, X.mr, 287, { align:'right' }) }
-  d.setProperties({ title:`Casamento ${nc}`, author:'RL Photo Video', subject:'Guia de orçamento e organização do casamento' });
+  d.setProperties({ title:`Casamento ${nc}`, author:'RL Photo Video', subject:'O nosso casamento, orçamento e organização do casamento' });
   return { d, n, nome:`Casamento ${nc}`.replace(/[\\/:*?"<>|]/g, '').slice(0, 90).trim() + '.pdf' };
 }
 
