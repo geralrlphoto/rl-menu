@@ -520,5 +520,8 @@
 }
 /* o botão flutuante do Guia sobe para não tapar a barra de atalhos */
 @media (max-width: 980px) {
-  body:has(.portal-atmosphere.tema-rl .rl-barra) .guia-fab { bottom: 92px !important; }
+  body:has(.portal-atmosphere.tema-rl .rl-barra) .guia-fab { bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; }
+  /* "Sair": por cima da barra, à esquerda (tapava o "Mais"); com o menu aberto esconde-se para não tapar as linhas */
+  body:has(.portal-atmosphere.tema-rl .rl-barra) .nv-logout-fab { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; left: 16px !important; right: auto !important; }
+  body:has(.portal-atmosphere.tema-rl .sidebar.open) .nv-logout-fab { display: none !important; }
 }
