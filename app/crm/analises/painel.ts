@@ -409,6 +409,15 @@ function corpoTab(a) {
   if (tabAtual === 'recortes') return recortes(a.recortes)
   return `<dl class="perfil">${Object.entries(a.perfil || {}).map(([k, v]) => `<div><dt>${PERFIL[k] || k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
 }
+// quem falou mais, em % das palavras (analise_reunioes/medir_fala.py)
+function fala(t) {
+  if (!t) return ''
+  const linhas = [{ nome: 'Rui', pct: t.rui }, ...(t.pessoas?.length ? t.pessoas : [{ nome: 'Casal', pct: t.casal }])]
+  return `<div class="card fala"><h4>Quem falou mais</h4>
+    <div class="dims">${linhas.map((l, i) => `<div class="dim"><span>${esc(l.nome)}</span><div class="tr"><div class="${i ? 'cs' : ''}" style="width:${+l.pct}%"></div></div><b>${+l.pct}%</b></div>`).join('')}</div>
+    ${t.blocos?.length ? `<div class="fl-b">${t.blocos.map(b => `<div title="A partir do minuto ${+b.min}: Rui ${+b.rui}%, casal ${100 - b.rui}%"><div><i style="height:${+b.rui}%"></i></div><small>${+b.min}</small></div>`).join('')}</div><p class="fl-l">A tua parte da conversa a cada 5 minutos</p>` : ''}
+    ${t.leitura ? `<p class="fl-t">${esc(t.leitura)}</p>` : ''}</div>`
+}
 function abrir(a) {
   tabAtual = 'fracos'
   const tabs = [['fracos', 'Pontos fracos', a.pontos_fracos?.length], ['fortes', 'Pontos fortes', a.pontos_fortes?.length], ['melhorar', 'A melhorar', a.melhorar?.length], ['recortes', 'Recortes', a.recortes?.length], ['perfil', 'Perfil do casal']]
@@ -421,6 +430,7 @@ function abrir(a) {
     <div class="dr-b">
       ${a.veredicto ? `<p class="verd">${esc(a.veredicto)}</p>` : ''}
       <div class="card"><h4>Dimensões da venda</h4><div class="dims">${DIM.map(([k, l]) => { const v = a.scores?.[k]; return `<div class="dim"><span>${l}</span><div class="tr"><div class="${v < 5 ? 'lo' : ''}" style="width:${(v || 0) * 10}%"></div></div><b>${v ?? '—'}</b></div>` }).join('')}</div></div>
+      ${fala(a.tempo_fala)}
       ${a.resumo ? `<p class="res">${esc(a.resumo)}</p>` : ''}
       <div class="tabs" id="tabs">${tabs.map(([k, l, n]) => `<button data-t="${k}" class="${k === tabAtual ? 'on' : ''}">${l}${n != null ? ' · ' + n : ''}</button>`).join('')}</div>
       <div id="tabBody">${corpoTab(a)}</div>

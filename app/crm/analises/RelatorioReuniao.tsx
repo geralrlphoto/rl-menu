@@ -10,6 +10,13 @@ export type Recorte = {
   porque?: string; uso?: string; gancho?: string; autorizacao?: boolean; ficheiro?: string
 }
 export type Ponto = { titulo: string; detalhe?: string; momento?: string; categoria?: string; gravidade?: 'alta' | 'média' | 'baixa' }
+// Quem falou mais, em % das palavras (analise_reunioes/medir_fala.py)
+export type TempoFala = {
+  rui: number; casal: number
+  pessoas?: { nome: string; pct: number }[]
+  blocos?: { min: number; rui: number }[]
+  leitura?: string
+}
 export type Analise = {
   id: string
   contact_id: string
@@ -26,11 +33,12 @@ export type Analise = {
   proximos_passos: string[]
   follow_up?: string | null
   recortes?: Recorte[]
+  tempo_fala?: TempoFala | null
   created_at: string
 }
 
 export const ANALISE_COLS =
-  'id,contact_id,data_reuniao,duracao_min,nota,veredicto,resumo,perfil,scores,pontos_fortes,pontos_fracos,melhorar,proximos_passos,follow_up,recortes,created_at'
+  'id,contact_id,data_reuniao,duracao_min,nota,veredicto,resumo,perfil,scores,pontos_fortes,pontos_fracos,melhorar,proximos_passos,follow_up,recortes,tempo_fala,created_at'
 
 export const DIMENSOES: { key: string; label: string }[] = [
   { key: 'rapport', label: 'Ligação' },
@@ -91,6 +99,44 @@ function Barras({ scores }: { scores: Record<string, number> }) {
           </div>
         )
       })}
+    </div>
+  )
+}
+
+function QuemFalou({ t }: { t: TempoFala }) {
+  const linhas = [{ nome: 'Rui', pct: t.rui }, ...(t.pessoas?.length ? t.pessoas : [{ nome: 'Casal', pct: t.casal }])]
+  return (
+    <div className="border-t border-white/8 pt-4 flex flex-col gap-4">
+      <p className="text-[10px] tracking-[0.3em] uppercase text-white/35">Quem falou mais</p>
+      <div className="grid md:grid-cols-2 gap-5">
+        <div className="flex flex-col gap-2.5">
+          {linhas.map((l, i) => (
+            <div key={l.nome} className="flex items-center gap-3">
+              <span className="w-24 text-xs text-white/60 shrink-0 truncate">{l.nome}</span>
+              <div className="flex-1 h-1.5 rounded-full bg-white/8 overflow-hidden">
+                <div className="h-full rounded-full" style={{ width: `${l.pct}%`, background: i ? 'rgba(255,255,255,.45)' : '#d8be93' }} />
+              </div>
+              <span className="w-10 text-right text-xs text-white/70">{l.pct}%</span>
+            </div>
+          ))}
+        </div>
+        {!!t.blocos?.length && (
+          <div>
+            <div className="flex gap-1 h-16">
+              {t.blocos.map(b => (
+                <div key={b.min} title={`A partir do minuto ${b.min}: Rui ${b.rui}%, casal ${100 - b.rui}%`} className="flex-1 flex flex-col justify-end rounded bg-white/10 overflow-hidden">
+                  <div style={{ height: `${b.rui}%`, background: '#d8be93' }} />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-1 mt-1">
+              {t.blocos.map(b => <span key={b.min} className="flex-1 text-center text-[10px] text-white/40">{b.min}</span>)}
+            </div>
+            <p className="text-[11px] text-white/40 mt-1">A tua parte da conversa a cada 5 minutos</p>
+          </div>
+        )}
+      </div>
+      {t.leitura && <p className="text-[13px] leading-relaxed text-white/60">{t.leitura}</p>}
     </div>
   )
 }
@@ -198,6 +244,8 @@ export default function RelatorioReuniao({ a }: { a: Analise }) {
         {a.resumo && <p className="text-sm leading-relaxed text-white/60">{a.resumo}</p>}
         <Barras scores={a.scores} />
       </div>
+
+      {a.tempo_fala && <QuemFalou t={a.tempo_fala} />}
 
       <div>
         <div className="flex flex-wrap gap-1.5 mb-3">

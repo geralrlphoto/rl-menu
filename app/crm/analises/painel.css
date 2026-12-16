@@ -197,6 +197,15 @@
 .an-root .dim .tr div{height:100%;border-radius:5px;background:linear-gradient(90deg,#b8975f,#e6d3b0)}
 .an-root .dim .tr div.lo{background:linear-gradient(90deg,#a8706a,#d8a59b)}
 .an-root .dim b{width:22px;text-align:right;font-weight:500}
+.an-root .fala .dim b{width:36px}
+.an-root .fala .dim .tr div.cs{background:rgba(232,222,204,.45)}
+.an-root .fl-b{display:flex;gap:5px;margin-top:16px}
+.an-root .fl-b>div{flex:1;text-align:center}
+.an-root .fl-b>div>div{height:58px;border-radius:5px;background:rgba(255,255,255,.09);overflow:hidden;display:flex;align-items:flex-end}
+.an-root .fl-b i{display:block;width:100%;background:linear-gradient(0deg,#b8975f,#e6d3b0)}
+.an-root .fl-b small{display:block;font-size:10.5px;color:var(--tx2);margin-top:4px}
+.an-root .fl-l{font-size:11px;color:var(--tx2);margin-top:4px}
+.an-root .fl-t{font-size:12.5px;line-height:1.55;color:var(--tx2);margin-top:12px}
 .an-root .tabs{display:flex;flex-wrap:wrap;gap:7px}
 .an-root .tabs button{font-size:12px;font-weight:500;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--tx2)}
 .an-root .tabs button.on{background:#efe2c8;color:#1a140c;border-color:transparent}
