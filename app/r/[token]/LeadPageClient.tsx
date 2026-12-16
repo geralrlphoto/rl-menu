@@ -9,7 +9,6 @@ import PropostasDropdown from '@/app/_lead/PropostasDropdown'
 import PorqueReuniao from '@/app/_lead/PorqueReuniao'
 import TestemunhoDestaque from '@/app/_lead/TestemunhoDestaque'
 import RodaReels from '@/app/_lead/RodaReels'
-import SeloQualificacao from '@/app/components/SeloQualificacao'
 import { fmtOrcamento, portalFechado } from '@/lib/crm'
 import { AvisoPortalFechado, MarcarNoPortal, PedidoNoPortal, PedirFormulario } from '@/app/_lead/ReuniaoPorMarcar'
 import { NOMES_PROPOSTAS, propostaVisivel } from '@/lib/crm'
@@ -677,7 +676,6 @@ export default function LeadPageClient({ token, isAdmin }: { token: string; isAd
           <a href="/crm" className="text-[10px] tracking-widest text-white/25 hover:text-white/50 transition-colors uppercase">‹ CRM</a>
           <span className="flex items-center gap-2">
             <span className="text-[10px] tracking-widest text-white/20 uppercase">Admin · Página do Cliente</span>
-            {contact && <SeloQualificacao orcamento={contact.orcamento} dataCasamento={contact.data_casamento} />}
             {contact?.orcamento && <span className="text-[10px] text-white/40">{fmtOrcamento(contact.orcamento)}</span>}
           </span>
           <div className="flex items-center gap-2">
