@@ -3,7 +3,7 @@
 // telefone e a mensagem já escrita (o calendário mostra o botão de WhatsApp com ela).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { revalidateTag } from 'next/cache'
-import { mensagemObrigadoEscolha, nomeNoivos, NOMES_PROPOSTAS_TODAS } from '@/lib/crm'
+import { mensagemObrigadoEscolha, nomeNoivos, NOMES_PROPOSTAS_TODAS, ofertaDaProposta } from '@/lib/crm'
 
 const hojeLisboa = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())
 const horaLisboa = () => new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date())
@@ -34,6 +34,7 @@ export async function guardarPropostaAceite(sb: SupabaseClient, token: string, n
     servicos_video: p.servicos_video || [],
     valor: p.valor ?? null,
     extras: extrasAceites,
+    oferta: ofertaDaProposta(p, i), // a frase que viram no portal ('' = sem oferta)
     aceite_em: new Date().toISOString(),
   }
   await sb.from('crm_contacts').update({ page_content: pc }).eq('id', c.id)

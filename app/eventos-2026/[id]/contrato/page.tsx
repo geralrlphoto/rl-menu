@@ -199,6 +199,8 @@ function ContratoPageContent() {
   const servicosFoto: string[] = evento.servico_foto ?? []
   const servicosVideo: string[] = evento.servico_video ?? []
   const servicosExtra: string[] = evento.servico_extra ?? []
+  // Ofertas do pack. Os contratos assinados antes de 16/12/2026 não as tinham: ficam como foram assinados
+  const servicosOferta: string[] = datasAss.assinadoEm && datasAss.assinadoEm < '2026-12-16T01:40' ? [] : (evento.servico_oferta ?? [])
   // Número de fotografias editadas do pack (ex.: "ATÉ 850 FOTOGRAFIAS")
   const nFotos = (() => {
     for (const s of servicosFoto) { const m = String(s).match(/(\d[\d.]*)\s*FOTOGRAFIAS/i); if (m) return m[1] }
@@ -218,12 +220,12 @@ function ContratoPageContent() {
     v2 && /^ATÉ\s+\d[\d.]*\s+FOTOGRAFIAS$/i.test(String(s).trim()) ? `${String(s).trim()} EDITADAS, ESCOLHIDAS PELOS NOIVOS` : s
   const temFoto = servicosFoto.length > 0
   const temVideo = servicosVideo.length > 0
-  const temPreWedding = [...servicosFoto, ...servicosVideo].some(s => /PR[ÉE]-?WEDDING/i.test(String(s)))
+  const temPreWedding = [...servicosFoto, ...servicosVideo, ...servicosOferta].some(s => /PR[ÉE]-?WEDDING/i.test(String(s)))
   const temAlbum = [...servicosFoto, ...servicosExtra].some(s => /[ÁA]LBUM/i.test(String(s)))
-  const preWeddingFoto =servicosFoto.some(s => /PR[ÉE]-?WEDDING/i.test(String(s)))
+  const preWeddingFoto = [...servicosFoto, ...servicosOferta.filter(s => !/V[IÍ]DEO/i.test(s))].some(s => /PR[ÉE]-?WEDDING/i.test(String(s)))
 
   // v2: o contrato mostra só as cláusulas dos serviços contratados (regra em lib/contratoV2Filtro.ts)
-  const servicos = servicosDoEvento(servicosFoto, servicosVideo, servicosExtra, e.tipo_evento)
+  const servicos = servicosDoEvento(servicosFoto, servicosVideo, servicosExtra, e.tipo_evento, servicosOferta)
   const clausulaVisivel = (key: string) => clausulaVisivelV2(key, servicos)
   const textoVisivel = (key: string) => textoVisivelV2(textoClausula(key), servicos)
   const algoRetirado = algoRetiradoV2(servicos)
@@ -428,6 +430,16 @@ function ContratoPageContent() {
               <div className="bg-zinc-100 px-4 py-2 text-[10px] font-bold tracking-widest uppercase">Serviços Extra</div>
               <ul className="p-4 grid grid-cols-2 gap-1.5">
                 {servicosExtra.map((s: string, i: number) => (
+                  <li key={i} className="text-sm flex items-start gap-2"><span className="text-zinc-400 mt-1">•</span>{s}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {servicosOferta.length > 0 && (
+            <div className="mt-4 border border-zinc-200 rounded-lg overflow-hidden">
+              <div className="bg-zinc-100 px-4 py-2 text-[10px] font-bold tracking-widest uppercase">Oferta, sem custo</div>
+              <ul className="p-4 grid grid-cols-2 gap-1.5">
+                {servicosOferta.map((s: string, i: number) => (
                   <li key={i} className="text-sm flex items-start gap-2"><span className="text-zinc-400 mt-1">•</span>{s}</li>
                 ))}
               </ul>

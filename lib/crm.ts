@@ -475,6 +475,31 @@ export function ofertaDaProposta(p: { nome?: string; oferta?: string } | null | 
   return DETALHES_PROPOSTAS[(p?.nome || nomePropostaPadrao(i)).trim().toUpperCase()]?.oferta ?? ''
 }
 
+/* A frase da oferta em serviços, para a ficha (secção Oferta) e o contrato.
+   Se sobrar alguma coisa que não seja uma das ofertas habituais, fica a frase toda
+   (sem o "Se fecharem com a …"), para nunca se perder nada do que foi prometido. */
+const OFERTAS_CONHECIDAS: [RegExp, string][] = [
+  [/(?:o )?(?:serviço de )?drone(?:,? no valor de \d+ ?€)?/i, 'Drone'],
+  [/(?:o |a )?(?:serviço de |sessão )?pr[ée]-?wedding em v[ií]deo/i, 'Pré-Wedding em vídeo'],
+  [/(?:o |a )?(?:serviço de |sessão )?pr[ée]-?wedding(?: em fotografia)?/i, 'Pré-Wedding em fotografia'],
+  [/(?:o )?same day edit/i, 'Same Day Edit'],
+  [/entrega(?:mos)? (?:o |do )?v[ií]deo final em 60 dias/i, 'Entrega do vídeo em 60 dias'],
+]
+export function itensDaOferta(texto: string | null | undefined): string[] {
+  const frase = String(texto ?? '').trim()
+    .replace(/^se (?:fecharem|reservarem)[^,]*,\s*/i, '').replace(/[.\s]+$/, '')
+  if (!frase) return []
+  const itens: string[] = []
+  let resto = frase
+  for (const [re, nome] of OFERTAS_CONHECIDAS) {
+    if (re.test(resto)) { itens.push(nome); resto = resto.replace(re, ' ') }
+  }
+  // "na ESSENCIAL" e as palavras de ligação não contam como oferta por reconhecer
+  resto = resto.replace(/\bna (?:BASIC|ESSENCIAL|SIGNATURE|DOCUMENTAL)\b/gi, ' ').replace(/oferecemos|\be\b|[,.;\s]/gi, '')
+  if (itens.length && !resto) return itens
+  return [frase.charAt(0).toUpperCase() + frase.slice(1)]
+}
+
 export const MEET_LINK = 'https://meet.google.com/dih-etvh-xkh'
 
 /* Batizado: tipo_evento vem como texto JSON (["BATIZADO"]) ou array */

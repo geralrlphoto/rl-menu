@@ -25,15 +25,15 @@ const LINHA_SO_SE: [RegExp, (keyof ServicosContrato)[]][] = [
   [/^• folha adicional do álbum|^• revisão adicional do álbum/, ['album']],
 ]
 
-/* Serviços a partir das listas do evento (servico_foto, servico_video, servico_extra) */
-export function servicosDoEvento(foto: string[], video: string[], extra: string[], tipoEvento: string[] | null | undefined): ServicosContrato {
-  const todos = [...foto, ...video, ...extra].map(s => String(s))
+/* Serviços a partir das listas do evento (servico_foto, servico_video, servico_extra, servico_oferta) */
+export function servicosDoEvento(foto: string[], video: string[], extra: string[], tipoEvento: string[] | null | undefined, oferta: string[] = []): ServicosContrato {
+  const todos = [...foto, ...video, ...extra, ...oferta].map(s => String(s))
   const pw = (l: string[]) => l.some(s => /PR[ÉE]-?WEDDING/i.test(String(s)))
   return {
     foto: foto.length > 0,
     video: video.length > 0,
-    prewedding: pw(foto) || pw(video),
-    preweddingFoto: pw(foto),
+    prewedding: pw(foto) || pw(video) || pw(oferta),
+    preweddingFoto: pw(foto) || pw(oferta.filter(s => !/V[IÍ]DEO/i.test(s))),
     album: [...foto, ...extra].some(s => /[ÁA]LBUM/i.test(String(s))),
     drone: todos.some(s => /DRONE/i.test(s)),
     sde: todos.some(s => /\bSDE\b|SAME DAY/i.test(s)),

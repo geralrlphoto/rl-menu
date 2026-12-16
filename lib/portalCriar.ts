@@ -3,6 +3,7 @@
 // entrega automática quando os noivos submetem o formulário do contrato.
 import { createClient } from '@supabase/supabase-js'
 import { buildPortalEmailV2, primeiroNome } from '@/lib/portalEmail'
+import { itensDaOferta, ofertaDaProposta } from '@/lib/crm'
 export const RESEND_KEY = process.env.RESEND_API_KEY!
 export const ADMIN_EMAIL = 'geral.rlphoto@gmail.com'
 const BATIZADO_MASTER_TOKEN = 'batizado-maquete'
@@ -325,6 +326,7 @@ async function aplicarPropostaAoEvento(sb: ReturnType<typeof db>, ref: string, a
   await sb.from('eventos_2026').update({
     servico_foto: aceite.servicos_foto || [],
     servico_video: aceite.servicos_video || [],
+    servico_oferta: itensDaOferta(aceite.oferta),
     ...(valor > 0 ? { valor_foto: valor } : {}),
   }).eq('id', ev.id)
   return ev
@@ -346,6 +348,10 @@ export async function entregarPortalAutomatico(ref: string, contrato: any, crmTo
     const { data: c } = await sb.from('crm_contacts').select('page_content').eq('page_token', crmToken).maybeSingle()
     const pc = typeof c?.page_content === 'string' ? JSON.parse(c.page_content || '{}') : (c?.page_content || {})
     aceite = pc.propostaAceite ?? null
+    // Aceites de antes de 16/12/2026 não guardavam a oferta: vai buscar-se à proposta do CRM
+    if (aceite?.nome && typeof aceite.oferta !== 'string') {
+      aceite = { ...aceite, oferta: ofertaDaProposta(pc.propostas?.[aceite.indice] ?? aceite, aceite.indice ?? 0) }
+    }
     const total = numEur(aceite?.valor) + ((aceite?.extras || []) as { valor: string }[]).reduce((a, e) => a + numEur(e.valor), 0)
     if (total > 0) extra.valorTotal = total
   }
