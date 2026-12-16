@@ -500,6 +500,17 @@ export function itensDaOferta(texto: string | null | undefined): string[] {
   return [frase.charAt(0).toUpperCase() + frase.slice(1)]
 }
 
+/* Ofertas que ainda não fazem parte dos serviços do pack (para não aparecerem duas vezes) */
+export function ofertasPorIncluir(oferta: string | null | undefined, foto: string[], video: string[]): string[] {
+  const tem = (l: string[], re: RegExp) => l.some(s => re.test(String(s)))
+  return itensDaOferta(oferta).filter(o => !(
+    (o === 'Drone' && tem([...foto, ...video], /drone/i)) ||
+    (o === 'Pré-Wedding em vídeo' && tem(video, /pr[ée]-?wedding/i)) ||
+    (o === 'Pré-Wedding em fotografia' && tem(foto, /pr[ée]-?wedding/i)) ||
+    (o === 'Same Day Edit' && tem(video, /\bsde\b|same day/i))
+  ))
+}
+
 export const MEET_LINK = 'https://meet.google.com/dih-etvh-xkh'
 
 /* Batizado: tipo_evento vem como texto JSON (["BATIZADO"]) ou array */

@@ -3,7 +3,7 @@
 // entrega automática quando os noivos submetem o formulário do contrato.
 import { createClient } from '@supabase/supabase-js'
 import { buildPortalEmailV2, primeiroNome } from '@/lib/portalEmail'
-import { itensDaOferta, ofertaDaProposta } from '@/lib/crm'
+import { ofertasPorIncluir, ofertaDaProposta } from '@/lib/crm'
 export const RESEND_KEY = process.env.RESEND_API_KEY!
 export const ADMIN_EMAIL = 'geral.rlphoto@gmail.com'
 const BATIZADO_MASTER_TOKEN = 'batizado-maquete'
@@ -326,7 +326,7 @@ async function aplicarPropostaAoEvento(sb: ReturnType<typeof db>, ref: string, a
   await sb.from('eventos_2026').update({
     servico_foto: aceite.servicos_foto || [],
     servico_video: aceite.servicos_video || [],
-    servico_oferta: itensDaOferta(aceite.oferta),
+    servico_oferta: ofertasPorIncluir(aceite.oferta, aceite.servicos_foto || [], aceite.servicos_video || []),
     ...(valor > 0 ? { valor_foto: valor } : {}),
   }).eq('id', ev.id)
   return ev
