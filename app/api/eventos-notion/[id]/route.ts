@@ -267,6 +267,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       // mesmo em eventos sem Notion (fallback Supabase)
       servico_foto:        'servico_foto',
       servico_video:       'servico_video',
+      servico_oferta:      'servico_oferta',   // só Supabase, não existe no Notion
     }
     const evFields: Record<string, any> = {}
     // Colunas que são text (guardam JSON string)
@@ -624,6 +625,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         // Serviços contratados (para mostrar no PDF do contrato)
         servico_foto:     (orphan as any).servico_foto  ?? [],
         servico_video:    (orphan as any).servico_video ?? [],
+        servico_oferta:   (orphan as any).servico_oferta ?? [],
         notion_url:       null,
         // Órfão é só quem nunca chegou a ter página no Notion. Quando o Notion
         // está em baixo mas o evento tem notion_id, isto continua a ser o mesmo
@@ -779,6 +781,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       // Serviços: Notion primeiro (multi_select), fallback Supabase (JSONB)
       servico_foto:     (() => { const v = getProp(p, 'serviço de fotografia', 'multi_select'); return (Array.isArray(v) && v.length > 0) ? v : ((sbRow as any)?.servico_foto ?? []) })(),
       servico_video:    (() => { const v = getProp(p, 'serviço de video', 'multi_select'); return (Array.isArray(v) && v.length > 0) ? v : ((sbRow as any)?.servico_video ?? []) })(),
+      servico_oferta:   (sbRow as any)?.servico_oferta ?? [],
       nome_disco:           getProp(p, 'NOME DO DISCO', 'multi_select'),
       backup_disco:         getProp(p, 'BACKUP DISCO', 'multi_select'),
       notion_url:           page.url,

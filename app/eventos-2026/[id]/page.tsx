@@ -100,6 +100,7 @@ type Evento = {
   nif_noivo: string
   servico_foto: string[]
   servico_video: string[]
+  servico_oferta?: string[]
   nome_disco: string[]
   backup_disco: string[]
   fotos_edicao_estado: string | null
@@ -1027,6 +1028,10 @@ const ITEMS_VIDEO = [
   'VÍDEO ATÉ 25 MINUTOS','QUALIDADE FULL HD','ENTREGA POR LINK',
   'DESLOCAÇÃO','PRÉ-WEDDING','SDE','DRONE','TRASH THE DRESS','RELIVE WEDDING',
 ]
+/* O que foi oferecido com o pack (sem custo): à parte dos serviços pagos */
+const ITEMS_OFERTA = [
+  'Drone','Pré-Wedding em vídeo','Pré-Wedding em fotografia','Same Day Edit','Entrega do vídeo em 60 dias',
+]
 const ITEMS_FOTO = [
   'UM FOTÓGRAFO','DOIS FOTÓGRAFOS','REPORTAGEM TODO EVENTO',
   'ATÉ 700 FOTOGRAFIAS','ATÉ 850 FOTOGRAFIAS','ATÉ 1000 FOTOGRAFIAS',
@@ -1034,6 +1039,7 @@ const ITEMS_FOTO = [
   'ÁLBUM 25X25','ÁLBUM 30X30','SNEAK PEAK','FOTO LEMBRANÇA',
 ]
 
+const SEM_OFERTA: string[] = []
 function ServiceChecklist({ title, items, selected, field, eventId, onSaved }: {
   title: string; items: string[]; selected: string[]; field: string
   eventId: string; onSaved: (field: string, val: any) => void
@@ -4707,6 +4713,17 @@ export default function EventoPage() {
               items={ITEMS_FOTO}
               selected={e.servico_foto ?? []}
               field="servico_foto"
+              eventId={e.id}
+              onSaved={handleSaved}
+            />
+          </div>
+          {/* Ofertas do pack, sem custo */}
+          <div className="pt-4 border-t border-white/[0.05]">
+            <ServiceChecklist
+              title="Oferta"
+              items={ITEMS_OFERTA}
+              selected={e.servico_oferta ?? SEM_OFERTA}
+              field="servico_oferta"
               eventId={e.id}
               onSaved={handleSaved}
             />

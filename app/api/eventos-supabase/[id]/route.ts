@@ -169,6 +169,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       // Serviços contratados
       servico_foto:      (row as any).servico_foto  ?? [],
       servico_video:     (row as any).servico_video ?? [],
+      servico_oferta:    (row as any).servico_oferta ?? [],
       nome_disco:        parseArr(row.nome_disco),
       backup_disco:      parseArr(row.backup_disco),
       notion_url:        row.notion_id ? `https://www.notion.so/${String(row.notion_id).replace(/-/g, '')}` : null,
