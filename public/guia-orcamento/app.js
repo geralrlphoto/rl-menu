@@ -335,7 +335,7 @@ const F = {
   },
   dados(novo) {
     const c = novo ? vazio().casal : S.casal;
-    return cabFolha(novo ? 'Vamos começar pelo essencial' : 'Os vossos dados', 'O número de convidados e o total comandam quase tudo o resto.') + `<form data-f="dados" data-id="${novo ? 1 : ''}"><div class="grelha"><label class="campo"><span>O teu nome</span><input name="a" required maxlength="40" value="${esc(c.a)}"></label><label class="campo"><span>O nome da tua pessoa</span><input name="b" required maxlength="40" value="${esc(c.b)}"></label></div>
+    return cabFolha(novo ? 'Vamos começar pelo essencial' : 'Os vossos dados', 'O número de convidados e o total comandam quase tudo o resto.') + `<form data-f="dados" data-id="${novo ? 1 : ''}"><div class="grelha"><label class="campo"><span>Nome do noivo</span><input name="b" required maxlength="40" value="${esc(c.b)}"></label><label class="campo"><span>Nome da noiva</span><input name="a" required maxlength="40" value="${esc(c.a)}"></label></div>
       <div class="grelha"><label class="campo"><span>Data do casamento</span><input name="data" type="date" value="${esc(c.data)}"></label><label class="campo"><span>Local</span><input name="local" maxlength="80" value="${esc(c.local)}"></label></div>
       <div class="grelha"><label class="campo"><span>Convidados previstos</span><input name="pessoas" inputmode="numeric" value="${mostraNum(c.pessoas)}"></label><label class="campo"><span>Orçamento total</span><input name="orc" inputmode="decimal" value="${mostraNum(c.orc)}" placeholder="0 €"></label></div>
       <div class="bts fim"><button class="bt cheio">${novo ? 'Começar' : 'Guardar'}</button></div></form>${novo ? '' : `<section class="repor"><h3>Recomeçar</h3><p>${window.PORTAL ? 'Apaga o que os dois escreveram aqui.' : 'Apaga o que está escrito neste browser.'}</p><div class="bts"><button class="bt" data-a="zero">Começar do zero</button>${window.PORTAL ? '' : '<button class="bt" data-a="exemplo">Repor o exemplo</button>'}</div></section>`}`;
@@ -435,7 +435,7 @@ function desenhar() {
   const y = scrollY, rx = $('.sala')?.scrollLeft; $('#vista').className = 'v-' + nome; $('#vista').innerHTML = V[nome](sub);
   const sl = $('.sala'); if (sl) sl.scrollLeft = rx ?? (sl.scrollWidth - sl.clientWidth) / 2;
   ligarGraficos(nova);
-  document.title = sub === 'folha' ? `${S.casal.a || 'Noivos'}${S.casal.b ? ' e ' + S.casal.b : ''}, folha para a quinta` : sub === 'dj' ? `${S.casal.a || 'Noivos'}${S.casal.b ? ' e ' + S.casal.b : ''}, músicas para o DJ` : 'Guia de Orçamento · RL Photo Video';
+  document.title = sub === 'folha' ? `${S.casal.a || 'Noivos'}${S.casal.b ? ' e ' + S.casal.b : ''}, folha para a quinta` : sub === 'dj' ? `${S.casal.a || 'Noivos'}${S.casal.b ? ' e ' + S.casal.b : ''}, músicas para o DJ` : 'O nosso casamento · RL Photo Video';
   if (nova) { rota = location.hash; scrollTo(0,0) } else scrollTo(0,y);
 }
 /* o primeiro desenho é feito em planta.js, depois de tudo carregado */

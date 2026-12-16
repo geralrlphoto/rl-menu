@@ -2,7 +2,7 @@
    pela rota /api/guia-orcamento, para os dois noivos verem o mesmo em qualquer aparelho.
    Lê uma vez ao abrir, só escreve quando muda e não fica a perguntar: ao voltar ao separador confirma a versão. */
 (() => {
-  const V = '43', REF = (new URLSearchParams(location.search).get('ref') || '').toUpperCase();
+  const V = '44', REF = (new URLSearchParams(location.search).get('ref') || '').toUpperCase();
   const FICH = ['dados', 'app', 'graficos', 'ementa', 'musicas', 'propostas', 'folha', 'planta', 'exportar'];
   const carregar = () => FICH.forEach(f => { const s = document.createElement('script'); s.src = `${f}.js?v=${V}`; s.async = false; document.body.append(s) });
   const recado = (t, b) => { document.querySelector('#vista').innerHTML = `<div class="solta vazio-c"><h2>${t}</h2>${b ? '<button class="bt cheio" id="de-novo">Tentar outra vez</button>' : ''}</div>`; document.querySelector('#de-novo')?.addEventListener('click', () => top.location.reload()) };
