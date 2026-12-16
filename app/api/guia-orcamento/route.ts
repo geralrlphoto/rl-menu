@@ -3,11 +3,13 @@
 // GET ?ref=CAS_…&v=3   → { igual: true, rl } se não mudou desde a versão 3 (não lê os dados)
 // rl = valor e pagamentos à RL, sempre lidos do portal e nunca guardados no guia
 // PUT { ref, versao, dados } → grava por cima dessa versão; 409 com a atual se o outro noivo gravou entretanto
+// GET ?ref=CAS_…&acesso=1 → { ok: true }, ou 403 { falta } com o portal bloqueado (adjudicação e contrato)
 // Acesso: admin ou os noivos desse portal.
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { exigeAcessoRef } from '@/lib/api-guard'
+import { ehAdmin, exigeAcessoRef } from '@/lib/api-guard'
 import { temGuiaOrcamento } from '@/lib/guiaOrcamento'
+import { emFalta, portalBloqueado } from '@/lib/portalBloqueio'
 import { guiaPagamentosRL } from '@/lib/guiaPagamentosRL'
 
 export const dynamic = 'force-dynamic'
@@ -37,11 +39,17 @@ export async function GET(req: NextRequest) {
 
   const variantes = [...new Set([e.ref, e.ref.replace(/_(\d{2})_RL/, '_0$1_RL'), e.ref.replace(/_0(\d{2})_RL/, '_$1_RL')])]
   const [{ data: portal }, { data: ev }, { data: pags, error: erroPags }] = await Promise.all([
-    sb.from('portais').select('noiva, noivo, data, local, sNoiva:settings->>noiva, sNoivo:settings->>noivo, sData:settings->>data, sLocal:settings->>local, casal:settings->>casalFotoUrl, hero:settings->>heroImageUrl, total:settings->>valorTotal, vFoto:settings->>valorFoto, vVideo:settings->>valorVideo').ilike('referencia', e.ref).maybeSingle(),
+    sb.from('portais').select('noiva, noivo, data, local, sNoiva:settings->>noiva, sNoivo:settings->>noivo, sData:settings->>data, sLocal:settings->>local, casal:settings->>casalFotoUrl, hero:settings->>heroImageUrl, total:settings->>valorTotal, vFoto:settings->>valorFoto, vVideo:settings->>valorVideo, bloqueioAteAdjudicacao:settings->bloqueioAteAdjudicacao, contratoAssinadoEm:settings->>contratoAssinadoEm').ilike('referencia', e.ref).maybeSingle(),
     sb.from('eventos_2026').select('data_evento, valor_foto, valor_video, servico_foto, servico_video').eq('referencia', e.ref).limit(1).maybeSingle(),
     sb.from('pagamentos_noivos').select('fase_pagamento, valor_liquidado, data_pagamento').in('referencia', variantes).eq('confirmado', true).order('created_at', { ascending: true }),
   ])
   const p: any = portal ?? {}
+  if (!ehAdmin(req)) {
+    // Sem os pagamentos não se sabe se está bloqueado: pede para tentar outra vez em vez de fechar a porta
+    if (p.bloqueioAteAdjudicacao && erroPags) return erro('não foi possível ler', 500)
+    if (portalBloqueado(p, pags)) return NextResponse.json({ error: 'portal bloqueado', falta: emFalta(p, pags) }, { status: 403, ...semCache })
+  }
+  if (req.nextUrl.searchParams.get('acesso')) return NextResponse.json({ ok: true }, semCache)
   const data = String(ev?.data_evento ?? p.sData ?? p.data ?? '').slice(0, 10)
   // undefined (não vai na resposta) se a leitura falhar: o guia mantém o que já mostrava
   const rl = erroPags ? undefined : guiaPagamentosRL({

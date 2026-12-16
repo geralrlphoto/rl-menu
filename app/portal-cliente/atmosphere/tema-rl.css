@@ -525,3 +525,18 @@
   body:has(.portal-atmosphere.tema-rl .rl-barra) .nv-logout-fab { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; left: 16px !important; right: auto !important; }
   body:has(.portal-atmosphere.tema-rl .sidebar.open) .nv-logout-fab { display: none !important; }
 }
+
+/* O nosso casamento: botão próprio no menu (no portal em vidro manda o portal-vidro.css) */
+.portal-atmosphere.tema-rl .sidebar nav.rl-nosso{margin:12px 0 6px;padding:14px 0;border-block:1px solid rgba(243,237,226,.1)}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso{display:flex;align-items:center;gap:12px;min-height:56px;padding:9px 12px;border-radius:15px;border:1px solid rgba(216,190,147,.5);background:rgba(216,190,147,.1);color:#f3ede2;cursor:pointer;transition:background .2s,border-color .2s}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso:hover{background:rgba(216,190,147,.18);border-color:#d8be93}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso:focus-visible{outline:2px solid #ecdcbc;outline-offset:2px}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso svg{width:22px;height:22px;flex:none;fill:none;stroke:#d8be93;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso .ir{width:15px;height:15px;stroke-width:1.8}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso span{display:grid;flex:1;min-width:0;line-height:1.3}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso b{font-size:14px;font-weight:600}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso small{font-size:11.5px;color:rgba(243,237,226,.66)}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso.on{background:linear-gradient(160deg,#ecdcbc,#d8be93);border-color:transparent;color:#1a140c}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso.on svg{stroke:#1a140c}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso.on small{color:rgba(26,20,12,.78)}
+.portal-atmosphere.tema-rl .sidebar .bt-nosso.fechado{opacity:.45}
