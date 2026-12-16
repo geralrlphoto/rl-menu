@@ -86,6 +86,16 @@ export function blocoFicheiro(rotulo: string, titulo: string, texto: string, url
   </table>`
 }
 
+/** Capa de um vídeo do portal (public/tutoriais/<nome>.mp4 + .jpg): carregar abre o vídeo. */
+export function blocoVideo(nome: string): string {
+  const url = `${SITE}/tutoriais/${nome}`
+  return `
+  <a href="${url}.mp4" target="_blank" style="display:block;">
+    <img src="${url}.jpg" width="430" alt="Ver o vídeo" style="display:block;width:100%;height:auto;border:1px solid rgba(216,190,147,.3);border-radius:16px;color:${GOLD};font-family:${MONO};font-size:13px;">
+  </a>
+  <p style="margin:10px 0 0;text-align:center;"><a href="${url}.mp4" target="_blank" style="font-family:${MONO};font-size:11px;letter-spacing:.2em;color:${GOLD};">VER O VÍDEO &rarr;</a></p>`
+}
+
 /** Passos numerados (ex.: Ticket do Filme): feitos a dourado, o atual em contorno. */
 export function blocoPassos(rotulos: string[], atual: number): string {
   const cel = rotulos.map((r, i) => {

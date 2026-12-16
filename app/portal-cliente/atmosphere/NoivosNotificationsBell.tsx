@@ -14,7 +14,7 @@ export function NoivosNotificationsBell({
   notifs,
   refKey,
 }: {
-  notifs: Array<{ id: string; titulo: string; texto: string; ts: string }>
+  notifs: Array<{ id: string; titulo: string; texto: string; ts: string; video?: string }>
   refKey: string
 }) {
   const [open, setOpen] = useState(false)
@@ -140,7 +140,12 @@ export function NoivosNotificationsBell({
                         }}
                       >✕</button>
                     </div>
-                    <p style={{ fontSize: 12.5, lineHeight: 1.55, color: 'rgba(255,255,255,0.7)', margin: 0 }}>{n.texto}</p>
+                    <p style={{ fontSize: 12.5, lineHeight: 1.55, color: 'rgba(255,255,255,0.7)', margin: 0, whiteSpace: 'pre-line' }}>{n.texto}</p>
+                    {n.video && (
+                      <a href={`/tutoriais/${n.video}.mp4`} target="_blank" rel="noopener" style={{ display: 'block', marginTop: 12 }}>
+                        <img src={`/tutoriais/${n.video}.jpg`} alt="Ver o vídeo" style={{ display: 'block', width: '100%', borderRadius: 12, border: '1px solid rgba(201,164,92,0.35)' }} />
+                      </a>
+                    )}
                     {n.ts && <p style={{ fontSize: 10, color: 'rgba(201,164,92,0.55)', marginTop: 6, letterSpacing: '0.05em' }}>{fmtData(n.ts)}</p>}
                   </div>
                 ))}

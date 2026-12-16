@@ -15,7 +15,7 @@ function db() {
 }
 
 /**
- * POST { referencia, titulo, texto }
+ * POST { referencia, titulo, texto, video? }  (video = nome em public/tutoriais, sem extensão)
  *
  * 1) Append em portais.settings.noivos_notifications[]
  * 2) Envia email à noiva (settings.emailNoiva ou dados_contrato_cps.email_noiva)
@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
     const referencia = String(body?.referencia ?? '').trim()
     const titulo = String(body?.titulo ?? '').trim()
     const texto = String(body?.texto ?? '').trim()
+
+    const video = /^[a-z0-9-]+$/.test(String(body?.video ?? '')) ? String(body.video) : undefined
 
     if (!referencia) return NextResponse.json({ ok: false, error: 'referencia required' }, { status: 400 })
     if (!titulo || !texto) return NextResponse.json({ ok: false, error: 'titulo e texto required' }, { status: 400 })
@@ -41,7 +43,7 @@ export async function POST(req: NextRequest) {
 
     const settings = (portalRow?.settings ?? {}) as Record<string, any>
     const lista = Array.isArray(settings.noivos_notifications) ? settings.noivos_notifications : []
-    const nova = { id: `n_${Date.now()}`, titulo, texto, ts: new Date().toISOString() }
+    const nova = { id: `n_${Date.now()}`, titulo, texto, ts: new Date().toISOString(), ...(video ? { video } : {}) }
     const newSettings = { ...settings, noivos_notifications: [nova, ...lista] }
 
     if (portalRow) {
@@ -71,7 +73,7 @@ export async function POST(req: NextRequest) {
       try {
         const isBatizado = referencia.toUpperCase().startsWith('BAT')
         const portalUrl = `${SITE_URL}/${isBatizado ? 'portal-batizado' : 'portal-cliente'}/ref/${encodeURIComponent(referencia)}`
-        const html = emailNotificacaoNoivos({ titulo, texto, nomes: nomeNoivos, data: settings.data ?? null, portalUrl, batizado: isBatizado })
+        const html = emailNotificacaoNoivos({ titulo, texto, nomes: nomeNoivos, data: settings.data ?? null, portalUrl, batizado: isBatizado, video })
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },

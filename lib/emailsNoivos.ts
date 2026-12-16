@@ -1,6 +1,6 @@
 // Restantes emails aos noivos (e aos casais que ainda são leads), todos no bilhete
 // (lib/bilheteNoivos.ts). Partilhados entre as rotas de envio e a página Tickets.
-import { buildBilheteNoivos, blocoTexto, blocoDestaque, nomesBilhete } from './bilheteNoivos'
+import { buildBilheteNoivos, blocoTexto, blocoVideo, blocoDestaque, nomesBilhete } from './bilheteNoivos'
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://portal.rlphotovideo.pt').replace(/\/+$/, '')
 const ADMIN_EMAIL = 'geral.rlphoto@gmail.com'
@@ -9,12 +9,12 @@ const tipoDe = (batizado?: boolean) => (batizado ? 'batizado' : 'casamento') as 
 const nomesOu = (n?: string | null, alt = 'Para vocês') => nomesBilhete(n) || alt
 
 /** "🔔 <título>": notificação escrita na ficha do evento (notificacao-noivos). */
-export function emailNotificacaoNoivos(o: { titulo: string; texto: string; nomes?: string | null; data?: string | null; portalUrl: string; batizado?: boolean }): string {
+export function emailNotificacaoNoivos(o: { titulo: string; texto: string; nomes?: string | null; data?: string | null; portalUrl: string; batizado?: boolean; video?: string | null }): string {
   return buildBilheteNoivos({
     chave: 'notificacao',
     pill: 'Nova notificação', nomes: nomesOu(o.nomes), data: o.data, tipo: tipoDe(o.batizado),
     frase: o.titulo,
-    extra: blocoTexto('Mensagem', o.texto),
+    extra: (o.video ? blocoVideo(o.video) + ESPACO : '') + blocoTexto('Mensagem', o.texto),
     cta: { label: 'Ver no portal', url: o.portalUrl },
     nota: 'Fica também no sino do vosso portal.',
     preheader: o.titulo,
