@@ -3,8 +3,8 @@
 /* "O Nosso Filme" versão cinema (protótipo filme-cinema/, aprovado a 17/12/2026): foto em
    ecrã inteiro com os nomes; passar por um cartão mostra a foto desse filme, clicar escolhe-o
    e o botão dourado toca-o (sem escolha, toca todos seguidos). Em todos os portais desde 17/12/2026:
-   os de FILMES_CINEMA têm fotos próprias tiradas dos vídeos; os outros usam a foto de início do casal
-   nos cartões e o ecrã principal não muda. Dados e regras iguais ao FilmeRoda. */
+   os de FILMES_CINEMA têm fotos próprias tiradas dos vídeos; os outros usam a imagem de cada vídeo
+   entregue no Vimeo e, nos que faltam, a foto de início (o ecrã principal não muda com esses). Dados e regras iguais ao FilmeRoda. */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
@@ -43,8 +43,10 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   const cfg = { cenas: proprio?.cenas ?? {}, alt: proprio?.alt ?? (nomes.length ? `${nomes.join(' e ')} no dia do casamento` : 'Os noivos') }
   // Foto de cada filme: a própria (cartão e versão grande); sem fotos próprias, o cartão leva a foto
   // de início (as capas do portal são o ícone genérico) e o ecrã principal fica sempre com ela
-  const fotoDe = (f: { cena: { foto: string } }, grande: boolean) =>
-    proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : hero
+  // Vídeos já entregues (sem fotos próprias): imagem e duração do próprio vídeo no Vimeo
+  const [doVimeo, setDoVimeo] = useState<Record<string, { img: string; seg?: number }>>({})
+  const fotoDe = (f: { cena: { foto: string }; v: VideoRL }, grande: boolean) =>
+    proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : (f.v.url && doVimeo[f.v.url]?.img) || hero
   const hoje = useMemo(hojeLx, [])
   // Estreia marcada: o filme principal fica escondido até à hora
   const emEstreia = Boolean(estreia && Date.parse(estreia) > Date.now())
@@ -52,12 +54,28 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   const filmes = useMemo(() => todos
     .map(v => {
       const tipo = tipoDe(v)
-      return { v: emEstreia && tipo === 'filme' ? { ...v, url: null } : v, tipo, nome: nomeDe(v.titulo), cena: cfg.cenas[tipo] ?? { foto: 'filme', m: 50 } }
+      const vv = emEstreia && tipo === 'filme' ? { ...v, url: null } : v
+      const seg = vv.url ? doVimeo[vv.url]?.seg : undefined
+      return { v: vv, tipo, nome: nomeDe(v.titulo), cena: cfg.cenas[tipo] ?? { foto: 'filme', m: 50, seg } }
     })
     .sort((a, b) => ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo)),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [chave, emEstreia, cfg])
+  [chave, emEstreia, proprio, doVimeo])
   const N = filmes.length
+  useEffect(() => {
+    if (proprio) return
+    let vivo = true
+    const urls = [...new Set(filmes.map(f => f.v.url).filter((u): u is string => !!u && /vimeo\.com/.test(u)))]
+    urls.forEach(u => {
+      fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(u)}&width=1920`).then(r => r.ok ? r.json() : null).then(d => {
+        if (!vivo || !d?.thumbnail_url) return
+        const img = String(d.thumbnail_url).replace(/-d_\d+(x\d+)?/, '-d_1920')
+        setDoVimeo(o => ({ ...o, [u]: { img, seg: Number(d.duration) || undefined } }))
+      }).catch(() => {})
+    })
+    return () => { vivo = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, proprio])
 
   const casamento = isoOk(dataCasamento) ? dataCasamento!.slice(0, 10) : null
   const dias = prazoVideoDias(proposta)
@@ -84,7 +102,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   useEffect(() => {
     const ims = fotos.current
     if (cena < 0) { ims.forEach(im => im?.classList.remove('on')); return }
-    const im = ims[cena]; if (!im) return
+    const im = ims[cena]; if (!im) { ims.forEach(o => o?.classList.remove('on')); return }
     let vivo = true, t = 0
     if (!im.src) im.src = im.dataset.src!
     im.decode().catch(() => {}).then(() => {
@@ -187,7 +205,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={hero} alt={cfg.alt} fetchPriority="high" />
           <div className="cenas" aria-hidden>
-            {proprio && filmes.map((f, i) => (
+            {filmes.map((f, i) => (proprio || (f.v.url && doVimeo[f.v.url])) && (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={f.tipo + i} ref={el => { fotos.current[i] = el }} data-src={fotoDe(f, true)} alt="" data-espera={f.v.url ? undefined : ''}
                 style={{ '--z': f.cena.zoom ?? 1, '--m': `${f.cena.m}%` } as CSSProperties} />
