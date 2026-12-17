@@ -17,6 +17,7 @@ import { useState } from 'react'
  * Mobile (<=980px): o header colapsa numa barra única com logo, sino e o
  * botão "☰ Menu" encostado à direita — o botão Sair ficava por cima do menu.
  * Aí passa para o canto inferior direito, respeitando a safe-area do iOS.
+ * Nos portais com o tema RL o botão não aparece no telemóvel: o Sair está no menu.
  */
 const FAB_CSS = `
 .nv-logout-fab { position: fixed; top: 16px; right: 16px; z-index: 60; }
@@ -28,6 +29,18 @@ const FAB_CSS = `
   }
 }
 `
+
+/** Termina a sessão dos noivos e leva-os ao login (usado aqui e no menu do portal). */
+export async function terminarSessaoNoivos(referencia: string, tipo?: 'casamento' | 'batizado') {
+  await fetch('/api/noivos-auth', { method: 'DELETE', credentials: 'include' }).catch(() => {})
+  try {
+    sessionStorage.removeItem('nv_active')
+    sessionStorage.removeItem(`portalAuth_${referencia}`)
+  } catch {}
+  // Detecção automática se não vier explícito: olha para a URL actual.
+  const isBat = tipo === 'batizado' || window.location.pathname.startsWith('/portal-batizado')
+  window.location.href = isBat ? '/login-batizado' : '/login-noivos'
+}
 
 export function NoivosLogoutButton({
   referencia,
@@ -49,15 +62,7 @@ export function NoivosLogoutButton({
     if (signingOut) return
     setSigningOut(true)
     try {
-      await fetch('/api/noivos-auth', { method: 'DELETE', credentials: 'include' }).catch(() => {})
-      try {
-        sessionStorage.removeItem('nv_active')
-        sessionStorage.removeItem(`portalAuth_${referencia}`)
-      } catch {}
-      // Detecção automática se não vier explícito: olha para a URL actual.
-      const isBat = tipo === 'batizado'
-        || (typeof window !== 'undefined' && window.location.pathname.startsWith('/portal-batizado'))
-      window.location.href = isBat ? '/login-batizado' : '/login-noivos'
+      await terminarSessaoNoivos(referencia, tipo)
     } catch {
       setSigningOut(false)
     }

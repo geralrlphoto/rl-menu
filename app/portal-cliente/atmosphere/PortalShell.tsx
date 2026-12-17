@@ -26,6 +26,7 @@ import './portal-vidro.css'
 import { refDoEndereco, temTemaRLnoEndereco, ehBatizado } from '@/lib/portalTema'
 import { temGuiaOrcamento } from '@/lib/guiaOrcamento'
 import GuiaPortal from '../guia/GuiaPortal'
+import { terminarSessaoNoivos } from '@/app/components/NoivosLogoutButton'
 
 // As fontes tem de ser injectadas em runtime: o Turbopack remove os
 // `@import url(...)` dos ficheiros .css no build de producao, por isso o
@@ -264,6 +265,13 @@ export function SidebarNav({
   const avisos = useAvisosRL(temaRL)
   const batizado = useBatizado()
   const vidro = useVidro()
+  // Sair (só no telemóvel): para os noivos, não para quem entrou como admin
+  const [refSair, setRefSair] = useState('')
+  const [aSair, setASair] = useState(false)
+  useEffect(() => {
+    const ref = refDoEndereco(window.location.pathname, window.location.search)
+    try { if (ref && sessionStorage.getItem(`portalAdmin_${ref}`) !== 'true' && new URLSearchParams(window.location.search).get('admin') !== '1') setRefSair(ref) } catch {}
+  }, [])
   // O nosso casamento (guia de orçamento): só nos portais de lib/guiaOrcamento.ts
   const [orc, setOrc] = useState<{ href: string; ativo: boolean } | null>(null)
   useEffect(() => {
@@ -367,6 +375,16 @@ export function SidebarNav({
             <span style={{ display: 'block', marginTop: 8, fontSize: 15, fontWeight: 600, color: '#fff' }}>{prox.titulo}</span>
             {prox.quando && <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: 'rgba(255,255,255,.5)' }}>{prox.quando}</span>}
           </a>
+        )}
+
+        {/* Sair: última linha do menu no telemóvel (no computador há o botão no canto) */}
+        {refSair && (
+          <nav className="rl-sair">
+            <button type="button" className="nv" disabled={aSair} onClick={() => { setASair(true); terminarSessaoNoivos(refSair, batizado ? 'batizado' : 'casamento') }}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></svg>
+              <span>{aSair ? 'A sair…' : 'Sair'}</span>
+            </button>
+          </nav>
         )}
       </>
     )

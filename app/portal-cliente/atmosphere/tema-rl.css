@@ -509,11 +509,12 @@
   /* no telemóvel o próximo passo só aparece com o menu aberto */
   .portal-atmosphere.tema-rl .sidebar:not(.open) .rl-proximo { display: none !important; }
 }
-/* "Sair" à esquerda, para não ficar por baixo do Guia; com o menu aberto esconde-se */
+/* "Sair": no telemóvel é a última linha do menu; no computador é o botão no canto */
+.portal-atmosphere.tema-rl .sidebar nav.rl-sair { display: none; }
 @media (max-width: 980px) {
-  body:has(.portal-atmosphere.tema-rl) .nv-logout-fab { left: 16px !important; right: auto !important; }
-  body:has(.portal-atmosphere.tema-rl .sidebar.open) .guia-fab,
-  body:has(.portal-atmosphere.tema-rl .sidebar.open) .nv-logout-fab { display: none !important; }
+  body:has(.portal-atmosphere.tema-rl) .nv-logout-fab { display: none !important; }
+  body:has(.portal-atmosphere.tema-rl .sidebar.open) .guia-fab { display: none !important; }
+  .portal-atmosphere.tema-rl .sidebar.open nav.rl-sair { display: flex; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(243,237,226,.1); }
 }
 
 /* O nosso casamento: botão próprio no menu (no portal em vidro manda o portal-vidro.css) */
