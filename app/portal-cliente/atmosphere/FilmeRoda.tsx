@@ -69,7 +69,7 @@ function Conta({ ate, atraso = 400 }: { ate: number; atraso?: number }) {
   return <>{n}</>
 }
 
-export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataCasamento, proposta, paginaConvidados, estreia, referencia, downloadUrl, exemplo }: {
+export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataCasamento, proposta, paginaConvidados, estreia, referencia, exemplo }: {
   title: string
   heroUrl?: string | null
   backHref: string
@@ -80,8 +80,6 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
   paginaConvidados?: string | null
   estreia?: string | null
   referencia?: string | null
-  /** Pasta de download (portal_settings.downloadUrl / galerias_url); sem ela usa o link do vídeo */
-  downloadUrl?: string | null
   /** Mostrar sempre os vídeos de exemplo (portal de teste), sem o aviso */
   exemplo?: boolean
 }) {
@@ -343,7 +341,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
         <button className="fr-btn peq" onClick={() => ver(v)}><span>▶</span><span>Ver</span></button>
         {expirou
           ? <button className="fr-btn vidro peq" disabled><span>Pedir novo link</span></button>
-          : <a className="fr-btn vidro peq" href={downloadUrl || v.url!} target="_blank" rel="noopener noreferrer"><span>↓</span><span>Descarregar</span></a>}
+          : <a className="fr-btn vidro peq" href={v.url!} target="_blank" rel="noopener noreferrer"><span>↓</span><span>Descarregar</span></a>}
         <button className="fr-btn vidro peq" onClick={() => partilhar(v)}><span>{copiado ? 'Copiado ✓' : 'Partilhar'}</span><span>↗</span></button>
         {referencia && (teste
           ? <button className="fr-btn peq feito" onClick={() => setTAberto(v)}><span>★ {teste.nota}/5</span><span>Testemunho</span></button>

@@ -662,7 +662,8 @@ export function FilmeAcoes({ settings }: { settings?: any }) {
     { n: '01', titulo: 'Descarregar', etiqueta: 'Abrir pasta',
       texto: 'Abram cada vídeo, façam o download e guardem no vosso computador.',
       nota: 'Disponível 30 dias',
-      href: settings?.downloadUrl || settings?.galerias_url || undefined },
+      // O proprio filme, nunca a galeria das fotos (que expira); antes da estreia fica inerte
+      href: (settings?.wedding_film_estreia && Date.parse(settings.wedding_film_estreia) > Date.now()) ? undefined : (settings?.wedding_film_url || undefined) },
     { n: '02', titulo: 'Partilhar', etiqueta: 'Copiar link', copiar: true,
       texto: 'Enviem este link a quem quiserem. A página é privada, só acede quem o tiver.' },
     { n: '03', titulo: 'Deixar testemunho', etiqueta: 'Escrever',
@@ -2629,7 +2630,6 @@ function PortalSubPageContent() {
             paginaConvidados={portalRowId ? `https://portal.rlphotovideo.pt/convidados/${portalRowId}/filme` : null}
             estreia={portalSettingsObj?.wedding_film_estreia ?? null}
             referencia={portalSettingsObj?.referencia ?? refParam ?? portalRef ?? null}
-            downloadUrl={portalSettingsObj?.downloadUrl || portalSettingsObj?.galerias_url || null}
             exemplo={FILME_EXEMPLO_REFS.includes(_refFilme)}
           />
         </PortalShell>
