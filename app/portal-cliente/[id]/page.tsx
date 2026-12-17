@@ -17,6 +17,7 @@ import { PagamentosRL } from '../atmosphere/PagamentosRL'
 import { FilmeRL, type VideoRL } from '../atmosphere/FilmeRL'
 import { linkDescarregar } from '@/lib/linkDescarregar'
 import { FilmeRoda } from '../atmosphere/FilmeRoda'
+import { FilmeCinema, FILMES_CINEMA } from '../atmosphere/FilmeCinema'
 import { BriefingTopoRL } from '../atmosphere/BriefingTopoRL'
 import { SatisfacaoRL } from '../atmosphere/SatisfacaoRL'
 import { CronogramaRL, type EtapaRL } from '../atmosphere/CronogramaRL'
@@ -2617,6 +2618,20 @@ function PortalSubPageContent() {
     const _intro = blocks.filter((b, k) => (_primeiroCard === -1 || k < _primeiroCard) && b.type === 'paragraph' && plainText(b.paragraph?.rich_text ?? []).trim())
     // Versão nova em roda: em teste só nestes portais
     const _refFilme = String(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '').toUpperCase()
+    // Versão cinema (foto em ecrã inteiro): só nos portais com fotos próprias em FILMES_CINEMA
+    if (FILMES_CINEMA[_refFilme]) {
+      return (
+        <FilmeCinema
+          referencia={_refFilme}
+          backHref={_atmBackHref}
+          videos={_videos}
+          dataCasamento={String(eventoData?.data_evento ?? portalSettingsObj?.data ?? '').slice(0, 10) || null}
+          proposta={eventoData?.proposta ?? propostaData?.nome ?? null}
+          paginaConvidados={portalRowId ? `https://portal.rlphotovideo.pt/convidados/${portalRowId}/filme` : null}
+          estreia={portalSettingsObj?.wedding_film_estreia ?? null}
+        />
+      )
+    }
     if (FILME_RODA_TODOS || FILME_RODA_REFS.includes(_refFilme)) {
       return (
         <PortalShell sidebar={_atmSidebar} headerRight={<NoivosNotificationsBell notifs={portalSettingsObj?.noivos_notifications ?? []} refKey={portalRef || refParam || 'portal'} />}>

@@ -12,16 +12,16 @@ import { embedDe } from '@/lib/videoEmbed'
 import { useBatizado } from './PortalShell'
 import type { VideoRL } from './FilmeRL'
 
-const DIAS_DOWNLOAD = 30
+export const DIAS_DOWNLOAD = 30
 const PASSO = 22
 
-const hojeLx = () => new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date()) + 'T12:00:00Z')
-const dia = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00Z')
-function somaUteis(iso: string, n: number) { const d = dia(iso); let k = 0; while (k < n) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) k++ } return d }
-function uteisEntre(a: Date, b: Date) { const d = new Date(a); let k = 0; while (d < b) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) k++ } return k }
-const dataPt = (d: Date, ano = true) => d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', ...(ano ? { year: 'numeric' } : {}), timeZone: 'UTC' })
-const isoOk = (s?: string | null) => /^\d{4}-\d{2}-\d{2}/.test(String(s ?? ''))
-const quandoEstreia = (iso: string) => {
+export const hojeLx = () => new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date()) + 'T12:00:00Z')
+export const dia = (iso: string) => new Date(iso.slice(0, 10) + 'T12:00:00Z')
+export function somaUteis(iso: string, n: number) { const d = dia(iso); let k = 0; while (k < n) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) k++ } return d }
+export function uteisEntre(a: Date, b: Date) { const d = new Date(a); let k = 0; while (d < b) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) k++ } return k }
+export const dataPt = (d: Date, ano = true) => d.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', ...(ano ? { year: 'numeric' } : {}), timeZone: 'UTC' })
+export const isoOk = (s?: string | null) => /^\d{4}-\d{2}-\d{2}/.test(String(s ?? ''))
+export const quandoEstreia = (iso: string) => {
   const d = new Date(iso)
   const s = d.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Lisbon' })
   const h = d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }).replace(':', 'h')
@@ -29,7 +29,7 @@ const quandoEstreia = (iso: string) => {
 }
 
 /** Títulos do Notion vêm em maiúsculas: mostrar "Wedding Film", "Pré-Wedding", "Teaser/Trailer" */
-const nomeDe = (t: string) => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s/-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase()) : t
+export const nomeDe = (t: string) => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s/-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase()) : t
 
 /* Pré-visualização (?demo=1 no endereço): vídeos de exemplo do Vimeo, só neste ecrã.
    Datas de entrega escolhidas para mostrar os estados do download. */
@@ -48,8 +48,8 @@ function comDemo(vs: VideoRL[]): VideoRL[] {
   })
 }
 
-type Tipo = 'sde' | 'pre' | 'teaser' | 'filme' | 'outro'
-const tipoDe = (v: VideoRL): Tipo => {
+export type Tipo = 'sde' | 'pre' | 'teaser' | 'filme' | 'outro'
+export const tipoDe = (v: VideoRL): Tipo => {
   const u = v.titulo.toUpperCase()
   if (v.principal || u.includes('WEDDING FILM')) return 'filme'
   if (u.includes('SAME DAY')) return 'sde'
@@ -389,7 +389,7 @@ function download(v: VideoRL, hoje: Date): { txt: string; cor: string } {
 }
 
 const FRASES = ['', 'Obrigado pela sinceridade', 'Vamos tentar fazer melhor', 'Obrigado!', 'Que bom!', 'Ficamos mesmo felizes!']
-function Testemunho({ v, referencia, antes, onGravado, onFechar }: { v: VideoRL; referencia: string; antes: { nota: number; comentario: string } | null; onGravado: (t: { nota: number; comentario: string }) => void; onFechar: () => void }) {
+export function Testemunho({ v, referencia, antes, onGravado, onFechar }: { v: VideoRL; referencia: string; antes: { nota: number; comentario: string } | null; onGravado: (t: { nota: number; comentario: string }) => void; onFechar: () => void }) {
   const [nota, setNota] = useState(antes?.nota ?? 0)
   const [sobre, setSobre] = useState(0)
   const [texto, setTexto] = useState(antes?.comentario ?? '')
