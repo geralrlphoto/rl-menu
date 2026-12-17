@@ -7,27 +7,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
+import { FILMES_CINEMA } from '@/lib/filmeCinema'
 import { linkDescarregar } from '@/lib/linkDescarregar'
 import { embedDe } from '@/lib/videoEmbed'
 import type { VideoRL } from './FilmeRL'
 import { CSS_RODA, DIAS_DOWNLOAD, Testemunho, dataPt, dia, hojeLx, isoOk, nomeDe, quandoEstreia, somaUteis, tipoDe, uteisEntre, type Tipo } from './FilmeRoda'
-
-/** Por tipo de vídeo: nome da foto (<foto>.webp no cartão, <foto>-g.webp em grande), zoom no
- *  computador, enquadramento horizontal no telemóvel (%) e duração em segundos. */
-type Cena = { foto: string; zoom?: number; m: number; seg?: number }
-type Config = { nomes: [string, string]; pasta: string; alt: string; cenas: Partial<Record<Tipo, Cena>> }
-
-export const FILMES_CINEMA: Record<string, Config> = {
-  CAS_015_26_RL: {
-    nomes: ['Ana', 'David'], pasta: '/filme-cinema/cas-015-26-7c1e94', alt: 'A Ana e o David debaixo do véu, ao pôr do sol',
-    cenas: {
-      filme: { foto: 'filme', zoom: 1.28, m: 53, seg: 2102 },
-      sde: { foto: 'sde', zoom: 1.14, m: 62, seg: 489 },
-      pre: { foto: 'pre', m: 70 },
-      teaser: { foto: 'teaser', m: 65 },
-    },
-  },
-}
 
 const ORDEM: Tipo[] = ['filme', 'sde', 'pre', 'teaser', 'outro']
 const tempo = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
