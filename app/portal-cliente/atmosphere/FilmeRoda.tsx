@@ -613,7 +613,7 @@ export const CSS_RODA = `
 
 /* enquanto há uma janela aberta, a página não mexe e a barra/Guia saem da frente */
 body.fr-modal { overflow: hidden; }
-body.fr-modal .rl-barra, body.fr-modal .guia-fab { opacity: 0; pointer-events: none; }
+body.fr-modal .guia-fab { opacity: 0; pointer-events: none; }
 
 /* coluna estreita (tablet/telemóvel): medido pela largura da página, não do ecrã */
 @container frc (max-width: 900px) {

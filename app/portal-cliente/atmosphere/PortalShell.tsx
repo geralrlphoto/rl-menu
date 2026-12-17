@@ -145,12 +145,6 @@ export function PortalShell({
     let t = window.setTimeout(procurar, 50)
     return () => window.clearTimeout(t)
   }, [vidro])
-  // Botão "Mais" da barra de atalhos do telemóvel (tema RL) abre o menu completo
-  useEffect(() => {
-    const abrir = () => { setMenuOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-    window.addEventListener('rl-abrir-menu', abrir)
-    return () => window.removeEventListener('rl-abrir-menu', abrir)
-  }, [])
 
   return (
     <div className={`portal-atmosphere${temaRL ? ' tema-rl' : ''}${vidro ? ' vidro' : ''}`}>
@@ -169,9 +163,10 @@ export function PortalShell({
             <button
               className="menu-toggle"
               onClick={() => setMenuOpen(o => !o)}
-              aria-label="Abrir menu"
+              aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+              aria-expanded={menuOpen}
             >
-              ☰ Menu
+              {menuOpen ? '✕ Fechar' : '☰ Menu'}
             </button>
           </div>
           {sidebar}
@@ -336,7 +331,6 @@ export function SidebarNav({
     ) : null
     const prox = avisos?.proximo
     const proxHref = prox ? (prox.chave === 'INICIO' ? casa : items.find(i => !i.locked && i.label.toUpperCase().includes(prox.chave))?.href) : undefined
-    const atalho = (re: RegExp) => items.find(i => re.test(i.label.toUpperCase()))
 
     return (
       <>
@@ -374,23 +368,6 @@ export function SidebarNav({
             {prox.quando && <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: 'rgba(255,255,255,.5)' }}>{prox.quando}</span>}
           </a>
         )}
-
-        {/* Telemóvel: barra fixa com 4 atalhos e "Mais" para o menu completo */}
-        <div className="rl-barra">
-          {[[/IN[ÍI]CIO/, 'Início'], [/PAGAMENT/, 'Pagamentos'], [/FOTOGRAF/, 'Fotos'], [/FILME/, 'Filme']].map(([re, rot]) => {
-            const it = atalho(re as RegExp)
-            if (!it) return null
-            const a = avisoDe(it.label)
-            const conteudo = <>{getNavIconFor(it.label, 20, vidro)}<span>{rot as string}</span>{a && !it.locked && <i className={`ponto ${a.tom}`} />}</>
-            return it.locked || !it.href
-              ? <button key={it.id} type="button" className="b" onClick={() => it.locked ? setCaixa(true) : it.onClick?.()} style={{ opacity: it.locked ? .4 : 1 }}>{conteudo}</button>
-              : <a key={it.id} className={`b${it.active ? ' on' : ''}`} href={it.href}>{conteudo}</a>
-          })}
-          <button type="button" className="b" onClick={() => window.dispatchEvent(new Event('rl-abrir-menu'))}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-            <span>Mais</span>
-          </button>
-        </div>
       </>
     )
   }
