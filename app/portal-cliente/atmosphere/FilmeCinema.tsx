@@ -46,7 +46,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   // Vídeos já entregues (sem fotos próprias): imagem e duração do próprio vídeo no Vimeo
   const [doVimeo, setDoVimeo] = useState<Record<string, { img: string; seg?: number }>>({})
   const fotoDe = (f: { cena: { foto: string }; v: VideoRL }, grande: boolean) =>
-    proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : (f.v.url && doVimeo[f.v.url]?.img) || hero
+    proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : (f.v.url && doVimeo[f.v.url]?.img) || fundo
   const hoje = useMemo(hojeLx, [])
   // Estreia marcada: o filme principal fica escondido até à hora
   const emEstreia = Boolean(estreia && Date.parse(estreia) > Date.now())
@@ -62,6 +62,10 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [chave, emEstreia, proprio, doVimeo])
   const N = filmes.length
+  // Fundo: sem fotos próprias, a imagem de um vídeo já entregue (de preferência o Wedding Film),
+  // porque muitas fotos de início são a do modelo do portal e não a dos noivos
+  const fundo = proprio ? hero : ([...filmes].sort((a, b) => Number(b.tipo === 'filme') - Number(a.tipo === 'filme'))
+    .map(f => f.v.url && doVimeo[f.v.url]?.img).find(Boolean) || hero)
   useEffect(() => {
     if (proprio) return
     let vivo = true
@@ -203,7 +207,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
       <section className="abertura">
         <div className="fundo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={hero} alt={cfg.alt} fetchPriority="high" />
+          <img src={fundo} alt={cfg.alt} fetchPriority="high" />
           <div className="cenas" aria-hidden>
             {filmes.map((f, i) => (proprio || (f.v.url && doVimeo[f.v.url])) && (
               // eslint-disable-next-line @next/next/no-img-element
