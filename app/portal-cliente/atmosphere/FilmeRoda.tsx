@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
+import { linkDescarregar } from '@/lib/linkDescarregar'
 import { embedDe } from '@/lib/videoEmbed'
 import { useBatizado } from './PortalShell'
 import type { VideoRL } from './FilmeRL'
@@ -341,7 +342,7 @@ export function FilmeRoda({ title, heroUrl, backHref, videos: videosTodos, dataC
         <button className="fr-btn peq" onClick={() => ver(v)}><span>▶</span><span>Ver</span></button>
         {expirou
           ? <button className="fr-btn vidro peq" disabled><span>Pedir novo link</span></button>
-          : <a className="fr-btn vidro peq" href={v.url!} target="_blank" rel="noopener noreferrer"><span>↓</span><span>Descarregar</span></a>}
+          : <a className="fr-btn vidro peq" href={linkDescarregar(v.url!, referencia)} target="_blank" rel="noopener noreferrer"><span>↓</span><span>Descarregar</span></a>}
         <button className="fr-btn vidro peq" onClick={() => partilhar(v)}><span>{copiado ? 'Copiado ✓' : 'Partilhar'}</span><span>↗</span></button>
         {referencia && (teste
           ? <button className="fr-btn peq feito" onClick={() => setTAberto(v)}><span>★ {teste.nota}/5</span><span>Testemunho</span></button>

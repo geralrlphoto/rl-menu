@@ -15,6 +15,7 @@ import '../atmosphere/atmosphere.css'
 import { PortalShell, SidebarCouple, SidebarNav, SidebarMiniCountdown, CaixaBloqueio, useTemaRL, type SidebarNavItem } from '../atmosphere/PortalShell'
 import { PagamentosRL } from '../atmosphere/PagamentosRL'
 import { FilmeRL, type VideoRL } from '../atmosphere/FilmeRL'
+import { linkDescarregar } from '@/lib/linkDescarregar'
 import { FilmeRoda } from '../atmosphere/FilmeRoda'
 import { BriefingTopoRL } from '../atmosphere/BriefingTopoRL'
 import { SatisfacaoRL } from '../atmosphere/SatisfacaoRL'
@@ -663,7 +664,7 @@ export function FilmeAcoes({ settings }: { settings?: any }) {
       texto: 'Abram cada vídeo, façam o download e guardem no vosso computador.',
       nota: 'Disponível 30 dias',
       // O proprio filme, nunca a galeria das fotos (que expira); antes da estreia fica inerte
-      href: (settings?.wedding_film_estreia && Date.parse(settings.wedding_film_estreia) > Date.now()) ? undefined : (settings?.wedding_film_url || undefined) },
+      href: (settings?.wedding_film_estreia && Date.parse(settings.wedding_film_estreia) > Date.now()) ? undefined : (settings?.wedding_film_url ? linkDescarregar(String(settings.wedding_film_url), settings?.referencia) : undefined) },
     { n: '02', titulo: 'Partilhar', etiqueta: 'Copiar link', copiar: true,
       texto: 'Enviem este link a quem quiserem. A página é privada, só acede quem o tiver.' },
     { n: '03', titulo: 'Deixar testemunho', etiqueta: 'Escrever',
