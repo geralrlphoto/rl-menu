@@ -59,6 +59,13 @@ export async function GET(req: NextRequest) {
       const porEstrear = String(s.wedding_film_url ?? '').includes(id) && Date.parse(String(s.wedding_film_estreia ?? '')) > Date.now()
       const f = noPortal && !porEstrear ? await ficheiroDe(id) : null
       // &info=1: só diz o que seria descarregado, sem começar o download
+      if (q.get('info') === 'vimeo' && noPortal) {
+        // diagnóstico: o que o Vimeo responde, sem os links dos ficheiros
+        const v = await fetch(`https://api.vimeo.com/videos/${id}?fields=name,status,privacy.download,privacy.view,download,files,user.account`, { headers: cabecalhos(chave() ?? ''), cache: 'no-store' })
+        const d = await v.json().catch(() => ({}))
+        const resumo = (l: unknown) => Array.isArray(l) ? (l as Ficheiro[]).map(x => ({ qualidade: x.quality, altura: x.height, bytes: x.size, link: !!x.link })) : (l === undefined ? 'ausente' : l)
+        return NextResponse.json({ http: v.status, erro: d.error ?? null, codigo: d.error_code ?? null, estado: d.status, privacidade: d.privacy, conta: d.user?.account, download: resumo(d.download), files: resumo(d.files) })
+      }
       if (q.get('info')) return NextResponse.json({ direto: !!f, noPortal, porEstrear, qualidade: f?.quality, tipo: f?.type, altura: f?.height, bytes: f?.size })
       destino = f?.link ?? pagina
     }
