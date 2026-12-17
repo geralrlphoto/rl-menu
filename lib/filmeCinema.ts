@@ -1,6 +1,7 @@
 import type { Tipo } from '@/app/portal-cliente/atmosphere/FilmeRoda'
 
-// Portais com O Nosso Filme em versão cinema (FilmeCinema.tsx). Também decide o tutorial mostrado no Guia.
+// Portais com fotos próprias (tiradas dos vídeos) na versão cinema de O Nosso Filme (FilmeCinema.tsx).
+// Desde 17/12/2026 a versão cinema está em todos os portais; os que não estão aqui usam as capas e a foto de início.
 /** Por tipo de vídeo: nome da foto (<foto>.webp no cartão, <foto>-g.webp em grande), zoom no
  *  computador, enquadramento horizontal no telemóvel (%) e duração em segundos. */
 type Cena = { foto: string; zoom?: number; m: number; seg?: number }

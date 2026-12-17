@@ -687,6 +687,8 @@ const PORTAL_PAGE_ID = '311220116d8a80d29468e817ae7bb79f'
 
 // O Nosso Filme em roda (FilmeRoda): ligado em todos os portais do tema RL desde 2026-12-08
 const FILME_RODA_TODOS = true
+// O Nosso Filme em versão cinema (FilmeCinema): ligado em todos os portais do tema RL desde 2026-12-17
+const FILME_CINEMA_TODOS = true
 const FILME_RODA_REFS = ['CAS_148_26_RL']
 // Portais de teste que mostram sempre os vídeos de exemplo (do CAS_064_27_RL)
 const FILME_EXEMPLO_REFS = ['CAS_148_26_RL']
@@ -2619,8 +2621,8 @@ function PortalSubPageContent() {
     const _intro = blocks.filter((b, k) => (_primeiroCard === -1 || k < _primeiroCard) && b.type === 'paragraph' && plainText(b.paragraph?.rich_text ?? []).trim())
     // Versão nova em roda: em teste só nestes portais
     const _refFilme = String(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '').toUpperCase()
-    // Versão cinema (foto em ecrã inteiro): só nos portais com fotos próprias em FILMES_CINEMA
-    if (FILMES_CINEMA[_refFilme]) {
+    // Versão cinema (foto em ecrã inteiro): em todos os portais desde 17/12/2026 (fotos próprias só nos de FILMES_CINEMA)
+    if (FILME_CINEMA_TODOS || FILMES_CINEMA[_refFilme]) {
       return (
         <FilmeCinema
           referencia={_refFilme}
@@ -2630,6 +2632,9 @@ function PortalSubPageContent() {
           proposta={eventoData?.proposta ?? propostaData?.nome ?? null}
           paginaConvidados={portalRowId ? `https://portal.rlphotovideo.pt/convidados/${portalRowId}/filme` : null}
           estreia={portalSettingsObj?.wedding_film_estreia ?? null}
+          noiva={portalSettingsObj?.noiva ?? null}
+          noivo={portalSettingsObj?.noivo ?? null}
+          fotoInicio={portalHeroImageUrl || _atmEffectiveHeader || null}
         />
       )
     }

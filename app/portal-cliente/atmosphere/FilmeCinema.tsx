@@ -2,8 +2,9 @@
 
 /* "O Nosso Filme" versão cinema (protótipo filme-cinema/, aprovado a 17/12/2026): foto em
    ecrã inteiro com os nomes; passar por um cartão mostra a foto desse filme, clicar escolhe-o
-   e o botão dourado toca-o (sem escolha, toca todos seguidos). Só nos portais em FILMES_CINEMA,
-   porque cada casal precisa de fotos próprias sem texto. Dados e regras iguais ao FilmeRoda. */
+   e o botão dourado toca-o (sem escolha, toca todos seguidos). Em todos os portais desde 17/12/2026:
+   os de FILMES_CINEMA têm fotos próprias tiradas dos vídeos; os outros usam a capa de cada vídeo
+   no portal e, onde falte, a foto de início do casal. Dados e regras iguais ao FilmeRoda. */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
@@ -21,8 +22,14 @@ type ComVimeo = { Vimeo?: { Player: new (el: HTMLIFrameElement) => LeitorVimeo }
 const Traco = ({ d }: { d: string }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
 const ESTRELA = 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.600 9.700l5.800-.8z'
 
-export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento, proposta, paginaConvidados, estreia }: {
+const primeiro = (s?: string | null) => { const w = String(s ?? '').trim().split(/\s+/)[0] ?? ''; return w ? w.charAt(0).toLocaleUpperCase('pt-PT') + w.slice(1).toLocaleLowerCase('pt-PT') : '' }
+
+export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento, proposta, paginaConvidados, estreia, noiva, noivo, fotoInicio }: {
   referencia: string
+  /** Para os portais sem fotos próprias (fora de FILMES_CINEMA) */
+  noiva?: string | null
+  noivo?: string | null
+  fotoInicio?: string | null
   backHref: string
   videos: VideoRL[]
   dataCasamento?: string | null
@@ -30,7 +37,13 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   paginaConvidados?: string | null
   estreia?: string | null
 }) {
-  const cfg = FILMES_CINEMA[referencia]
+  const proprio = FILMES_CINEMA[referencia] as (typeof FILMES_CINEMA)[string] | undefined
+  const nomes = proprio?.nomes ?? [primeiro(noiva), primeiro(noivo)].filter(Boolean)
+  const hero = proprio ? `${proprio.pasta}/hero.webp` : (fotoInicio || '/portal-defaults/hero-default.webp')
+  const cfg = { cenas: proprio?.cenas ?? {}, alt: proprio?.alt ?? (nomes.length ? `${nomes.join(' e ')} no dia do casamento` : 'Os noivos') }
+  // Foto de cada filme: a própria (cartão e versão grande) ou a capa do vídeo no portal, ou a de início
+  const fotoDe = (f: { cena: { foto: string }; v: VideoRL }, grande: boolean) =>
+    proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : (f.v.capa || hero)
   const hoje = useMemo(hojeLx, [])
   // Estreia marcada: o filme principal fica escondido até à hora
   const emEstreia = Boolean(estreia && Date.parse(estreia) > Date.now())
@@ -171,11 +184,11 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
       <section className="abertura">
         <div className="fundo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${cfg.pasta}/hero.webp`} alt={cfg.alt} fetchPriority="high" />
+          <img src={hero} alt={cfg.alt} fetchPriority="high" />
           <div className="cenas" aria-hidden>
             {filmes.map((f, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={f.tipo + i} ref={el => { fotos.current[i] = el }} data-src={`${cfg.pasta}/${f.cena.foto}-g.webp`} alt="" data-espera={f.v.url ? undefined : ''}
+              <img key={f.tipo + i} ref={el => { fotos.current[i] = el }} data-src={fotoDe(f, true)} alt="" data-espera={f.v.url ? undefined : ''}
                 style={{ '--z': f.cena.zoom ?? 1, '--m': `${f.cena.m}%` } as CSSProperties} />
             ))}
           </div>
@@ -185,7 +198,9 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
           <span className="chip">{entregue ? `${principal!.nome} entregue` : `${prontos} de ${N} ${N === 1 ? 'vídeo pronto' : 'vídeos prontos'}`}</span>
         </div>
         <div className="nomes">
-          <h1 aria-label={cfg.nomes.join(' e ')}><span><b>{cfg.nomes[0]}</b></span><i /><span><b>{cfg.nomes[1]}</b></span></h1>
+          {nomes.length === 2
+            ? <h1 aria-label={nomes.join(' e ')}><span><b>{nomes[0]}</b></span><i /><span><b>{nomes[1]}</b></span></h1>
+            : <h1><span><b>{nomes[0] || 'O nosso filme'}</b></span></h1>}
           <p className="data">{legenda}</p>
           {comVideo.length > 0 && (
             <button type="button" className="tudo" onClick={() => tocar(escolhido ? [fixo] : comVideo)}>
@@ -202,7 +217,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
               onFocus={e => { if (e.currentTarget.matches(':focus-visible')) espreitar(i) }}
               onClick={e => { if (e.detail < 2) fixar(i === fixo ? -1 : i) }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${cfg.pasta}/${f.cena.foto}.webp`} alt="" />
+              <img src={fotoDe(f, false)} alt="" />
               <div><strong>{f.nome}</strong><em>{f.v.url
                 ? <>Disponível{f.cena.seg && <u>{tempo(f.cena.seg)}</u>}</>
                 : <><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>A aguardar</>}</em></div>

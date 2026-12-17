@@ -13,8 +13,6 @@ import './guia.css'
 import './guia-vidro.css'
 import { PRAZO_VIDEO_DIAS } from '@/lib/crm'
 import { useVidro } from '../atmosphere/PortalShell'
-import { FILMES_CINEMA } from '@/lib/filmeCinema'
-import { refDoEndereco } from '@/lib/portalTema'
 
 // Prazos do Wedding Film por pacote (dias úteis), da mesma fonte que o contrato
 const PV_S = PRAZO_VIDEO_DIAS.SIGNATURE, PV_E = PRAZO_VIDEO_DIAS.ESSENCIAL, PV_B = PRAZO_VIDEO_DIAS.BASIC
@@ -915,15 +913,14 @@ const VIDRO_DUR: Record<string, string> = {
   'primeiro-acesso': '1:07',
 }
 
-// Portais com O Nosso Filme em versão cinema: tutorial próprio em vez de "Os vossos vídeos"
+// O Nosso Filme em versão cinema: tutorial próprio em vez de "Os vossos vídeos"
 const VIDEO_CINEMA = { id: 'filme-cinema', titulo: 'O vosso filme', texto: 'Escolher, ver, descarregar e partilhar os vossos vídeos.', dur: '1:07' }
 
 // Roda de vídeos em círculo (3D): rodar para a esquerda/direita, o da frente toca
 function VideoRoda({ onClose }: { onClose: () => void }) {
   const vidro = useVidro()
-  // A roda só abre com um clique, por isso o endereço já existe aqui
-  const cinema = Boolean(FILMES_CINEMA[refDoEndereco(window.location.pathname, window.location.search).toUpperCase()])
-  const VIDEOS = VIDEOS_BASE.map(x => cinema && x.id === 'videos-filme' ? VIDEO_CINEMA : x).map(x => vidro && VIDRO_DUR[x.id] ? { ...x, dur: VIDRO_DUR[x.id], src: `/tutoriais/vidro/${x.id}.mp4` } : { ...x, src: `/tutoriais/${x.id}.mp4` })
+  // O Nosso Filme está em versão cinema em todos os portais desde 17/12/2026: tutorial novo para todos
+  const VIDEOS = VIDEOS_BASE.map(x => x.id === 'videos-filme' ? VIDEO_CINEMA : x).map(x => vidro && VIDRO_DUR[x.id] ? { ...x, dur: VIDRO_DUR[x.id], src: `/tutoriais/vidro/${x.id}.mp4` } : { ...x, src: `/tutoriais/${x.id}.mp4` })
   const N = VIDEOS.length
   const [rot, setRot] = useState(0)
   const [w, setW] = useState(460)
