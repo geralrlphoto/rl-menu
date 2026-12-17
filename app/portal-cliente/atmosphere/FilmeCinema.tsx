@@ -3,8 +3,8 @@
 /* "O Nosso Filme" versão cinema (protótipo filme-cinema/, aprovado a 17/12/2026): foto em
    ecrã inteiro com os nomes; passar por um cartão mostra a foto desse filme, clicar escolhe-o
    e o botão dourado toca-o (sem escolha, toca todos seguidos). Em todos os portais desde 17/12/2026:
-   os de FILMES_CINEMA têm fotos próprias tiradas dos vídeos; os outros usam a capa de cada vídeo
-   no portal e, onde falte, a foto de início do casal. Dados e regras iguais ao FilmeRoda. */
+   os de FILMES_CINEMA têm fotos próprias tiradas dos vídeos; os outros usam a foto de início do casal
+   nos cartões e o ecrã principal não muda. Dados e regras iguais ao FilmeRoda. */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
@@ -41,9 +41,10 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   const nomes = proprio?.nomes ?? [primeiro(noiva), primeiro(noivo)].filter(Boolean)
   const hero = proprio ? `${proprio.pasta}/hero.webp` : (fotoInicio || '/portal-defaults/hero-default.webp')
   const cfg = { cenas: proprio?.cenas ?? {}, alt: proprio?.alt ?? (nomes.length ? `${nomes.join(' e ')} no dia do casamento` : 'Os noivos') }
-  // Foto de cada filme: a própria (cartão e versão grande) ou a capa do vídeo no portal, ou a de início
-  const fotoDe = (f: { cena: { foto: string }; v: VideoRL }, grande: boolean) =>
-    proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : (f.v.capa || hero)
+  // Foto de cada filme: a própria (cartão e versão grande); sem fotos próprias, o cartão leva a foto
+  // de início (as capas do portal são o ícone genérico) e o ecrã principal fica sempre com ela
+  const fotoDe = (f: { cena: { foto: string } }, grande: boolean) =>
+    proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : hero
   const hoje = useMemo(hojeLx, [])
   // Estreia marcada: o filme principal fica escondido até à hora
   const emEstreia = Boolean(estreia && Date.parse(estreia) > Date.now())
@@ -186,7 +187,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={hero} alt={cfg.alt} fetchPriority="high" />
           <div className="cenas" aria-hidden>
-            {filmes.map((f, i) => (
+            {proprio && filmes.map((f, i) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={f.tipo + i} ref={el => { fotos.current[i] = el }} data-src={fotoDe(f, true)} alt="" data-espera={f.v.url ? undefined : ''}
                 style={{ '--z': f.cena.zoom ?? 1, '--m': `${f.cena.m}%` } as CSSProperties} />
