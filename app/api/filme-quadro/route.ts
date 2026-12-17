@@ -1,18 +1,20 @@
 // Imagem limpa (sem o texto da capa) de um filme do portal, para O Nosso Filme em versão cinema.
-// Tira-se uma vez por vídeo no browser dos noivos e fica guardada em
-// portal-images/filme-quadros/<REF>/<id do Vimeo>.jpg; depois o portal lê-a diretamente.
+// A capa do Vimeo costuma ter os nomes escritos e a conta não dá os ficheiros pela API, por isso
+// usa-se uma imagem do vídeo gerada pelo Vimeo: uma automática que já exista ou, se não houver,
+// uma criada a 30% do vídeo SEM ficar ativa (a capa não muda). Fica guardada uma vez em
+// portal-images/filme-quadros/<REF>/<id do Vimeo>.jpg e depois o portal lê-a diretamente.
 //
-// GET  ?ref=CAS_xxx&v=<id>&h=<código>  → o ficheiro do vídeo (por esta rota, para o browser poder
-//      tirar a imagem), com pedidos por partes. Só com sessão deste casamento e vídeo no portal.
-// POST ?ref=CAS_xxx&v=<id>  (corpo: JPEG) → guarda a imagem.
+// GET ?ref=CAS_xxx&v=<id> → { img } (só com sessão deste casamento e vídeo no portal)
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { exigeAcessoRef } from '@/lib/api-guard'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
-type Ficheiro = { quality?: string; height?: number; link?: string }
+type Tam = { width: number; link: string }
+type Pic = { uri: string; active: boolean; type?: string; sizes?: Tam[] }
 const chave = () => process.env.VIMEO_TOKEN?.trim().replace(/^["']|["']$/g, '').replace(/^bearer\s+/i, '')
 const sb = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 const valido = (ref: string, id: string) => /^[A-Z]{3}_[0-9A-Z_]{3,30}$/i.test(ref) && /^\d{6,12}$/.test(id)
@@ -24,48 +26,42 @@ async function noPortal(ref: string, id: string) {
   return !porEstrear && new RegExp(`vimeo\\.com/(?:video/)?${id}(?!\\d)`).test(JSON.stringify(s))
 }
 
-// Link do ficheiro mais perto de 1080p (guardado uns minutos: o browser pede o vídeo por partes)
-const links = new Map<string, { link: string; ate: number }>()
-async function linkDe(id: string): Promise<string | null> {
-  const c = links.get(id); if (c && c.ate > Date.now()) return c.link
-  const token = chave(); if (!token) return null
-  const r = await fetch(`https://api.vimeo.com/videos/${id}?fields=download`, {
-    headers: { Authorization: `bearer ${token}`, Accept: 'application/vnd.vimeo.*+json;version=3.4' }, cache: 'no-store', signal: AbortSignal.timeout(8000),
-  })
-  if (!r.ok) return null
-  const { download } = (await r.json()) as { download?: Ficheiro[] | null }
-  const lista = (download ?? []).filter(f => f.link && f.quality !== 'source' && f.height)
-  const f = lista.sort((a, b) => Math.abs((a.height ?? 0) - 1080) - Math.abs((b.height ?? 0) - 1080))[0]
-  if (!f?.link) return null
-  links.set(id, { link: f.link, ate: Date.now() + 20 * 60e3 })
-  return f.link
-}
+const maior = (p?: Pic) => p?.sizes?.slice().sort((a, b) => b.width - a.width)[0]?.link
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams
-  const ref = q.get('ref') ?? '', id = q.get('v') ?? ''
+  const ref = (q.get('ref') ?? '').toUpperCase(), id = q.get('v') ?? ''
   if (!valido(ref, id)) return NextResponse.json({ error: 'Vídeo inválido.' }, { status: 400 })
   const negado = await exigeAcessoRef(req, ref, { equipa: true }); if (negado) return negado
   if (!(await noPortal(ref, id))) return NextResponse.json({ error: 'Vídeo não está no portal.' }, { status: 404 })
-  const link = await linkDe(id)
-  if (!link) return NextResponse.json({ error: 'Sem ficheiro.' }, { status: 404 })
-  const range = req.headers.get('range')
-  const up = await fetch(link, { headers: range ? { Range: range } : {}, cache: 'no-store' })
-  if (!up.ok && up.status !== 206) return NextResponse.json({ error: 'Vimeo' }, { status: 502 })
-  const h = new Headers({ 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store' })
-  for (const k of ['content-length', 'content-range']) { const v = up.headers.get(k); if (v) h.set(k, v) }
-  return new NextResponse(up.body, { status: up.status, headers: h })
-}
+  const token = chave(); if (!token) return NextResponse.json({ error: 'Sem chave do Vimeo.' }, { status: 500 })
+  const H = { Authorization: `bearer ${token}`, Accept: 'application/vnd.vimeo.*+json;version=3.4', 'Content-Type': 'application/json' }
 
-export async function POST(req: NextRequest) {
-  const q = req.nextUrl.searchParams
-  const ref = q.get('ref') ?? '', id = q.get('v') ?? ''
-  if (!valido(ref, id)) return NextResponse.json({ error: 'Vídeo inválido.' }, { status: 400 })
-  const negado = await exigeAcessoRef(req, ref, { equipa: true }); if (negado) return negado
-  const corpo = Buffer.from(await req.arrayBuffer())
-  if (corpo.length < 5_000 || corpo.length > 3_000_000 || corpo[0] !== 0xff || corpo[1] !== 0xd8) return NextResponse.json({ error: 'Imagem inválida.' }, { status: 400 })
-  if (!(await noPortal(ref, id))) return NextResponse.json({ error: 'Vídeo não está no portal.' }, { status: 404 })
-  const { error } = await sb().storage.from('portal-images').upload(`filme-quadros/${ref.toUpperCase()}/${id}.jpg`, corpo, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' })
+  const r = await fetch(`https://api.vimeo.com/videos/${id}?fields=duration,pictures.uri`, { headers: H, cache: 'no-store' })
+  if (!r.ok) return NextResponse.json({ error: `Vimeo ${r.status}` }, { status: 502 })
+  const v = await r.json() as { duration?: number }
+  const l = await fetch(`https://api.vimeo.com/videos/${id}/pictures?per_page=50`, { headers: H, cache: 'no-store' })
+  const lista = l.ok ? ((await l.json()) as { data?: Pic[] }).data ?? [] : []
+  // uma imagem automática (do próprio vídeo) que não seja a capa ativa
+  let link = maior(lista.find(p => !p.active && p.type === 'default'))
+  if (!link) {
+    const tempo = Math.max(1, Math.round((v.duration ?? 60) * 0.3))
+    const c = await fetch(`https://api.vimeo.com/videos/${id}/pictures`, { method: 'POST', headers: H, body: JSON.stringify({ time: tempo, active: false }) })
+    if (!c.ok) return NextResponse.json({ error: `Vimeo (criar imagem) ${c.status}`, detalhe: (await c.text()).slice(0, 300) }, { status: 502 })
+    const nova = await c.json() as Pic
+    link = maior(nova)
+    // o Vimeo pode demorar uns segundos a gerar a imagem
+    for (let i = 0; !link && i < 6; i++) {
+      await new Promise(ok => setTimeout(ok, 2500))
+      const g = await fetch(`https://api.vimeo.com${nova.uri}`, { headers: H, cache: 'no-store' })
+      if (g.ok) link = maior(await g.json() as Pic)
+    }
+  }
+  if (!link) return NextResponse.json({ error: 'Sem imagem.' }, { status: 404 })
+  const img = await fetch(link.replace(/-d_\d+(x\d+)?/, '-d_1920'), { cache: 'no-store' })
+  if (!img.ok) return NextResponse.json({ error: 'Imagem do Vimeo indisponível.' }, { status: 502 })
+  const caminho = `filme-quadros/${ref}/${id}.jpg`
+  const { error } = await sb().storage.from('portal-images').upload(caminho, Buffer.from(await img.arrayBuffer()), { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ img: sb().storage.from('portal-images').getPublicUrl(caminho).data.publicUrl })
 }
