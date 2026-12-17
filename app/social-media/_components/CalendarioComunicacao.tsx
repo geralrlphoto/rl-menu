@@ -230,6 +230,61 @@ function ParaAprovar({ itens, hoje, abrir, marcados }: { itens: Item[]; hoje: st
   )
 }
 
+// Caixa «Para reutilizar»: stories já feitas que não foram aprovadas ou cujo dia passou sem saírem.
+// Escolher um dia novo volta a pô-las no calendário (tabela social_datas).
+function ParaReutilizar({ itens, hoje, abrir, marcados, mudarDia, marcar }: { itens: Item[]; hoje: string; abrir: (it: Item) => void; marcados: Record<string, 'agendado' | 'publicado'>
+  mudarDia: (id: string, data: string) => Promise<boolean>; marcar: (id: string, e: 'agendado' | 'publicado' | null) => Promise<void> }) {
+  const [dias, setDias] = useState<Record<string, string>>({})
+  const [aGuardar, setAGuardar] = useState('')
+  const [msg, setMsg] = useState('')
+  const naoAprovada = (i: Item) => i.decisao === 'recusado' && !i.alteracoesFeitas
+  const lista = itens.filter(i => i.tipo === 'story' && i.imagens.length > 0 && faseDe(i, marcados[i.id]) === 'agendar' && (i.data < hoje || naoAprovada(i)))
+    .sort((a, b) => b.data.localeCompare(a.data))
+  if (!lista.length && !msg) return null
+  const dm = (d: string) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`
+  const reutilizar = async (it: Item) => {
+    const d = dias[it.id]
+    if (!d || d < hoje) { setMsg('Escolhe um dia a partir de hoje.'); return }
+    setAGuardar(it.id); setMsg('')
+    setMsg(await mudarDia(it.id, d) ? `«${it.titulo}» passou para ${dm(d)}.` : 'Não consegui guardar o dia novo. Tenta outra vez.')
+    setAGuardar('')
+  }
+  return (
+    <div className="cv-panel sm-bloco">
+      <h3 className="sm-h3">Para reutilizar <span>{lista.length}</span></h3>
+      <p className="sm-sub">Stories já feitas que não saíram. Escolhe um dia novo e voltam ao calendário.</p>
+      {msg && <p role="status" className="mt-2 text-[13px] text-[#d8be93]">{msg}</p>}
+      <div className="mt-4 grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {lista.map(it => {
+          const f = it.imagens[0]; const vid = /\.(mp4|mov|webm)$/i.test(f)
+          return (
+            <div key={it.id} className="flex flex-col rounded-[18px] border border-white/[0.07] bg-white/[0.035] overflow-hidden">
+              <button type="button" onClick={() => abrir(it)} className="text-left">
+                <div className="relative aspect-[4/5] bg-black overflow-hidden">
+                  {vid ? <video src={`${f}#t=8`} preload="metadata" muted playsInline className="w-full h-full object-cover" />
+                    : <img src={f} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                  {vid && <span className="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">Vídeo</span>}
+                </div>
+                <div className="px-2.5 pt-2.5">
+                  <p className="text-[12px]" style={{ color: corMarca(contaDoItem(it)) }}>{CONTA[contaDoItem(it)]}</p>
+                  <p className="mt-0.5 text-[12.5px] leading-snug text-white/85 line-clamp-2">{it.titulo}</p>
+                  <p className="mt-1 text-[12px] text-white/50">{naoAprovada(it) ? 'Não aprovada' : `Era para ${dm(it.data)}${it.decisao === 'aprovado' ? ', aprovada' : ''}`}</p>
+                </div>
+              </button>
+              <div className="mt-auto flex flex-col gap-2 p-2.5">
+                <input type="date" min={hoje} value={dias[it.id] ?? ''} onChange={e => setDias(x => ({ ...x, [it.id]: e.target.value }))} aria-label={`Dia novo para ${it.titulo}`}
+                  className="w-full min-w-0 rounded-lg border border-white/15 bg-white/[0.04] px-2 py-1.5 text-[12.5px] text-white [color-scheme:dark]" />
+                <button type="button" disabled={!dias[it.id] || aGuardar === it.id} onClick={() => reutilizar(it)} className="rounded-full bg-[#d8be93] px-3 py-1.5 text-[12.5px] font-semibold text-[#17130e] disabled:opacity-35">{aGuardar === it.id ? 'A guardar…' : 'Reutilizar'}</button>
+                <button type="button" onClick={() => marcar(it.id, 'publicado')} className="text-[12px] text-white/50 underline underline-offset-4 hover:text-white">Já publiquei</button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function Painel({ itens, hoje, filtro, setFiltro, abrir, marcados }: { itens: Item[]; hoje: string; filtro: Fase | null; setFiltro: (f: Fase | null) => void; abrir: (it: Item) => void; marcados: Record<string, 'agendado' | 'publicado'> }) {
   const por = (f: Fase) => itens.filter(i => faseDe(i, marcados[i.id]) === f).sort((a, b) => a.data.localeCompare(b.data))
   const total = itens.length || 1
@@ -748,9 +803,15 @@ function Detalhe({ it, fechar, marcado, marcar }: { it: Item; fechar: () => void
   )
 }
 
-export default function CalendarioComunicacao({ extras = [], aprovacoes = [], estados = {}, videos = {} }: { extras?: Extra[]; aprovacoes?: Aprovacao[]; estados?: Record<string, 'agendado' | 'publicado'>; videos?: Record<string, string> }) {
+export default function CalendarioComunicacao({ extras = [], aprovacoes = [], estados = {}, videos = {}, datas = {} }: { extras?: Extra[]; aprovacoes?: Aprovacao[]; estados?: Record<string, 'agendado' | 'publicado'>; videos?: Record<string, string>; datas?: Record<string, string> }) {
   const [marcados, setMarcados] = useState(estados)
   const [filtro, setFiltro] = useState<Fase | null>(null)
+  const [novasDatas, setNovasDatas] = useState(datas)
+  const mudarDia = async (id: string, data: string) => {
+    const r = await fetch('/api/social-datas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: id, data }) }).then(r => r.json()).catch(() => null)
+    if (r?.ok) setNovasDatas(m => ({ ...m, [id]: data }))
+    return !!r?.ok
+  }
   const marcar = async (id: string, e: 'agendado' | 'publicado' | null) => {
     const r = await fetch('/api/social-estado', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: id, estado: e }) }).catch(() => null)
     if (!r?.ok) return
@@ -765,7 +826,8 @@ export default function CalendarioComunicacao({ extras = [], aprovacoes = [], es
   useEffect(() => { const d = new Date(); setHoje(iso(d)); setAno(d.getFullYear()); setMes(d.getMonth()) }, [])
 
   const fixos = useMemo(() => [
-    ...itensFixos().map(it => {
+    ...itensFixos().map(orig => {
+      const it: Item = novasDatas[orig.id] ? { ...orig, data: novasDatas[orig.id] } : orig
       const ap = aprovacoes.find(x => x.item_id === it.id)
       const v = videos[it.id]
       const it2: Item = v ? { ...it, imagens: [v, ...it.imagens], comVideo: true } : it
@@ -784,7 +846,7 @@ export default function CalendarioComunicacao({ extras = [], aprovacoes = [], es
 ${e.href}`
         : 'Story na conta da RL com o autocolante de LINK para o artigo do blog. Faço-a eu quando publicar o artigo no site (a imagem e o link aparecem aqui).',
     })),
-  ], [extras, aprovacoes, videos])
+  ], [extras, aprovacoes, videos, novasDatas])
   const semData = extras.filter(e => !e.data)
   const porDia = useMemo(() => {
     const m = new Map<string, Item[]>()
@@ -818,6 +880,8 @@ ${e.href}`
   return (
     <section className="sm-cal">
       {hoje && <ParaAprovar itens={[...fixos]} hoje={hoje} abrir={setAberto} marcados={marcados} />}
+
+      {hoje && <ParaReutilizar itens={fixos} hoje={hoje} abrir={setAberto} marcados={marcados} mudarDia={mudarDia} marcar={marcar} />}
 
       {hoje && <Painel itens={doMesItens} hoje={hoje} filtro={filtro} setFiltro={setFiltro} abrir={setAberto} marcados={marcados} />}
 

@@ -69,11 +69,19 @@ async function estados(): Promise<Record<string, 'agendado' | 'publicado'>> {
   return Object.fromEntries((data ?? []).map((r: { item_id: string; estado: 'agendado' | 'publicado' }) => [r.item_id, r.estado]))
 }
 
+// Stories reutilizadas: dia novo escolhido pelo Rui (substitui a data original)
+async function datas(): Promise<Record<string, string>> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return {}
+  const { data } = await createClient(url, key).from('social_datas').select('item_id, data')
+  return Object.fromEntries((data ?? []).map((r: { item_id: string; data: string }) => [r.item_id, r.data]))
+}
+
 /* /social-media (Departamento de Comunicação) em vidro: cartões com foto como os do Menu Geral
    e, por baixo, o que há para aprovar e o calendário. */
 
 export default async function SocialMediaPage() {
-  const [ex, ap, es, vi] = await Promise.all([extras(), aprovacoes(), estados(), videos()])
+  const [ex, ap, es, vi, da] = await Promise.all([extras(), aprovacoes(), estados(), videos(), datas()])
   return (
     <main className="crm-v ft fn sm">
       <div className="fn-fundo" aria-hidden><span style={{ backgroundImage: 'url(/boas-vindas-camera.webp)' }} /></div>
@@ -107,7 +115,7 @@ export default async function SocialMediaPage() {
           ))}
         </nav>
 
-        <CalendarioComunicacao extras={ex} aprovacoes={ap} estados={es} videos={vi} />
+        <CalendarioComunicacao extras={ex} aprovacoes={ap} estados={es} videos={vi} datas={da} />
       </div>
     </main>
   )
