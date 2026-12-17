@@ -17,7 +17,7 @@ type Ficheiro = { quality?: string; type?: string; height?: number; size?: numbe
 const chave = () => process.env.VIMEO_TOKEN?.trim().replace(/^["']|["']$/g, '').replace(/^bearer\s+/i, '')
 const cabecalhos = (token: string) => ({ Authorization: `bearer ${token}`, Accept: 'application/vnd.vimeo.*+json;version=3.4' })
 
-async function linkDoFicheiro(id: string): Promise<string | null> {
+async function ficheiroDe(id: string): Promise<Ficheiro | null> {
   const token = chave()
   if (!token) return null
   const r = await fetch(`https://api.vimeo.com/videos/${id}?fields=download`, {
@@ -29,7 +29,7 @@ async function linkDoFicheiro(id: string): Promise<string | null> {
   // O original; se não existir, a maior versão
   const melhor = lista.find(f => f.quality === 'source') ?? lista.sort((a, b) => (b.height ?? 0) - (a.height ?? 0) || (b.size ?? 0) - (a.size ?? 0))[0]
   if (!melhor) console.error('[filme-descarregar] o Vimeo não devolveu ficheiros (falta o âmbito video_files ou o plano não permite)')
-  return melhor?.link ?? null
+  return melhor ?? null
 }
 
 export async function GET(req: NextRequest) {
@@ -57,7 +57,10 @@ export async function GET(req: NextRequest) {
       const s = (p?.settings ?? {}) as Record<string, unknown>
       const noPortal = new RegExp(`vimeo\\.com/(?:video/)?${id}(?!\\d)`).test(JSON.stringify(s))
       const porEstrear = String(s.wedding_film_url ?? '').includes(id) && Date.parse(String(s.wedding_film_estreia ?? '')) > Date.now()
-      if (noPortal && !porEstrear) destino = (await linkDoFicheiro(id)) ?? pagina
+      const f = noPortal && !porEstrear ? await ficheiroDe(id) : null
+      // &info=1: só diz o que seria descarregado, sem começar o download
+      if (q.get('info')) return NextResponse.json({ direto: !!f, noPortal, porEstrear, qualidade: f?.quality, tipo: f?.type, altura: f?.height, bytes: f?.size })
+      destino = f?.link ?? pagina
     }
   } catch (e) {
     console.error('[filme-descarregar]', e)
