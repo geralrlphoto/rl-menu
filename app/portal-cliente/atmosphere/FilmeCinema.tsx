@@ -22,16 +22,6 @@ type ComVimeo = { Vimeo?: { Player: new (el: HTMLIFrameElement) => LeitorVimeo }
 const Traco = ({ d }: { d: string }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
 const ESTRELA = 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.600 9.700l5.800-.8z'
 
-/* Imagem limpa de um filme: a guardada; se ainda não existir, pede-se ao servidor (que a gera no Vimeo e guarda) */
-const SUPA = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-async function quadroDe(ref: string, id: string): Promise<string | null> {
-  const guardada = `${SUPA}/storage/v1/object/public/portal-images/filme-quadros/${ref.toUpperCase()}/${id}.jpg`
-  const existe = await new Promise<boolean>(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = guardada })
-  if (existe) return guardada
-  const d = await fetch(`/api/filme-quadro?ref=${encodeURIComponent(ref)}&v=${id}`).then(r => r.ok ? r.json() : null).catch(() => null)
-  return d?.img ?? null
-}
-
 const primeiro = (s?: string | null) => { const w = String(s ?? '').trim().split(/\s+/)[0] ?? ''; return w ? w.charAt(0).toLocaleUpperCase('pt-PT') + w.slice(1).toLocaleLowerCase('pt-PT') : '' }
 
 export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento, proposta, paginaConvidados, estreia, noiva, noivo, fotoInicio }: {
@@ -53,9 +43,8 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   const cfg = { cenas: proprio?.cenas ?? {}, alt: proprio?.alt ?? (nomes.length ? `${nomes.join(' e ')} no dia do casamento` : 'Os noivos') }
   // Foto de cada filme: a própria (cartão e versão grande); sem fotos próprias, o cartão leva a foto
   // de início (as capas do portal são o ícone genérico) e o ecrã principal fica sempre com ela
-  // Vídeos já entregues (sem fotos próprias): imagem limpa do próprio vídeo (gerada no Vimeo e guardada
-  // uma vez em portal-images/filme-quadros, ver /api/filme-quadro) e duração do Vimeo. A capa do Vimeo não
-  // serve porque costuma ter os nomes escritos.
+  // Vídeos já entregues (sem fotos próprias): a capa do vídeo no Vimeo e a duração. Para mudar a
+  // imagem no portal, muda-se a capa no Vimeo (o Rui troca as que têm os nomes escritos).
   const [doVimeo, setDoVimeo] = useState<Record<string, { img: string; seg?: number }>>({})
   const fotoDe = (f: { cena: { foto: string }; v: VideoRL }, grande: boolean) =>
     proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : (f.v.url && doVimeo[f.v.url]?.img) || fundo
@@ -83,12 +72,10 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
     let vivo = true
     const urls = [...new Set(filmes.map(f => f.v.url).filter((u): u is string => !!u && /vimeo\.com/.test(u)))]
     urls.forEach(async u => {
-      const m = u.match(/vimeo\.com\/(?:video\/)?(\d{6,12})(?:\/([a-z0-9]+))?/i); if (!m) return
-      const d = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(u)}`).then(r => r.ok ? r.json() : null).catch(() => null)
-      const seg = Number(d?.duration) || undefined
-      if (seg && vivo) setDoVimeo(o => ({ ...o, [u]: { ...o[u], seg } as { img: string; seg?: number } }))
-      const img = await quadroDe(referencia, m[1]).catch(() => null)
-      if (img && vivo) setDoVimeo(o => ({ ...o, [u]: { img, seg } }))
+      const d = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(u)}&width=1920`).then(r => r.ok ? r.json() : null).catch(() => null)
+      if (!vivo || !d?.thumbnail_url) return
+      const img = String(d.thumbnail_url).replace(/-d_\d+(x\d+)?/, '-d_1920')
+      setDoVimeo(o => ({ ...o, [u]: { img, seg: Number(d.duration) || undefined } }))
     })
     return () => { vivo = false }
   // eslint-disable-next-line react-hooks/exhaustive-deps
