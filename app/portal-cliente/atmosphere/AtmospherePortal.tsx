@@ -54,6 +54,8 @@ export type AtmosphereData = {
   bloqueado?: boolean
   /** O que falta para desbloquear (caixa ao tocar numa página bloqueada) */
   falta?: FaltaBloqueio
+  /** Contrato pronto mas ainda não enviado assinado: aviso central ao entrar */
+  contratoPorAssinar?: boolean
   /**
    * Overrides de título por página (admin renomeou): `pageTitles[id] = 'novo'`.
    * Se ausente usa o título original.
@@ -150,6 +152,14 @@ export function AtmospherePortal({
   const temaRL = useTemaRL()
   // Tema RL: a mensagem de boas-vindas fica fechada atrás do botão Boas-vindas
   const [boasVindas, setBoasVindas] = useState(false)
+  // Aviso central do contrato por assinar: aparece ao entrar (uma vez por sessão)
+  const [avisoContrato, setAvisoContrato] = useState(false)
+  useEffect(() => {
+    if (!data.contratoPorAssinar) return
+    const chave = `rl-aviso-contrato:${data.referencia ?? data.portalRefForLinks ?? ''}`
+    try { if (sessionStorage.getItem(chave)) return; sessionStorage.setItem(chave, '1') } catch { /* sem storage: mostra */ }
+    setAvisoContrato(true)
+  }, [data.contratoPorAssinar, data.referencia, data.portalRefForLinks])
   const tipo: PortalTipo = data.tipo ?? 'casamento'
   const isBatizado = tipo === 'batizado'
   const portalBase = isBatizado ? '/portal-batizado' : '/portal-cliente'
@@ -258,6 +268,13 @@ export function AtmospherePortal({
     >
       {adminBar}
 
+      {avisoContrato && (
+        <AvisoContrato
+          href={navItems.find(i => /CONTRATO/i.test(i.label))?.href}
+          onClose={() => setAvisoContrato(false)}
+        />
+      )}
+
       {/* Novo design (tema RL): relógio, dia e frase do dia no topo */}
       {temaRL && <InicioRelogio fotoUrl={data.heroImageUrl} noiva={data.noiva} noivo={data.noivo} dataCasamento={weddingDate} />}
 
@@ -334,6 +351,39 @@ export function AtmospherePortal({
 
       <Footer />
     </PortalShell>
+  )
+}
+
+/* ── aviso central: contrato por assinar ─────────────────────── */
+function AvisoContrato({ href, onClose }: { href?: string; onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+  // Novo design (vidro): Montserrat, cartão de vidro escuro, botão dourado
+  const f = "'RL Montserrat', Montserrat, system-ui, sans-serif"
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(8,6,4,.62)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: f }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="aviso-contrato-t" onClick={e => e.stopPropagation()}
+        style={{ width: '100%', maxWidth: 420, padding: '30px 26px 22px', borderRadius: 24, background: 'rgba(15,12,9,.84)', color: '#f3ede2', border: '1px solid rgba(255,255,255,.08)', backdropFilter: 'blur(22px) saturate(1.1)', WebkitBackdropFilter: 'blur(22px) saturate(1.1)', boxShadow: '0 20px 50px -24px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.04)', textAlign: 'center', position: 'relative', fontFamily: f }}>
+        <button type="button" onClick={onClose} aria-label="Fechar" style={{ position: 'absolute', top: 14, right: 14, width: 32, height: 32, borderRadius: 10, border: '1px solid rgba(255,255,255,.08)', background: 'rgba(255,255,255,.05)', color: 'rgba(243,237,226,.7)', fontSize: 18, lineHeight: 1, cursor: 'pointer' }}>×</button>
+        <span style={{ display: 'inline-flex', width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(216,190,147,.35)', background: 'rgba(216,190,147,.1)' }}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#d8be93" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M8.5 16.5c1.2-1.6 2-1.6 2.6 0 .5 1.3 1.3 1.3 2.4 0" />
+          </svg>
+        </span>
+        <div style={{ marginTop: 16, fontSize: 12.5, fontWeight: 500, color: '#d8be93' }}>Contrato por assinar</div>
+        <h2 id="aviso-contrato-t" style={{ fontFamily: f, fontWeight: 600, fontSize: 24, letterSpacing: '-.015em', lineHeight: 1.2, margin: '6px 0 10px', color: '#f3ede2' }}>Falta o vosso contrato assinado</h2>
+        <p style={{ margin: '0 0 22px', fontSize: 14, lineHeight: 1.6, color: 'rgba(243,237,226,.72)' }}>
+          O vosso contrato já está pronto. Para deixarmos tudo garantido, só falta assiná-lo e enviá-lo por aqui, na página Contrato. Demora poucos minutos.
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {href && <a href={href} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 46, borderRadius: 14, fontSize: 14, fontWeight: 600, color: '#1a140c', background: 'linear-gradient(160deg,#ecdcbc,#d8be93)', textDecoration: 'none' }}>Assinar o contrato →</a>}
+          <button type="button" onClick={onClose} style={{ minHeight: 42, borderRadius: 14, fontSize: 13.5, fontWeight: 500, color: 'rgba(243,237,226,.82)', border: '1px solid rgba(255,255,255,.08)', background: 'rgba(255,255,255,.035)', cursor: 'pointer', fontFamily: f }}>Mais tarde</button>
+        </div>
+      </div>
+    </div>
   )
 }
 

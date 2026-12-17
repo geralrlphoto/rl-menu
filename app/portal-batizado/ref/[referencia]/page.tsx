@@ -788,6 +788,7 @@ export default function PortalRefPage() {
           casalFotoUrl: settings.casalFotoUrl ?? null,
           bloqueado:   !isAdmin && portalBloqueado(settings, pagamentosBloqueio),
           falta:       emFalta(settings, pagamentosBloqueio),
+          contratoPorAssinar: !isAdmin && !!(settings as any).contratoDisponivel && !(settings as any).contratoAssinadoEm,
         }}
         callbacks={{}}
       />
