@@ -345,7 +345,11 @@ const CSS_CINEMA = `
 .fc .tudo:hover {background:var(--ouro)}
 .fc .tudo:active {transform:scale(.97)}
 .fc .tudo small {font-size:14px;font-weight:400;opacity:.75}
-.fc .filmes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.3vw,22px);padding:0 var(--lado) 34px}
+.fc .filmes {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(10px,1.2vw,22px);padding:0 var(--lado) 34px}
+/* Sempre numa só linha: com mais de 4 vídeos os cartões estreitam e o texto encolhe */
+.fc .filmes:has(> :nth-child(5)) .filme div {left:14px;right:14px;bottom:12px}
+.fc .filmes:has(> :nth-child(5)) .filme strong {font-size:clamp(14px,1.05vw,18px)}
+.fc .filmes:has(> :nth-child(5)) .filme em {font-size:13px}
 .fc .filme {position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;text-align:left;background:#15110d;box-shadow:0 18px 44px rgba(0,0,0,.42);animation:fc-entra 1s var(--sai) both;animation-delay:calc(.75s + var(--i)*.09s)}
 @keyframes fc-entra {from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
 .fc .filme img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.1s var(--sai)}
