@@ -3,8 +3,9 @@
 /* "O Nosso Filme" versão cinema (protótipo filme-cinema/, aprovado a 17/12/2026): foto em
    ecrã inteiro com os nomes; passar por um cartão mostra a foto desse filme, clicar escolhe-o
    e o botão dourado toca-o (sem escolha, toca todos seguidos). Em todos os portais desde 17/12/2026:
-   os de FILMES_CINEMA têm fotos próprias tiradas dos vídeos; os outros usam a imagem de cada vídeo
-   entregue no Vimeo e, nos que faltam, a foto de início (o ecrã principal não muda com esses). Dados e regras iguais ao FilmeRoda. */
+   o FUNDO é escolhido à mão (FILMES_CINEMA, foto da galeria do casal); sem ele, a capa do Wedding
+   Film no Vimeo ou a foto de início. Os CARTÕES são sempre a capa de cada vídeo no Vimeo (o Rui troca
+   lá as que têm texto); os que faltam levam o fundo a cinzento. O fundo não muda ao passar o rato. Dados e regras iguais ao FilmeRoda. */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
@@ -26,7 +27,7 @@ const primeiro = (s?: string | null) => { const w = String(s ?? '').trim().split
 
 export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento, proposta, paginaConvidados, estreia, noiva, noivo, fotoInicio }: {
   referencia: string
-  /** Para os portais sem fotos próprias (fora de FILMES_CINEMA) */
+  /** Para os portais sem fundo escolhido (fora de FILMES_CINEMA) */
   noiva?: string | null
   noivo?: string | null
   fotoInicio?: string | null
@@ -40,14 +41,10 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   const proprio = FILMES_CINEMA[referencia] as (typeof FILMES_CINEMA)[string] | undefined
   const nomes = proprio?.nomes ?? [primeiro(noiva), primeiro(noivo)].filter(Boolean)
   const hero = proprio ? `${proprio.pasta}/hero.webp` : (fotoInicio || '/portal-defaults/hero-default.webp')
-  const cfg = { cenas: proprio?.cenas ?? {}, alt: proprio?.alt ?? (nomes.length ? `${nomes.join(' e ')} no dia do casamento` : 'Os noivos') }
-  // Foto de cada filme: a própria (cartão e versão grande); sem fotos próprias, o cartão leva a foto
-  // de início (as capas do portal são o ícone genérico) e o ecrã principal fica sempre com ela
-  // Vídeos já entregues (sem fotos próprias): a capa do vídeo no Vimeo e a duração. Para mudar a
-  // imagem no portal, muda-se a capa no Vimeo (o Rui troca as que têm os nomes escritos).
+  const alt = proprio?.alt ?? (nomes.length ? `${nomes.join(' e ')} no dia do casamento` : 'Os noivos')
+  // Capa e duração de cada vídeo entregue, lidas do Vimeo
   const [doVimeo, setDoVimeo] = useState<Record<string, { img: string; seg?: number }>>({})
-  const fotoDe = (f: { cena: { foto: string }; v: VideoRL }, grande: boolean) =>
-    proprio ? `${proprio.pasta}/${f.cena.foto}${grande ? '-g' : ''}.webp` : (f.v.url && doVimeo[f.v.url]?.img) || fundo
+  const fotoDe = (f: { v: VideoRL }) => (f.v.url && doVimeo[f.v.url]?.img) || fundo
   const hoje = useMemo(hojeLx, [])
   // Estreia marcada: o filme principal fica escondido até à hora
   const emEstreia = Boolean(estreia && Date.parse(estreia) > Date.now())
@@ -57,18 +54,17 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
       const tipo = tipoDe(v)
       const vv = emEstreia && tipo === 'filme' ? { ...v, url: null } : v
       const seg = vv.url ? doVimeo[vv.url]?.seg : undefined
-      return { v: vv, tipo, nome: nomeDe(v.titulo), cena: cfg.cenas[tipo] ?? { foto: 'filme', m: 50, seg } }
+      return { v: vv, tipo, nome: nomeDe(v.titulo), cena: { seg } }
     })
     .sort((a, b) => ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo)),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [chave, emEstreia, proprio, doVimeo])
   const N = filmes.length
-  // Fundo: sem fotos próprias, a imagem de um vídeo já entregue (de preferência o Wedding Film),
+  // Fundo: o escolhido à mão; sem ele, a capa de um vídeo já entregue (de preferência o Wedding Film),
   // porque muitas fotos de início são a do modelo do portal e não a dos noivos
   const fundo = proprio ? hero : ([...filmes].sort((a, b) => Number(b.tipo === 'filme') - Number(a.tipo === 'filme'))
     .map(f => f.v.url && doVimeo[f.v.url]?.img).find(Boolean) || hero)
   useEffect(() => {
-    if (proprio) return
     let vivo = true
     const urls = [...new Set(filmes.map(f => f.v.url).filter((u): u is string => !!u && /vimeo\.com/.test(u)))]
     urls.forEach(async u => {
@@ -79,7 +75,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
     })
     return () => { vivo = false }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave, proprio])
+  }, [chave])
 
   const casamento = isoOk(dataCasamento) ? dataCasamento!.slice(0, 10) : null
   const dias = prazoVideoDias(proposta)
@@ -99,27 +95,6 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   const espreitar = (i: number) => { window.clearTimeout(saida.current); setCena(i) }
   const repor = () => { window.clearTimeout(saida.current); saida.current = window.setTimeout(() => setCena(fixo), 220) }
   const fixar = useCallback((i: number) => { window.clearTimeout(saida.current); setFixo(i); setCena(i); if (i >= 0) setAtivo(i) }, [])
-
-  // A foto nova entra por cima da anterior, que só sai depois de tapada
-  const fotos = useRef<(HTMLImageElement | null)[]>([])
-  const camada = useRef(0)
-  useEffect(() => {
-    const ims = fotos.current
-    if (cena < 0) { ims.forEach(im => im?.classList.remove('on')); return }
-    const im = ims[cena]; if (!im) { ims.forEach(o => o?.classList.remove('on')); return }
-    let vivo = true, t = 0
-    if (!im.src) im.src = im.dataset.src!
-    im.decode().catch(() => {}).then(() => {
-      if (!vivo) return
-      im.style.zIndex = String(++camada.current); im.classList.add('on')
-      t = window.setTimeout(() => ims.forEach((o, k) => { if (k !== cena) o?.classList.remove('on') }), 760)
-    })
-    return () => { vivo = false; window.clearTimeout(t) }
-  }, [cena])
-  useEffect(() => {
-    const t = window.setTimeout(() => fotos.current.forEach(im => { if (im && !im.src) im.src = im.dataset.src! }), 1800)
-    return () => window.clearTimeout(t)
-  }, [N])
 
   // Telemóvel: a foto acompanha o deslizar dos cartões
   const roda = useRef<HTMLDivElement>(null)
@@ -207,14 +182,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
       <section className="abertura">
         <div className="fundo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fundo} alt={cfg.alt} fetchPriority="high" />
-          <div className="cenas" aria-hidden>
-            {filmes.map((f, i) => (proprio || (f.v.url && doVimeo[f.v.url]?.img)) && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f.tipo + i} ref={el => { fotos.current[i] = el }} data-src={fotoDe(f, true)} alt="" data-espera={f.v.url ? undefined : ''}
-                style={{ '--z': f.cena.zoom ?? 1, '--m': `${f.cena.m}%` } as CSSProperties} />
-            ))}
-          </div>
+          <img src={fundo} alt={alt} fetchPriority="high" />
         </div>
         <div className="topo">
           <a className="voltar" href={backHref}><Traco d="M20 12H4m6-6-6 6 6 6" /><span>Voltar<span className="largo"> ao portal</span></span></a>
@@ -240,7 +208,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
               onFocus={e => { if (e.currentTarget.matches(':focus-visible')) espreitar(i) }}
               onClick={e => { if (e.detail < 2) fixar(i === fixo ? -1 : i) }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={fotoDe(f, false)} alt="" />
+              <img src={fotoDe(f)} alt="" />
               <div><strong>{f.nome}</strong><em>{f.v.url
                 ? <>Disponível{f.cena.seg && <u>{tempo(f.cena.seg)}</u>}</>
                 : <><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>A aguardar</>}</em></div>
@@ -349,10 +317,6 @@ const CSS_CINEMA = `
  linear-gradient(180deg,rgba(7,6,5,.5) 0,transparent 24%,transparent 46%,rgba(7,6,5,.72) 80%,var(--fundo) 100%),
  linear-gradient(90deg,rgba(7,6,5,.66) 0,rgba(7,6,5,.3) 42%,transparent 66%)}
 @keyframes fc-assenta {from{transform:scale(1.07);filter:brightness(.35)}to{transform:none;filter:none}}
-.fc .cenas {position:absolute;inset:0;isolation:isolate}
-.fc .cenas img {position:absolute;inset:0;opacity:0;animation:none;object-position:50% 38%;transform-origin:0 42%;transform:scale(calc(var(--z,1) + .045));transition:opacity .7s ease,transform 1.8s var(--sai)}
-.fc .cenas img.on {opacity:1;transform:scale(var(--z,1))}
-.fc .cenas img[data-espera] {filter:grayscale(1) brightness(.62)}
 .fc .topo {display:flex;align-items:center;justify-content:space-between;padding:calc(20px + env(safe-area-inset-top)) var(--lado) 0}
 .fc .chip {white-space:nowrap;display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:0 18px;border-radius:99px;font-size:15px;background:rgba(7,6,5,.5);box-shadow:inset 0 0 0 1px rgba(245,241,234,.2)}
 .fc .chip::before {content:"";width:7px;height:7px;border-radius:50%;background:var(--ouro)}
@@ -454,7 +418,6 @@ const CSS_CINEMA = `
 }
 @media (max-width:640px) {
 .fc .fundo img {object-position:79% 50%}
-.fc .cenas img {--z:1!important;object-position:var(--m) 50%}
 .fc .fundo::after {background:linear-gradient(180deg,rgba(7,6,5,.5) 0,transparent 22%,rgba(7,6,5,.12) 38%,rgba(7,6,5,.82) 74%,var(--fundo) 100%)}
 .fc .largo {display:none}
 .fc .chip {font-size:14px;min-height:36px;padding:0 14px}
