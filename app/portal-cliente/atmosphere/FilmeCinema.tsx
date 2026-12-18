@@ -3,9 +3,8 @@
 /* "O Nosso Filme" versão cinema (protótipo filme-cinema/, aprovado a 17/12/2026): foto em
    ecrã inteiro com os nomes; passar por um cartão mostra a foto desse filme, clicar escolhe-o
    e o botão dourado toca-o (sem escolha, toca todos seguidos). Em todos os portais desde 17/12/2026:
-   tudo vem das capas que o Rui escolhe no Vimeo. FUNDO: a capa do Wedding Film (sem ele, a de outro
-   vídeo entregue; sem nenhum, a foto de início). CARTÕES: a capa de cada vídeo; os que faltam levam o
-   fundo a cinzento. O fundo não muda ao passar o rato. Dados e regras iguais ao FilmeRoda. */
+   FUNDO: sempre a foto de início definida no portal. CARTÕES: a capa que o Rui escolhe no Vimeo para
+   cada vídeo; os que faltam levam o fundo a cinzento. O fundo não muda ao passar o rato. Dados e regras iguais ao FilmeRoda. */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
@@ -57,10 +56,8 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [chave, emEstreia, doVimeo])
   const N = filmes.length
-  // Fundo: a capa de um vídeo já entregue (de preferência o Wedding Film),
-  // porque muitas fotos de início são a do modelo do portal e não a dos noivos
-  const fundo = ([...filmes].sort((a, b) => Number(b.tipo === 'filme') - Number(a.tipo === 'filme'))
-    .map(f => f.v.url && doVimeo[f.v.url]?.img).find(Boolean) || hero)
+  // Fundo: sempre a foto de início definida no portal (nunca a capa de um vídeo)
+  const fundo = hero
   useEffect(() => {
     let vivo = true
     const urls = [...new Set(filmes.map(f => f.v.url).filter((u): u is string => !!u && /vimeo\.com/.test(u)))]
@@ -309,11 +306,15 @@ const CSS_CINEMA = `
 .fc .so-leitor {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .fc .abertura {position:relative;min-height:100svh;display:flex;flex-direction:column;isolation:isolate}
 .fc .fundo {position:absolute;inset:0 0 1px;z-index:-1;overflow:hidden}
-.fc .fundo img {width:100%;height:100%;object-fit:cover;object-position:62% 45%;animation:fc-assenta 2.6s var(--sai) both}
-.fc .fundo::after {content:"";position:absolute;inset:0;background:
+.fc .fundo {--velha:grayscale(1) sepia(.22) contrast(.86) brightness(.92)}
+.fc .fundo img {width:100%;height:100%;object-fit:cover;object-position:62% 45%;filter:var(--velha);animation:fc-assenta 2.6s var(--sai) both}
+/* Foto envelhecida: preto e branco quente, grão e cantos escuros */
+.fc .fundo::before {content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.2;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+.fc .fundo::after {content:"";position:absolute;inset:0;z-index:2;background:
+ radial-gradient(ellipse 85% 80% at 58% 45%,transparent 45%,rgba(7,6,5,.6) 100%),
  linear-gradient(180deg,rgba(7,6,5,.5) 0,transparent 24%,transparent 46%,rgba(7,6,5,.72) 80%,var(--fundo) 100%),
  linear-gradient(90deg,rgba(7,6,5,.66) 0,rgba(7,6,5,.3) 42%,transparent 66%)}
-@keyframes fc-assenta {from{transform:scale(1.07);filter:brightness(.35)}to{transform:none;filter:none}}
+@keyframes fc-assenta {from{transform:scale(1.07);filter:var(--velha) brightness(.38)}to{transform:none;filter:var(--velha)}}
 .fc .topo {display:flex;align-items:center;justify-content:space-between;padding:calc(20px + env(safe-area-inset-top)) var(--lado) 0}
 .fc .chip {white-space:nowrap;display:inline-flex;align-items:center;gap:9px;min-height:40px;padding:0 18px;border-radius:99px;font-size:15px;background:rgba(7,6,5,.5);box-shadow:inset 0 0 0 1px rgba(245,241,234,.2)}
 .fc .chip::before {content:"";width:7px;height:7px;border-radius:50%;background:var(--ouro)}
