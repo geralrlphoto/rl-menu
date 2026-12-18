@@ -18,6 +18,7 @@ import RailCrm, { type ItemRail } from '@/app/crm/RailCrm'
 import '@/app/crm/crm-vidro.css'
 import './ficha-vidro.css'
 import VendasFotosLucro from './VendasFotosLucro'
+import { LinhaVideo, type VideoExtra } from './LinhaVideo'
 
 // ─── Serviços extra ────────────────────────────────────────────────────────────
 const SERVICOS_OPCOES = [
@@ -3932,6 +3933,29 @@ export default function EventoPage() {
   const [weddingFilmEnviada, setWeddingFilmEnviada] = useState<string | null>(null)
   const [sameDayEditEnviada, setSameDayEditEnviada] = useState<string | null>(null)
   const [teaserEnviada, setTeaserEnviada] = useState<string | null>(null)
+  // Vídeos extra (Ações Vídeo) e datas do último bilhete enviado por email de cada vídeo
+  const [videosExtra, setVideosExtra] = useState<VideoExtra[]>([])
+  const [bilhetesVideo, setBilhetesVideo] = useState<Record<string, string>>({})
+  const videosExtraRef = useRef<VideoExtra[]>([])
+  videosExtraRef.current = videosExtra
+  async function gravarPortal(settings: Record<string, unknown>) {
+    const ref = evento?.referencia; if (!ref) return
+    await fetch('/api/portais', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ referencia: ref, updates: { settings } }) })
+  }
+  async function gravarExtras(lista: VideoExtra[]) {
+    videosExtraRef.current = lista
+    setVideosExtra(lista)
+    await gravarPortal({ videos_extra: lista })
+  }
+  async function mudarExtra(id: string, p: Partial<VideoExtra>) {
+    await gravarExtras(videosExtraRef.current.map(x => x.id === id ? { ...x, ...p } : x))
+  }
+  async function enviarBilheteVideo(api: string, url: string, titulo?: string): Promise<boolean> {
+    if (!evento?.referencia || !url.trim()) return false
+    const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email_noiva: evento.email_noiva, nome_noiva: evento.nome_noiva, nome_noivo: evento.nome_noivo, url: url.trim(), referencia: evento.referencia, titulo }) })
+    if (!res.ok) { const err = await res.json().catch(() => ({})); alert(typeof err?.error === 'string' ? err.error : 'Erro ao enviar o email'); return false }
+    return true
+  }
   const [portalEnviada, setPortalEnviada] = useState<string | null>(null)
   const [videoActionUrls, setVideoActionUrls] = useState<Record<string, string>>({ video_prewedding: '', wedding_film: '', same_day_edit: '', teaser: '' })
   const [notifFotoEnviada, setNotifFotoEnviada] = useState<string | null>(null)
@@ -4272,6 +4296,8 @@ export default function EventoPage() {
               if (s.wedding_film_enviada)     setWeddingFilmEnviada(s.wedding_film_enviada)
               if (s.same_day_edit_enviada)    setSameDayEditEnviada(s.same_day_edit_enviada)
               if (s.teaser_enviada)           setTeaserEnviada(s.teaser_enviada)
+              if (Array.isArray(s.videos_extra)) setVideosExtra(s.videos_extra)
+              setBilhetesVideo(Object.fromEntries(['video_prewedding', 'same_day_edit', 'teaser'].filter(k => s[`${k}_bilhete`]).map(k => [k, String(s[`${k}_bilhete`])])))
               if (s.portal_enviada)           setPortalEnviada(s.portal_enviada)
               if (s.notif_foto_enviada)       setNotifFotoEnviada(s.notif_foto_enviada)
               if (s.notif_video_enviada)      setNotifVideoEnviada(s.notif_video_enviada)
@@ -5467,130 +5493,48 @@ export default function EventoPage() {
             <Link href="/edicao-video" className="text-[#C9A84C]/80 hover:text-[#C9A84C] underline-offset-2 hover:underline">Departamento de Edição de Vídeo ↗</Link>
             {weddingFilmEnviada ? ` · entregue a ${weddingFilmEnviada}` : ''}.
           </p>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-5">
             {[
               { label: 'Vídeo Pré-Wedding', state: videoPreWeddingEnviada, setState: setVideoPreWeddingEnviada, key: 'video_prewedding_enviada', urlKey: 'video_prewedding', api: '/api/send-video-prewedding-email' },
               { label: 'Same Day Edit', state: sameDayEditEnviada, setState: setSameDayEditEnviada, key: 'same_day_edit_enviada', urlKey: 'same_day_edit', api: '/api/send-same-day-edit-email' },
               { label: 'Teaser / Trailer', state: teaserEnviada, setState: setTeaserEnviada, key: 'teaser_enviada', urlKey: 'teaser', api: '/api/send-teaser-email' },
-            ].map(({ label, state, setState, key, urlKey, api, prazoUteis }: { label: string; state: string | null; setState: (v: string | null) => void; key: string; urlKey: string; api: string; prazoUteis?: number }) => {
-              const url = videoActionUrls[urlKey] ?? ''
-              const hasUrl = url.trim().length > 0
-              // Wedding Film: prazo de 180 dias úteis (seg–sex) após o casamento,
-              // aviso a laranja nos últimos 30 dias, vermelho quando passa.
-              const alertaOff = !!alertasOff[urlKey]
-              let prazoTxt = '', prazoPassou = false, prazoAviso = false
-              if (prazoUteis && evento?.data_evento) {
-                const lim = new Date(String(evento.data_evento).slice(0, 10) + 'T12:00:00')
-                let c = 0
-                while (c < prazoUteis) { lim.setDate(lim.getDate() + 1); const w = lim.getDay(); if (w !== 0 && w !== 6) c++ }
-                const hoje = new Date(); hoje.setHours(12, 0, 0, 0)
-                const dias = Math.round((lim.getTime() - hoje.getTime()) / 86400000)
-                prazoPassou = dias < 0
-                prazoAviso = dias >= 0 && dias <= 30
-                prazoTxt = `${prazoAviso ? '⚠ ' : ''}Prazo ${prazoUteis} dias úteis · até ${lim.toLocaleDateString('pt-PT')}${dias < 0 ? ` · ${Math.abs(dias)}d atraso` : dias === 0 ? ' · termina hoje' : ` · faltam ${dias}d`}`
-              }
-              async function alternarAlerta() {
-                if (!evento?.referencia) return
-                const novo = !alertaOff
-                setAlertasOff(prev => ({ ...prev, [urlKey]: novo }))
-                await fetch('/api/portais', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ referencia: evento.referencia, updates: { settings: { [`${urlKey}_alerta_off`]: novo } } }) })
-              }
-              return (
-                <div key={key}>
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <div>
-                      <p className="text-sm text-white/70">{label}</p>
-                      <p className="text-xs mt-0.5 font-mono">
-                        {state
-                          ? <span className="text-green-400/70">{new Date(state).toLocaleDateString('pt-PT')}</span>
-                          : <span className="text-white/25">Pendente</span>
-                        }
-                      </p>
-                      {!state && prazoTxt && (
-                        <p className={`text-[10px] mt-1 tracking-wide ${alertaOff ? 'text-white/25 line-through' : prazoPassou ? 'text-red-400' : prazoAviso ? 'text-orange-400' : 'text-white/35'}`}>
-                          {prazoTxt}
-                        </p>
-                      )}
-                      {!state && prazoUteis && alertaOff && (
-                        <p className="text-[10px] mt-0.5 text-white/35">Alerta desligado · não conta como atraso</p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {!state && prazoUteis && prazoTxt && (
-                        <button
-                          onClick={alternarAlerta}
-                          title={alertaOff ? 'Ligar alerta de prazo' : 'Desligar alerta de prazo (não conta como atraso)'}
-                          className={`h-9 px-3 flex items-center gap-1.5 rounded-xl border text-[10px] tracking-[0.15em] uppercase transition-all ${alertaOff
-                            ? 'border-white/10 text-white/35 hover:text-white/70 hover:border-white/25'
-                            : 'border-amber-400/30 text-amber-300/80 hover:bg-amber-400/10 hover:border-amber-400/50'}`}>
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
-                            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                            <path d="M13.73 21a2 2 0 01-3.46 0" />
-                            {alertaOff && <path d="M3 3l18 18" />}
-                          </svg>
-                          {alertaOff ? 'Ligar alerta' : 'Desligar alerta'}
-                        </button>
-                      )}
-                      {state && (
-                        <button
-                          onClick={async () => {
-                            if (!evento?.referencia) return
-                            await fetch('/api/portais', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ referencia: evento.referencia, updates: { settings: { [key]: null } } }) })
-                            setState(null)
-                          }}
-                          className="w-6 h-6 flex items-center justify-center rounded-full border border-white/10 text-white/30 hover:text-white/60 hover:border-white/30 transition-all text-xs"
-                          title="Repor como Pendente"
-                        >✕</button>
-                      )}
-                      <button
-                        disabled={!hasUrl}
-                        onClick={async () => {
-                          if (!evento?.referencia || !hasUrl) return
-                          const today = new Date().toISOString().split('T')[0]
-                          await fetch('/api/portais', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ referencia: evento.referencia, updates: { settings: { [key]: today, [`${urlKey}_url`]: url } } }) })
-                          setState(today)
-                          const emailRes = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email_noiva: evento.email_noiva, nome_noiva: evento.nome_noiva, nome_noivo: evento.nome_noivo, url, referencia: evento.referencia }) })
-                          if (!emailRes.ok) {
-                            const err = await emailRes.json().catch(() => ({}))
-                            alert(err?.error ?? 'Erro ao enviar email')
-                          }
-                        }}
-                        className={`px-5 py-2.5 rounded-xl text-xs font-semibold tracking-[0.2em] uppercase border transition-all ${
-                          state ? 'bg-green-500/20 text-green-400 border-green-500/30'
-                          : hasUrl ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30 hover:bg-yellow-500/30'
-                          : 'bg-white/[0.03] text-white/20 border-white/10 cursor-not-allowed'
-                        }`}
-                      >
-                        {state ? '✓ Enviado' : !hasUrl ? '🔒 Bloqueado' : label}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="url"
-                      placeholder="Cole aqui o URL para desbloquear..."
-                      value={url}
-                      onChange={e => setVideoActionUrls(prev => ({ ...prev, [urlKey]: e.target.value }))}
-                      onBlur={async () => {
-                        if (!evento?.referencia) return
-                        await fetch('/api/portais', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ referencia: evento.referencia, updates: { settings: { [`${urlKey}_url`]: url } } }) })
-                      }}
-                      className="flex-1 bg-white/[0.03] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white/60 placeholder-white/20 focus:outline-none focus:border-yellow-400/30 transition-colors"
-                    />
-                    {url && (
-                      <button
-                        onClick={async () => {
-                          if (!evento?.referencia) return
-                          setVideoActionUrls(prev => ({ ...prev, [urlKey]: '' }))
-                          await fetch('/api/portais', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ referencia: evento.referencia, updates: { settings: { [`${urlKey}_url`]: '' } } }) })
-                        }}
-                        className="text-white/20 hover:text-white/50 transition-colors text-xs"
-                      >✕</button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
+            ].map(({ label, state, setState, key, urlKey, api }) => (
+              <LinhaVideo key={key} titulo={label} url={videoActionUrls[urlKey] ?? ''} enviada={state} bilhete={bilhetesVideo[urlKey] ?? null}
+                onGuardarUrl={async u => {
+                  setVideoActionUrls(prev => ({ ...prev, [urlKey]: u }))
+                  await gravarPortal({ [`${urlKey}_url`]: u })
+                }}
+                onEntregar={async () => {
+                  const hoje = new Date().toISOString().split('T')[0]
+                  await gravarPortal({ [key]: hoje })
+                  setState(hoje)
+                }}
+                onRepor={async () => { await gravarPortal({ [key]: null }); setState(null) }}
+                onEnviarBilhete={async () => {
+                  const ok = await enviarBilheteVideo(api, videoActionUrls[urlKey] ?? '')
+                  if (ok) { const hoje = new Date().toISOString().split('T')[0]; setBilhetesVideo(prev => ({ ...prev, [urlKey]: hoje })); await gravarPortal({ [`${urlKey}_bilhete`]: hoje }) }
+                  return ok
+                }} />
+            ))}
+            {videosExtra.map(v => (
+              <LinhaVideo key={v.id} titulo={v.titulo} url={v.url} enviada={v.enviada} bilhete={v.bilhete ?? null}
+                onTitulo={t => mudarExtra(v.id, { titulo: t })}
+                onGuardarUrl={u => mudarExtra(v.id, { url: u })}
+                onEntregar={() => mudarExtra(v.id, { enviada: new Date().toISOString().split('T')[0] })}
+                onRepor={() => mudarExtra(v.id, { enviada: null })}
+                onApagar={() => gravarExtras(videosExtra.filter(x => x.id !== v.id))}
+                onEnviarBilhete={async () => {
+                  const atual = videosExtra.find(x => x.id === v.id) ?? v
+                  const ok = await enviarBilheteVideo('/api/send-video-extra-email', atual.url, atual.titulo)
+                  if (ok) await mudarExtra(v.id, { bilhete: new Date().toISOString().split('T')[0] })
+                  return ok
+                }} />
+            ))}
+            <button
+              onClick={() => gravarExtras([...videosExtra, { id: Math.random().toString(36).slice(2, 10), titulo: '', url: '', enviada: null }])}
+              className="self-start h-9 px-4 rounded-xl border border-dashed border-[#C9A84C]/40 text-[10px] font-semibold tracking-[0.18em] uppercase text-[#C9A84C] hover:bg-[#C9A84C]/10 transition-all">
+              + Adicionar vídeo
+            </button>
           </div>
         </div>
 

@@ -8,7 +8,7 @@ const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://portal.rlphotovid
 
 export type TipoEntrega =
   | 'selecao' | 'prewedding' | 'fotos_finais' | 'galerias' | 'maquete'
-  | 'video_prewedding' | 'wedding_film' | 'same_day_edit' | 'teaser'
+  | 'video_prewedding' | 'wedding_film' | 'same_day_edit' | 'teaser' | 'video_extra'
 
 export const ENTREGAS: Record<TipoEntrega, { assunto: string; titulo: string; frase: string; cta: string; onde: string }> = {
   selecao: {
@@ -74,6 +74,14 @@ export const ENTREGAS: Record<TipoEntrega, { assunto: string; titulo: string; fr
     cta: 'Ver o teaser',
     onde: 'O Nosso Filme → Teaser',
   },
+  // Vídeos extra da ficha do evento: o título do vídeo substitui a pílula e entra no assunto
+  video_extra: {
+    assunto: 'Há um vídeo novo para vocês',
+    titulo: 'Um vídeo novo',
+    frase: 'Preparámos mais um vídeo para vocês. Carreguem no play e revivam este momento.',
+    cta: 'Ver o vídeo',
+    onde: 'O Nosso Filme',
+  },
 }
 
 function db() {
@@ -99,11 +107,13 @@ export function buildEntregaEmailHtml(tipo: TipoEntrega, o: {
   local?: string | null
   referencia?: string | null
   batizado?: boolean
+  /** Título próprio (vídeos extra) */
+  titulo?: string | null
 }): string {
   const cfg = ENTREGAS[tipo]
   return buildBilheteNoivos({
     chave: `entrega-${tipo}`,
-    pill: cfg.titulo,
+    pill: o.titulo || cfg.titulo,
     nomes: o.nomes,
     data: o.data,
     tipo: o.batizado ? 'batizado' : 'casamento',
@@ -125,6 +135,8 @@ export async function enviarEmailEntrega(tipo: TipoEntrega, o: {
   nome_noivo?: string | null
   url?: string | null
   referencia?: string | null
+  /** Título próprio (vídeos extra): vai para a pílula e para o assunto */
+  titulo?: string | null
 }): Promise<{ ok: boolean; id?: string; error?: any }> {
   const ref = String(o.referencia ?? '').trim()
   const batizado = /^BAT/i.test(ref)
@@ -133,13 +145,13 @@ export async function enviarEmailEntrega(tipo: TipoEntrega, o: {
   const evento = await eventoDaReferencia(ref)
   const html = buildEntregaEmailHtml(tipo, {
     nomes: nomesBilhete(o.nome_noiva, o.nome_noivo) || 'Para vocês',
-    url, data: evento.data, local: evento.local, referencia: ref, batizado,
+    url, data: evento.data, local: evento.local, referencia: ref, batizado, titulo: o.titulo,
   })
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'RL Photo.Video <geral@rlphotovideo.pt>', to: [o.email], subject: ENTREGAS[tipo].assunto, html }),
+    body: JSON.stringify({ from: 'RL Photo.Video <geral@rlphotovideo.pt>', to: [o.email], subject: o.titulo ? `${o.titulo}: ${ENTREGAS[tipo].assunto.charAt(0).toLowerCase()}${ENTREGAS[tipo].assunto.slice(1)}` : ENTREGAS[tipo].assunto, html }),
   })
   const data = await res.json().catch(() => ({}))
   return res.ok ? { ok: true, id: data.id } : { ok: false, error: data }

@@ -2614,7 +2614,11 @@ function PortalSubPageContent() {
     // Ordem: Wedding Film, teaser, pré-wedding, same day edit
     const _ordem = ['WEDDING FILM', 'TEASER', 'PRÉ-WEDDING', 'SAME DAY']
     const _pos = (v: VideoRL) => { const u = v.titulo.toUpperCase(); const k = _ordem.findIndex(o => u.includes(o) || (o === 'TEASER' && u.includes('TRAILER')) || (o === 'PRÉ-WEDDING' && u.includes('PRE-WEDDING'))); return k === -1 ? 99 : k }
-    const _videos = [..._base].sort((a, b) => _pos(a) - _pos(b))
+    // Vídeos extra (Ações Vídeo da ficha do evento): entram no fim, só os que têm link
+    const _extras: VideoRL[] = (Array.isArray(portalSettingsObj?.videos_extra) ? portalSettingsObj.videos_extra : [])
+      .filter((v: any) => v && String(v.url ?? '').trim())
+      .map((v: any) => ({ titulo: String(v.titulo ?? '').trim() || 'Vídeo', url: String(v.url).trim(), enviadoEm: v.enviada ?? null }))
+    const _videos = [...[..._base].sort((a, b) => _pos(a) - _pos(b)), ..._extras]
     // Texto introdutório (parágrafos antes do primeiro cartão de vídeo), dentro do dropdown
     const _primeiroCard = blocks.findIndex(b => findCalloutCards([b]).length > 0)
     const _intro = blocks.filter((b, k) => (_primeiroCard === -1 || k < _primeiroCard) && b.type === 'paragraph' && plainText(b.paragraph?.rich_text ?? []).trim())
