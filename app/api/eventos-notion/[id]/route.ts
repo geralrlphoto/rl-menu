@@ -4,7 +4,7 @@ import { verifyNvSession, NV_COOKIE_NAME } from '@/lib/noivos-session'
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 
-const NOTION_TOKEN = process.env.NOTION_TOKEN!
+import { lerPaginaCopia, gravarPaginaCopia } from '@/lib/notionCopia'
 
 function supabase() {
   return createClient(
@@ -200,21 +200,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     let notionOk = true
     let notionErr: any = null
     if (Object.keys(properties).length > 0) {
-      const res = await fetch(`https://api.notion.com/v1/pages/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${NOTION_TOKEN}`,
-          'Notion-Version': '2022-06-28',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ properties }),
-      })
-
-      if (!res.ok) {
-        notionOk = false
-        try { notionErr = await res.json() } catch { notionErr = null }
-        console.warn('[eventos-notion PATCH] Notion failed, continuing to Supabase sync:', notionErr?.message)
+      // Notion desligado (2026-12-18): grava na cópia das páginas (notion_paginas)
+      let r = await gravarPaginaCopia(supabase(), id, properties)
+      if (!r.ok) {
+        // o [id] pode ser o id do evento na app: grava na página ligada a ele
+        const { data: porId } = await supabase().from('eventos_2026').select('notion_id').eq('id', id).maybeSingle()
+        if (porId?.notion_id) r = await gravarPaginaCopia(supabase(), porId.notion_id, properties)
       }
+      if (!r.ok) { notionOk = false; notionErr = { message: r.erro } }
     }
 
     // ── Sync campos relevantes para Supabase evento_equipa ─────────────────
@@ -517,15 +510,15 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       : NextResponse.json({ event })
   const { id } = await params
   try {
-    const res = await fetch(`https://api.notion.com/v1/pages/${id}`, {
-      headers: {
-        'Authorization': `Bearer ${NOTION_TOKEN}`,
-        'Notion-Version': '2022-06-28',
-      },
-      cache: 'no-store',
-    })
+    // Notion desligado (2026-12-18): a página vem da cópia em notion_paginas.
+    // O [id] pode ser o notion_id ou o id do evento na app; os dois dão a mesma página.
+    let copia = await lerPaginaCopia(supabase(), id)
+    if (!copia) {
+      const { data: porId } = await supabase().from('eventos_2026').select('notion_id').eq('id', id).maybeSingle()
+      if (porId?.notion_id) copia = await lerPaginaCopia(supabase(), porId.notion_id)
+    }
 
-    if (!res.ok) {
+    if (!copia) {
       // Fallback: o [id] pode ser um id Supabase de um evento criado sem Notion
       // (ex.: form /contrato-cps cujo saveToNotion falhou). Carrega do Supabase
       // e devolve uma "página virtual" com a mesma forma que o Notion devolveria.
@@ -541,10 +534,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         .or(`notion_id.eq.${id},id.eq.${id}`)
         .maybeSingle()
 
-      if (!orphan) {
-        const err = await res.json().catch(() => ({}))
-        return NextResponse.json({ error: err.message ?? `Notion respondeu ${res.status}` }, { status: res.status })
-      }
+      if (!orphan) return NextResponse.json({ error: 'Evento não encontrado' }, { status: 404 })
 
       // Constrói o evento usando só dados Supabase
       let tipoEventoArr: string[] = []
@@ -635,7 +625,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       return responder(event)
     }
 
-    const page = await res.json()
+    const page = copia
     const p = page.properties ?? {}
 
     // Buscar campos do Supabase (mais fiável que Notion para campos de estado)
@@ -643,7 +633,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const { data: sbRow } = await sbClient
       .from('eventos_2026')
       .select('*')
-      .eq('notion_id', id)
+      .eq('notion_id', page.id)
       .maybeSingle()
 
     // Buscar dados detalhados em dados_contrato_cps (form submission) para
@@ -819,20 +809,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       ] : []),
     ])
 
-    // Arquivar no Notion
-    const res = await fetch(`https://api.notion.com/v1/pages/${id}`, {
-      method: 'PATCH',
-      headers: {
-        'Authorization': `Bearer ${NOTION_TOKEN}`,
-        'Notion-Version': '2022-06-28',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ archived: true }),
-    })
-    if (!res.ok) {
-      const err = await res.json()
-      return NextResponse.json({ error: err.message }, { status: res.status })
-    }
+    // Notion desligado (2026-12-18): arquiva só a cópia
+    await sb.from('notion_paginas').update({ arquivada: true, atualizado_em: new Date().toISOString() }).eq('notion_id', id)
     return NextResponse.json({ ok: true })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })

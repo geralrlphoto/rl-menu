@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   // o enviam assinado. Sem portal, usa a data de aprovação do contrato.
   let aprovadoEm: string | null = null
   let assinadoEm: string | null = null
-  const { data: ev } = await supabase.from('eventos_2026').select('referencia').eq('id', eventoId).maybeSingle()
+  const { data: ev } = await supabase.from('eventos_2026').select('referencia').or(`id.eq.${eventoId},notion_id.eq.${eventoId}`).maybeSingle()
   if (ev?.referencia) {
     const [{ data: cps }, { data: portal }] = await Promise.all([
       supabase.from('dados_contrato_cps').select('contrato_aprovado_em')
