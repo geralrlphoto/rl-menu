@@ -18,7 +18,6 @@ import { FilmeRL, type VideoRL } from '../atmosphere/FilmeRL'
 import { linkDescarregar } from '@/lib/linkDescarregar'
 import { FilmeRoda } from '../atmosphere/FilmeRoda'
 import { FilmeCinema } from '../atmosphere/FilmeCinema'
-import { FILMES_CINEMA } from '@/lib/filmeCinema'
 import { BriefingTopoRL } from '../atmosphere/BriefingTopoRL'
 import { SatisfacaoRL } from '../atmosphere/SatisfacaoRL'
 import { CronogramaRL, type EtapaRL } from '../atmosphere/CronogramaRL'
@@ -2621,8 +2620,8 @@ function PortalSubPageContent() {
     const _intro = blocks.filter((b, k) => (_primeiroCard === -1 || k < _primeiroCard) && b.type === 'paragraph' && plainText(b.paragraph?.rich_text ?? []).trim())
     // Versão nova em roda: em teste só nestes portais
     const _refFilme = String(portalSettingsObj?.referencia ?? refParam ?? portalRef ?? '').toUpperCase()
-    // Versão cinema (foto em ecrã inteiro): em todos os portais desde 17/12/2026 (fotos próprias só nos de FILMES_CINEMA)
-    if (FILME_CINEMA_TODOS || FILMES_CINEMA[_refFilme]) {
+    // Versão cinema (foto em ecrã inteiro): em todos os portais desde 17/12/2026 (imagens das capas do Vimeo)
+    if (FILME_CINEMA_TODOS) {
       return (
         <FilmeCinema
           referencia={_refFilme}

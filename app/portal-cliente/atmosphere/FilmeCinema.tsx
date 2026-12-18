@@ -3,13 +3,12 @@
 /* "O Nosso Filme" versão cinema (protótipo filme-cinema/, aprovado a 17/12/2026): foto em
    ecrã inteiro com os nomes; passar por um cartão mostra a foto desse filme, clicar escolhe-o
    e o botão dourado toca-o (sem escolha, toca todos seguidos). Em todos os portais desde 17/12/2026:
-   o FUNDO é escolhido à mão (FILMES_CINEMA, foto da galeria do casal); sem ele, a capa do Wedding
-   Film no Vimeo ou a foto de início. Os CARTÕES são sempre a capa de cada vídeo no Vimeo (o Rui troca
-   lá as que têm texto); os que faltam levam o fundo a cinzento. O fundo não muda ao passar o rato. Dados e regras iguais ao FilmeRoda. */
+   tudo vem das capas que o Rui escolhe no Vimeo. FUNDO: a capa do Wedding Film (sem ele, a de outro
+   vídeo entregue; sem nenhum, a foto de início). CARTÕES: a capa de cada vídeo; os que faltam levam o
+   fundo a cinzento. O fundo não muda ao passar o rato. Dados e regras iguais ao FilmeRoda. */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
-import { FILMES_CINEMA } from '@/lib/filmeCinema'
 import { linkDescarregar } from '@/lib/linkDescarregar'
 import { embedDe } from '@/lib/videoEmbed'
 import type { VideoRL } from './FilmeRL'
@@ -27,7 +26,6 @@ const primeiro = (s?: string | null) => { const w = String(s ?? '').trim().split
 
 export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento, proposta, paginaConvidados, estreia, noiva, noivo, fotoInicio }: {
   referencia: string
-  /** Para os portais sem fundo escolhido (fora de FILMES_CINEMA) */
   noiva?: string | null
   noivo?: string | null
   fotoInicio?: string | null
@@ -38,10 +36,9 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   paginaConvidados?: string | null
   estreia?: string | null
 }) {
-  const proprio = FILMES_CINEMA[referencia] as (typeof FILMES_CINEMA)[string] | undefined
-  const nomes = proprio?.nomes ?? [primeiro(noiva), primeiro(noivo)].filter(Boolean)
-  const hero = proprio ? `${proprio.pasta}/hero.webp` : (fotoInicio || '/portal-defaults/hero-default.webp')
-  const alt = proprio?.alt ?? (nomes.length ? `${nomes.join(' e ')} no dia do casamento` : 'Os noivos')
+  const nomes = [primeiro(noiva), primeiro(noivo)].filter(Boolean)
+  const hero = fotoInicio || '/portal-defaults/hero-default.webp'
+  const alt = nomes.length ? `${nomes.join(' e ')} no dia do casamento` : 'Os noivos'
   // Capa e duração de cada vídeo entregue, lidas do Vimeo
   const [doVimeo, setDoVimeo] = useState<Record<string, { img: string; seg?: number }>>({})
   const fotoDe = (f: { v: VideoRL }) => (f.v.url && doVimeo[f.v.url]?.img) || fundo
@@ -58,11 +55,11 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
     })
     .sort((a, b) => ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo)),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [chave, emEstreia, proprio, doVimeo])
+  [chave, emEstreia, doVimeo])
   const N = filmes.length
-  // Fundo: o escolhido à mão; sem ele, a capa de um vídeo já entregue (de preferência o Wedding Film),
+  // Fundo: a capa de um vídeo já entregue (de preferência o Wedding Film),
   // porque muitas fotos de início são a do modelo do portal e não a dos noivos
-  const fundo = proprio ? hero : ([...filmes].sort((a, b) => Number(b.tipo === 'filme') - Number(a.tipo === 'filme'))
+  const fundo = ([...filmes].sort((a, b) => Number(b.tipo === 'filme') - Number(a.tipo === 'filme'))
     .map(f => f.v.url && doVimeo[f.v.url]?.img).find(Boolean) || hero)
   useEffect(() => {
     let vivo = true
