@@ -4,7 +4,7 @@
    ecrã inteiro com os nomes; passar por um cartão mostra a foto desse filme, clicar escolhe-o
    e o botão dourado toca-o (sem escolha, toca todos seguidos). Em todos os portais desde 17/12/2026:
    FUNDO: sempre a foto de início do portal, a cores (P&B envelhecido só sem nenhum vídeo entregue). CARTÕES: a capa que o Rui escolhe no Vimeo para
-   cada vídeo; os que faltam levam o fundo a cinzento. O fundo não muda ao passar o rato. Dados e regras iguais ao FilmeRoda. */
+   cada vídeo; os que faltam levam o fundo a cinzento. Passar num cartão entregue mostra a capa no ecrã principal. Dados e regras iguais ao FilmeRoda. */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { prazoVideoDias } from '@/lib/crm'
@@ -82,7 +82,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   const pct = entregue ? 100 : casamento ? Math.round(Math.min(dias, uteisEntre(dia(casamento), hoje)) / dias * 100) : 0
   const falta = previsto ? Math.max(0, Math.ceil((previsto.getTime() - hoje.getTime()) / 864e5)) : 0
 
-  // ativo: ficha em baixo · fixo: escolhido com o clique · cena: foto no ecrã principal (-1 = a do casal)
+  // ativo: ficha em baixo · fixo: escolhido com o clique · cena: capa no ecrã principal (-1 = a foto de início)
   const [ativo, setAtivo] = useState(0)
   const [fixo, setFixo] = useState(-1)
   const [cena, setCena] = useState(-1)
@@ -178,6 +178,12 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
         <div className={prontos ? 'fundo' : 'fundo velha'}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={fundo} alt={alt} fetchPriority="high" />
+          {/* Passar num cartão de um vídeo entregue mostra a capa dele no ecrã principal */}
+          {filmes.map((f, i) => {
+            const capa = f.v.url && doVimeo[f.v.url]?.img
+            // eslint-disable-next-line @next/next/no-img-element
+            return capa ? <img key={i} className={`capa${cena === i ? ' on' : ''}`} src={capa} alt="" aria-hidden loading="lazy" /> : null
+          })}
         </div>
         <div className="topo">
           <a className="voltar" href={backHref}><Traco d="M20 12H4m6-6-6 6 6 6" /><span>Voltar<span className="largo"> ao portal</span></span></a>
@@ -311,6 +317,8 @@ const CSS_CINEMA = `
 .fc .fundo.velha {--velha:grayscale(1) sepia(.22) contrast(.86) brightness(.92)}
 .fc .fundo img {width:100%;height:100%;object-fit:cover;object-position:62% 45%;filter:var(--velha);animation:fc-assenta 2.6s var(--sai) both}
 /* Foto envelhecida: preto e branco quente, grão e cantos escuros */
+.fc .fundo img.capa {position:absolute;inset:0;opacity:0;filter:none;animation:none;object-position:50% 45%;transform:scale(1.04);transition:opacity .7s ease,transform 1.8s var(--sai)}
+.fc .fundo img.capa.on {opacity:1;transform:none}
 .fc .fundo.velha::before {content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.2;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
 .fc .fundo::after {content:"";position:absolute;inset:0;z-index:2;background:
  radial-gradient(ellipse 85% 80% at 58% 45%,transparent 45%,rgba(7,6,5,.6) 100%),
