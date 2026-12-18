@@ -3,7 +3,7 @@
 /* "O Nosso Filme" versão cinema (protótipo filme-cinema/, aprovado a 17/12/2026): foto em
    ecrã inteiro com os nomes; passar por um cartão mostra a foto desse filme, clicar escolhe-o
    e o botão dourado toca-o (sem escolha, toca todos seguidos). Em todos os portais desde 17/12/2026:
-   FUNDO: sempre a foto de início definida no portal. CARTÕES: a capa que o Rui escolhe no Vimeo para
+   FUNDO: sempre a foto de início do portal, a cores (P&B envelhecido só sem nenhum vídeo entregue). CARTÕES: a capa que o Rui escolhe no Vimeo para
    cada vídeo; os que faltam levam o fundo a cinzento. O fundo não muda ao passar o rato. Dados e regras iguais ao FilmeRoda. */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -56,7 +56,8 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [chave, emEstreia, doVimeo])
   const N = filmes.length
-  // Fundo: sempre a foto de início definida no portal (nunca a capa de um vídeo)
+  // Fundo: sempre a foto de início definida no portal (nunca a capa de um vídeo); a cores, e a preto e
+  // branco envelhecido só enquanto o casal não tem nenhum vídeo entregue
   const fundo = hero
   useEffect(() => {
     let vivo = true
@@ -174,7 +175,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
     <div className="fc">
       <style>{CSS_CINEMA}</style>
       <section className="abertura">
-        <div className="fundo">
+        <div className={prontos ? 'fundo' : 'fundo velha'}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={fundo} alt={alt} fetchPriority="high" />
         </div>
@@ -306,10 +307,11 @@ const CSS_CINEMA = `
 .fc .so-leitor {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .fc .abertura {position:relative;min-height:100svh;display:flex;flex-direction:column;isolation:isolate}
 .fc .fundo {position:absolute;inset:0 0 1px;z-index:-1;overflow:hidden}
-.fc .fundo {--velha:grayscale(1) sepia(.22) contrast(.86) brightness(.92)}
+.fc .fundo {--velha:brightness(1)}
+.fc .fundo.velha {--velha:grayscale(1) sepia(.22) contrast(.86) brightness(.92)}
 .fc .fundo img {width:100%;height:100%;object-fit:cover;object-position:62% 45%;filter:var(--velha);animation:fc-assenta 2.6s var(--sai) both}
 /* Foto envelhecida: preto e branco quente, grão e cantos escuros */
-.fc .fundo::before {content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.2;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+.fc .fundo.velha::before {content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.2;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
 .fc .fundo::after {content:"";position:absolute;inset:0;z-index:2;background:
  radial-gradient(ellipse 85% 80% at 58% 45%,transparent 45%,rgba(7,6,5,.6) 100%),
  linear-gradient(180deg,rgba(7,6,5,.5) 0,transparent 24%,transparent 46%,rgba(7,6,5,.72) 80%,var(--fundo) 100%),
