@@ -39,6 +39,10 @@ function getProp(props: any, key: string, type: string): any {
 }
 
 export async function POST(req: NextRequest) {
+  // Notion desligado a 2026-12-18 (decisão do Rui): os dados vivem na app e já não
+  // se sincroniza nada a partir do Notion.
+  return NextResponse.json({ ok: true, message: 'O Notion foi desligado: os dados já estão todos na app.' })
+
   try {
     const anoParam = req.nextUrl.searchParams.get('ano')
     const ano = anoParam ? parseInt(anoParam) : 2026
