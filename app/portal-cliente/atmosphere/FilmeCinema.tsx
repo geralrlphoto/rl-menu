@@ -63,7 +63,7 @@ export function FilmeCinema({ referencia, backHref, videos: todos, dataCasamento
     let vivo = true
     const urls = [...new Set(filmes.map(f => f.v.url).filter((u): u is string => !!u && /vimeo\.com/.test(u)))]
     urls.forEach(async u => {
-      const d = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(u)}&width=1920`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
+      const d = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(u)}&width=1920&_=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)
       if (!vivo || !d?.thumbnail_url) return
       const img = String(d.thumbnail_url).replace(/-d_\d+(x\d+)?/, '-d_1920')
       setDoVimeo(o => ({ ...o, [u]: { img, seg: Number(d.duration) || undefined } }))
